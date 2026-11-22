@@ -50,6 +50,11 @@ ORG_WIDE_COMPOSE_QUERY = "sdk staging smoke — which Slack channels does this w
 _UPLOAD_FIXTURE_PREFIX = "_SDK_Staging_Smoke_-"
 
 
+def _is_other_runs_fixture(name: str | None) -> bool:
+    """Concurrent journey runs create and delete "[API-Cleanse]" resources: one listed now can be gone by the get."""
+    return (name or "").startswith("[API-Cleanse]")
+
+
 def _delete_stale_upload_fixtures(mgmt: ModusManagement) -> int:
     """Delete the context files earlier smoke runs uploaded (Python, TypeScript and CLI).
 
@@ -82,16 +87,21 @@ def test_staging_journey() -> None:
     run_id = uuid.uuid4().hex[:8]
 
     # Auth + identity
-    scopes = client.scopes.list(page_size=5)
+    scopes = client.scopes.list(page_size=20)
     assert isinstance(scopes.items, list)
 
-    scope_id = os.getenv("MODUS_SCOPE_ID")
-    if not scope_id and scopes.items:
-        scope_id = str(scopes.items[0].id)
+    scope_id = os.getenv("MODUS_SCOPE_ID") or next(
+        (str(s.id) for s in scopes.items if not _is_other_runs_fixture(s.name)), None
+    )
     # Scope compose on the agent host (#9894) serves only a published scope the caller may use;
     # any other id is its 404 "Scope not found", whatever the first listed scope happens to be.
     compose_scope_id = os.getenv("MODUS_SCOPE_ID") or next(
-        (str(s.id) for s in scopes.items if s.active_variation_id and s.can_use), None
+        (
+            str(s.id)
+            for s in scopes.items
+            if s.active_variation_id and s.can_use and not _is_other_runs_fixture(s.name)
+        ),
+        None,
     )
 
     # Browse (read client)
@@ -101,10 +111,11 @@ def test_staging_journey() -> None:
         convos = client.scopes.conversations(scope_id).list(page_size=5)
         assert isinstance(convos.items, list)
 
-    workflows = client.workflows.list(page_size=5)
+    workflows = client.workflows.list(page_size=20)
     assert isinstance(workflows.items, list)
-    if workflows.items:
-        wf = client.workflows.get(workflows.items[0].id)
+    workflow_id = next((w.id for w in workflows.items if not _is_other_runs_fixture(w.name)), None)
+    if workflow_id is not None:
+        wf = client.workflows.get(workflow_id)
         assert wf.id is not None
 
     notes = client.context.items.list(context_type="note", page_size=1)
@@ -167,7 +178,7 @@ def test_staging_journey() -> None:
         )
         assert_composition("scope get_context", scope_composed, time.monotonic() - started)
     else:
-        warnings.warn("scope get_context SKIPPED: no published scope in the first 5 (set MODUS_SCOPE_ID)", stacklevel=1)
+        warnings.warn("scope get_context SKIPPED: no published scope in the first 20 (set MODUS_SCOPE_ID)", stacklevel=1)
 
     agent_host = client._config.agent_host
     assert compose_urls, "no compose request recorded"
