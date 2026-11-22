@@ -297,10 +297,7 @@ upserted = mgmt.context.custom_items.create_relations([
 print(upserted)
 ```
 
-Requires a token with write access to scopes, workflows, and context (same as the Modus UI). Custom context items and relations need the `context:write` permission, and custom
-context item writes must be enabled for your organization. They are off by default: until Modus
-enables them, `custom_items` writes raise `PermissionDeniedError` ("Custom context item writes are
-not enabled"). Ask Modus to turn them on.
+Requires a token with write access to scopes, workflows, and context (same as the Modus UI). Custom context items and relations need the `context:write` permission.
 
 ### Toolsets
 
