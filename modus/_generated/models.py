@@ -2241,6 +2241,13 @@ class UsageBucketDto(BaseModel):
     credits: float = Field(..., description='Credits consumed in this bucket.')
 
 
+class UsageEntityStatus(str, Enum):
+    __str__ = str.__str__
+    accessible = 'accessible'
+    restricted = 'restricted'
+    deleted = 'deleted'
+
+
 class UsageTotalsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     call_count: int
@@ -3606,17 +3613,6 @@ class ListToolsResponseDto(BaseModel):
     )
 
 
-class ListUsageResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    org_id: str = Field(..., description='Organization id (`org_xxx`) the result is scoped to.')
-    since: str
-    until: str
-    rollup: Rollup
-    group_by: GroupBy = Field(..., description='Dimension that was grouped by in this response.')
-    buckets: list[UsageBucketDto]
-    totals: UsageTotalsDto
-
-
 class ListUsageUsersResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     users: list[UsageUserDto] = Field(..., description='Distinct acting-user emails in the window.')
@@ -3909,6 +3905,21 @@ class UpdateEvaluationConfigDto(BaseModel):
     )
     notifications: EvaluationNotificationsDto | None = Field(
         None, description='Regression notification settings'
+    )
+
+
+class UsageEntityDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(..., description='Scope or workflow id, as it appears in `group_value`.')
+    status: UsageEntityStatus = Field(
+        ...,
+        description='`accessible`: you can use it. `restricted`: it exists but you are not allowed to use it. `deleted`: it was deleted or no longer exists.',
+    )
+    owner_user_id: str | None = Field(
+        ..., description='User id of the owner of the scope or workflow, when it has one.'
+    )
+    owner_email: str | None = Field(
+        ..., description='Email of the owner of the scope or workflow, when it has one.'
     )
 
 
@@ -4479,6 +4490,21 @@ class ListDashboardsResponseDto(BaseModel):
 class ListMemberGroupsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     groups: list[MemberGroupDto]
+
+
+class ListUsageResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    org_id: str = Field(..., description='Organization id (`org_xxx`) the result is scoped to.')
+    since: str
+    until: str
+    rollup: Rollup
+    group_by: GroupBy = Field(..., description='Dimension that was grouped by in this response.')
+    buckets: list[UsageBucketDto]
+    totals: UsageTotalsDto
+    entities: list[UsageEntityDto] | None = Field(
+        None,
+        description='Present when grouping by scope or workflow. One entry per scope or workflow id in `buckets`, saying whether you can access it. Unattributed usage (`group_value` `""`) and the Super scope (`0`) are not scopes or workflows and have no entry. A restricted or deleted entry exposes only its id and owner.',
+    )
 
 
 class PatchSkillMcpConfigResponseDto(BaseModel):
