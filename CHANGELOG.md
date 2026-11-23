@@ -15,6 +15,7 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Added
 
+- **`quality_score` on a context item.** `ContextItem` reads include `quality_score`, from 0 to 1: `0` means answers do not use the item, `None` means it has no score and is used. Read-only; omitted by readers that do not return it.
 - **`entities` on a usage report.** `usage.list(...)` reports, which break usage down by scope, include `entities`, a list of `UsageEntity`: one per scope id in `buckets`, with `status` (`UsageEntityStatus`: `accessible`, `restricted` or `deleted`) and the owner's `owner_user_id` and `owner_email` when it has one, sync and async. A restricted or deleted entry exposes only its id and owner. `None` on responses from older servers.
 - **`mgmt.context.custom_items.batch_delete(...)`.** Soft-deletes custom context items selected by business key (`source_id`, optionally narrowed to `collection_id`/`external_id`), sync and async. Integration-derived items are never affected. By default only the targeted node is removed — pass `kind` to disambiguate an entity from its samples at the same path, or `cascade=True` to also remove everything beneath it. Returns `deleted_count`, `truncated` and a `next_cursor`; processes up to 1000 items per call, so pass `cursor=next_cursor` to continue.
 - **`source_id` / `collection_id` / `external_id` filters on `mgmt.context.custom_items.list(...)`.** Restrict a custom-items listing to one source, collection or entity (and everything beneath it), sync and async.

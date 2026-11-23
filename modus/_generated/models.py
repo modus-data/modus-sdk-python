@@ -2898,6 +2898,14 @@ class ContextItemDto(BaseModel):
         description='Audit blob recording who/what last edited the item (`action`, `user_id`/`editedByName`/`editedByEmail`, `timestamp`). Used by the SPA to render the "Last Update" column.',
         examples=[{'action': 'auto_analysis', 'timestamp': '2026-05-11T10:00:00.000Z'}],
     )
+    quality_score: float | None = Field(
+        None,
+        alias='qualityScore',
+        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions; `null` means it has no score and is used.',
+        examples=[None],
+        ge=0.0,
+        le=1.0,
+    )
     access: ContextItemAccessDto | None = Field(
         None, description='Present for notes, saved queries, links and uploaded files.'
     )
