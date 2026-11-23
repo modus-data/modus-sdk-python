@@ -2901,7 +2901,7 @@ class ContextItemDto(BaseModel):
     quality_score: float | None = Field(
         None,
         alias='qualityScore',
-        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions; `null` means it has no score and is used.',
+        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions unless `userFeedback` is `positive`; `null` means it has no score and is used.',
         examples=[None],
         ge=0.0,
         le=1.0,
