@@ -377,27 +377,6 @@ class ComposeSkillContextResponseDto(BaseModel):
     )
 
 
-class ConnectionSelectionDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    path: list[str] = Field(
-        ...,
-        description='Path of the unit, from the connection down to the unit itself.',
-        examples=[['acme/widgets']],
-    )
-    object_type: str = Field(
-        ...,
-        alias='objectType',
-        description='Kind of unit, such as repository or schema.',
-        examples=['repository'],
-    )
-    display_name: str | None = Field(
-        ...,
-        alias='displayName',
-        description='Human-readable name, when the connection has one.',
-        examples=['widgets'],
-    )
-
-
 class ConnectionSetItemDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
     connection_id: str = Field(
@@ -1171,18 +1150,6 @@ class ListAutomationRunsResponseDto(BaseModel):
         ...,
         description='Per-status counts (all_executions / running / awaiting_human / error / completed).',
         examples=[{'all_executions': 100, 'running': 1, 'awaiting_human': 0, 'error': 2, 'completed': 97}],
-    )
-
-
-class ListConnectionSelectionsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    selections: list[ConnectionSelectionDto] = Field(
-        ..., description='Page of selectable units on this connection.'
-    )
-    next_page_token: str | None = Field(
-        ...,
-        alias='nextPageToken',
-        description='Opaque token for the next page; `null` when this was the last page. Pass as `pageToken` on the next request.',
     )
 
 
