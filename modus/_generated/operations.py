@@ -109,7 +109,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "ContextFilesController_uploadFromUrl": {
         "method": "POST",
-        "path": '/api/v1/context/files/uploadFromUrl',
+        "path": '/api/v1/context/files/upload-from-url',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
@@ -120,7 +120,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "ContextFilesController_uploadFromUrls": {
         "method": "POST",
-        "path": '/api/v1/context/files/uploadFromUrls',
+        "path": '/api/v1/context/files/upload-from-urls',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
@@ -131,7 +131,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "ContextFilesController_uploadUrl": {
         "method": "POST",
-        "path": '/api/v1/context/files/uploadUrl',
+        "path": '/api/v1/context/files/upload-url',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
@@ -142,7 +142,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "ContextFilesController_uploadUrls": {
         "method": "POST",
-        "path": '/api/v1/context/files/uploadUrls',
+        "path": '/api/v1/context/files/upload-urls',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
@@ -263,7 +263,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "CustomContextItemsController_batchDelete": {
         "method": "POST",
-        "path": '/api/v1/context/custom-items/batchDelete',
+        "path": '/api/v1/context/custom-items/batch-delete',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
@@ -978,7 +978,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "ScopesController_applySelectionOps": {
         "method": "POST",
-        "path": '/api/v1/scopes/{id}/applySelectionOps',
+        "path": '/api/v1/scopes/{id}/apply-selection-ops',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": ('id',),

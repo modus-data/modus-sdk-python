@@ -68,7 +68,7 @@ def _processing_get_side_effect(request: httpx.Request) -> httpx.Response:
 
 @respx.mock
 def test_create_upload_url():
-    route = respx.post(f"{BASE}/api/v1/context/files/uploadUrl").mock(
+    route = respx.post(f"{BASE}/api/v1/context/files/upload-url").mock(
         return_value=httpx.Response(201, json=_slot_json())
     )
     slot = _client().context.files.create_upload_url(
@@ -82,7 +82,7 @@ def test_create_upload_url():
 
 @respx.mock
 def test_create_upload_urls_partial_failure():
-    route = respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    route = respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -123,7 +123,7 @@ def test_create_upload_urls_rejects_over_max():
 
 @respx.mock
 def test_upload_from_url():
-    route = respx.post(f"{BASE}/api/v1/context/files/uploadFromUrl").mock(
+    route = respx.post(f"{BASE}/api/v1/context/files/upload-from-url").mock(
         return_value=httpx.Response(201, json=_file_upload_json("up-2", "processing"))
     )
     result = _client().context.files.upload_from_url(
@@ -140,7 +140,7 @@ def test_upload_from_url():
 
 @respx.mock
 def test_upload_from_urls_partial_failure():
-    respx.post(f"{BASE}/api/v1/context/files/uploadFromUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-from-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -203,7 +203,7 @@ def test_upload_puts_bytes_and_polls_until_processing(tmp_path):
     file_path = tmp_path / "report.pdf"
     file_path.write_bytes(b"%PDF-1.4 fake content")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrl").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-url").mock(
         return_value=httpx.Response(201, json=_slot_json("up-5"))
     )
     put_route = respx.put(S3_URL).mock(return_value=httpx.Response(200))
@@ -246,7 +246,7 @@ def test_upload_put_sends_slot_headers(tmp_path, slot_headers, expected):
         del slot["headers"]
     else:
         slot["headers"] = slot_headers
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrl").mock(return_value=httpx.Response(201, json=slot))
+    respx.post(f"{BASE}/api/v1/context/files/upload-url").mock(return_value=httpx.Response(201, json=slot))
     put_route = respx.put(S3_URL).mock(return_value=httpx.Response(200))
     respx.post(f"{BASE}/api/v1/context/files/up-7/finalize").mock(
         return_value=httpx.Response(201, json=_file_upload_json("up-7", "processing"))
@@ -262,7 +262,7 @@ def test_upload_put_sends_slot_headers(tmp_path, slot_headers, expected):
 def test_upload_raises_on_put_failure(tmp_path):
     file_path = tmp_path / "report.pdf"
     file_path.write_bytes(b"data")
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrl").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-url").mock(
         return_value=httpx.Response(201, json=_slot_json("up-6"))
     )
     respx.put(S3_URL).mock(return_value=httpx.Response(403, text="Forbidden"))
@@ -330,7 +330,7 @@ def test_upload_dir_skips_hidden_and_symlinks_recursive(tmp_path):
 
     url_a = "https://s3.example.com/tenant-bucket/context_uploads/abc/a.txt"
     url_b = "https://s3.example.com/tenant-bucket/context_uploads/abc/b.txt"
-    upload_urls_route = respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    upload_urls_route = respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -366,7 +366,7 @@ def test_upload_dir_sends_nested_folder_path_at_finalize(tmp_path):
     (tmp_path / "root.txt").write_text("root")
     (nested / "child.txt").write_text("child")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     finalize = _stub_finalize()
 
@@ -386,7 +386,7 @@ def test_upload_dir_continue_on_error(tmp_path):
     (tmp_path / "good.txt").write_text("ok")
     (tmp_path / "bad.txt").write_text("bad")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -421,7 +421,7 @@ def test_upload_dir_continues_when_stat_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(files_mod, "_walk_files", lambda root, *, recursive: [good, gone])
     gone.unlink()
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={"uploaded": [_slot_json("up-good")], "failed": []},
@@ -445,7 +445,7 @@ def test_upload_dir_records_missing_slots_as_failures(tmp_path):
     (tmp_path / "a.txt").write_text("A")
     (tmp_path / "b.txt").write_text("B")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={"uploaded": [_slot_json("up-a")], "failed": []},
@@ -471,7 +471,7 @@ def test_upload_dir_continue_on_error_when_put_fails(tmp_path):
 
     url_a = "https://s3.example.com/tenant-bucket/context_uploads/abc/a.txt"
     url_b = "https://s3.example.com/tenant-bucket/context_uploads/abc/b.txt"
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -514,7 +514,7 @@ def test_upload_dir_pages_create_upload_urls_in_batches_of_100(tmp_path):
     for i in range(total_files):
         (tmp_path / f"f{i:03d}.txt").write_text("x")
 
-    upload_urls_route = respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    upload_urls_route = respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         side_effect=_upload_urls_side_effect
     )
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
@@ -538,7 +538,7 @@ def test_upload_dir_bounds_concurrency_to_default_10(tmp_path):
     for i in range(total_files):
         (tmp_path / f"f{i:02d}.txt").write_text("x")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.get(url__regex=GET_ANY_UPLOAD_ID.pattern).mock(side_effect=_processing_get_side_effect)
 
     lock = threading.Lock()
@@ -574,7 +574,7 @@ async def test_async_upload_puts_bytes_and_polls(tmp_path):
     file_path = tmp_path / "report.pdf"
     file_path.write_bytes(b"async content")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrl").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-url").mock(
         return_value=httpx.Response(201, json=_slot_json("up-async"))
     )
     respx.put(S3_URL).mock(return_value=httpx.Response(200))
@@ -613,7 +613,7 @@ async def test_async_upload_dir_uploads_all_files_and_continues_on_error(tmp_pat
                 )
         return httpx.Response(200, json={"uploaded": uploaded, "failed": failed})
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     respx.get(url__regex=GET_ANY_UPLOAD_ID.pattern).mock(side_effect=_processing_get_side_effect)
 
@@ -697,7 +697,7 @@ def test_upload_files_uploads_an_explicit_list(tmp_path):
     b = tmp_path / "b.txt"
     b.write_text("B")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -722,7 +722,7 @@ def test_upload_files_on_progress_reports_completed_and_total(tmp_path):
     b = tmp_path / "b.txt"
     b.write_text("B")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -749,7 +749,7 @@ def test_upload_dir_on_progress_counts_slot_failures(tmp_path):
     (tmp_path / "good.txt").write_text("ok")
     (tmp_path / "bad.txt").write_text("bad")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -777,7 +777,7 @@ def test_upload_dir_on_progress_ticks_up_one_at_a_time_for_multiple_slot_failure
     (tmp_path / "bad1.txt").write_text("bad")
     (tmp_path / "bad2.txt").write_text("bad")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -807,7 +807,7 @@ async def test_async_upload_dir_on_progress_ticks_up_one_at_a_time_for_multiple_
     (tmp_path / "bad1.txt").write_text("bad")
     (tmp_path / "bad2.txt").write_text("bad")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -836,7 +836,7 @@ def test_upload_files_maps_a_finalize_failure_back_to_its_local_path(tmp_path):
     a = tmp_path / "a.txt"
     a.write_text("A")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(
         return_value=httpx.Response(
             200, json={"uploaded": [_slot_json("up-a", upload_url=S3_URL)], "failed": []}
         )
@@ -886,7 +886,7 @@ async def test_async_finalize_and_finalize_many():
 def test_upload_passes_folder_path_to_finalize(tmp_path):
     file_path = tmp_path / "report.pdf"
     file_path.write_bytes(b"data")
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrl").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-url").mock(
         return_value=httpx.Response(201, json=_slot_json("up-dest"))
     )
     respx.put(S3_URL).mock(return_value=httpx.Response(200))
@@ -906,7 +906,7 @@ def test_upload_passes_folder_path_to_finalize(tmp_path):
 def test_upload_omits_folder_path_when_unset(tmp_path):
     file_path = tmp_path / "report.pdf"
     file_path.write_bytes(b"data")
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrl").mock(
+    respx.post(f"{BASE}/api/v1/context/files/upload-url").mock(
         return_value=httpx.Response(201, json=_slot_json("up-root"))
     )
     respx.put(S3_URL).mock(return_value=httpx.Response(200))
@@ -926,7 +926,7 @@ def test_upload_files_accepts_upload_file_input(tmp_path):
     b = tmp_path / "b.txt"
     b.write_text("B")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     finalize = _stub_finalize()
 
@@ -953,7 +953,7 @@ def test_upload_files_composes_prefix_with_per_file_folder_path(tmp_path):
     root = tmp_path / "root.txt"
     root.write_text("R")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     finalize = _stub_finalize()
 
@@ -987,7 +987,7 @@ async def test_async_upload_files_composes_prefix_with_per_file_folder_path(tmp_
     root = tmp_path / "root.txt"
     root.write_text("R")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     finalize = _stub_finalize()
 
@@ -1016,7 +1016,7 @@ def test_upload_dir_prefix_joins_relative_paths(tmp_path):
     (tmp_path / "root.txt").write_text("root")
     (nested / "child.txt").write_text("child")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     finalize = _stub_finalize()
 
@@ -1049,7 +1049,7 @@ def test_upload_dir_empty_prefix_is_noop(tmp_path):
     (tmp_path / "root.txt").write_text("root")
     (nested / "child.txt").write_text("child")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     finalize = _stub_finalize()
 
@@ -1064,7 +1064,7 @@ def test_upload_dir_empty_prefix_is_noop(tmp_path):
 @respx.mock
 def test_upload_dir_without_prefix_still_omits_root_folder_path(tmp_path):
     (tmp_path / "root.txt").write_text("root")
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     finalize = _stub_finalize()
 
@@ -1077,7 +1077,7 @@ def test_upload_dir_without_prefix_still_omits_root_folder_path(tmp_path):
 
 @respx.mock
 def test_upload_dir_empty_directory_is_noop(tmp_path):
-    upload_urls = respx.post(f"{BASE}/api/v1/context/files/uploadUrls")
+    upload_urls = respx.post(f"{BASE}/api/v1/context/files/upload-urls")
     result = _client().context.files.upload_dir(tmp_path)
     assert result.uploaded == []
     assert result.failed == []
@@ -1095,7 +1095,7 @@ def test_upload_dir_does_not_follow_symlink_directory(tmp_path):
     except (OSError, NotImplementedError):
         pytest.skip("symlinks unsupported on this platform")
 
-    respx.post(f"{BASE}/api/v1/context/files/uploadUrls").mock(side_effect=_upload_urls_side_effect)
+    respx.post(f"{BASE}/api/v1/context/files/upload-urls").mock(side_effect=_upload_urls_side_effect)
     respx.put(SHARED_PUT_URL).mock(return_value=httpx.Response(200))
     _stub_finalize()
 
