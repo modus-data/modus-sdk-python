@@ -289,6 +289,20 @@ def test_ordinary_filters_are_keyword_only_and_omitted_when_none() -> None:
     ) in source
 
 
+def test_a_filter_named_like_a_python_keyword_gets_a_trailing_underscore() -> None:
+    source = _render(["from"])
+    assert "*, from_: Optional[str] = None" in source
+    assert '            query["from"] = from_\n' in source
+
+
+def test_a_camel_case_resource_lands_in_a_snake_case_module() -> None:
+    hints = _hints(["search"])
+    exposure = hints["operations"]["ProbeController_update"]["exposures"][0]
+    exposure["resource"] = ["probeRuns"]
+    paths = dict(emit_resource_files(hints, _spec("patch", _query_parameters("search")))).keys()
+    assert "_generated/resources/consumption/probe_runs.py" in paths
+
+
 @pytest.mark.parametrize("paginated", [False, True])
 def test_docs_omit_unexposed_query_parameters_from_all_prose(paginated: bool) -> None:
     parameters = _query_parameters("source", "hiddenFilter")

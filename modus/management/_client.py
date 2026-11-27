@@ -14,12 +14,14 @@ from modus._config import DEFAULT_BASE_URL, DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT
 from modus._http import AsyncHttpClient, HttpClient
 
 from .resources import (
+    AsyncAuditEventsResource,
     AsyncContextResource,
     AsyncScopesResource,
     AsyncToolsResource,
     AsyncUsageResource,
     AsyncUsersResource,
     AsyncWorkflowsResource,
+    AuditEventsResource,
     ContextResource,
     ScopesResource,
     ToolsResource,
@@ -78,6 +80,7 @@ class ModusManagement:
         self.workflows: WorkflowsResource = WorkflowsResource(self._http, self._config)
         self.context: ContextResource = ContextResource(self._http, self._config)
         self.usage: UsageResource = UsageResource(self._http, self._config)
+        self.audit_events: AuditEventsResource = AuditEventsResource(self._http, self._config)
         self.tools: ToolsResource = ToolsResource(self._http, self._config)
         self.users: UsersResource = UsersResource(self._http, self._config)
 
@@ -141,6 +144,7 @@ class AsyncModusManagement:
         self.workflows: AsyncWorkflowsResource = AsyncWorkflowsResource(self._http, self._config)
         self.context: AsyncContextResource = AsyncContextResource(self._http, self._config)
         self.usage: AsyncUsageResource = AsyncUsageResource(self._http, self._config)
+        self.audit_events: AsyncAuditEventsResource = AsyncAuditEventsResource(self._http, self._config)
         self.tools: AsyncToolsResource = AsyncToolsResource(self._http, self._config)
         self.users: AsyncUsersResource = AsyncUsersResource(self._http, self._config)
 

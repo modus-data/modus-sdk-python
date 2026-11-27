@@ -154,6 +154,38 @@ class ApiErrorStatus(str, Enum):
     deadline_exceeded = 'DEADLINE_EXCEEDED'
 
 
+class AuditActorType(str, Enum):
+    __str__ = str.__str__
+    user = 'user'
+    service_account = 'service_account'
+
+
+class AuditCredential(str, Enum):
+    __str__ = str.__str__
+    browser = 'browser'
+    pat = 'pat'
+    sat = 'sat'
+    oauth = 'oauth'
+
+
+class AuditEventCountResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    count: int = Field(
+        ...,
+        description='How many events match, counted no further than `exportLimit + 1`: a count above `exportLimit` means more than `exportLimit` match.',
+        examples=[12345],
+    )
+    export_limit: int = Field(
+        ..., alias='exportLimit', description='The most events one export holds.', examples=[50000]
+    )
+
+
+class AuditExportFormat(str, Enum):
+    __str__ = str.__str__
+    csv = 'csv'
+    json = 'json'
+
+
 class StatusReason(str, Enum):
     __str__ = str.__str__
     approval_timeout = 'approval_timeout'
@@ -1046,6 +1078,67 @@ class EvaluationSlackChannelDto(BaseModel):
     )
     slack_user_id_by_recipient: dict[str, Any] = Field(
         ..., alias='slackUserIdByRecipient', description='Mapping of Clerk user ID to Slack user ID'
+    )
+
+
+class ActorTypeEnum(str, Enum):
+    __str__ = str.__str__
+    user = 'user'
+    service_account = 'service_account'
+
+
+class CredentialEnum(str, Enum):
+    __str__ = str.__str__
+    browser = 'browser'
+    pat = 'pat'
+    sat = 'sat'
+    oauth = 'oauth'
+
+
+class ClientEnum(str, Enum):
+    __str__ = str.__str__
+    spa = 'spa'
+    cli = 'cli'
+    sdk_ts = 'sdk-ts'
+    sdk_py = 'sdk-py'
+    mcp = 'mcp'
+
+
+class ExportAuditEventsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    from_: AwareDatetime = Field(
+        ..., alias='from', description='Export events at or after this time (RFC 3339).'
+    )
+    to: AwareDatetime = Field(
+        ...,
+        description='Export events before this time (RFC 3339); exclusive. At most 92 days after `from`.',
+    )
+    format: AuditExportFormat = Field(
+        ...,
+        description='File format. CSV flattens `actor` and `context` into columns such as `context.ip`.',
+    )
+    actor_id: list[str] | None = Field(
+        None,
+        alias='actorId',
+        description='Only events by any of these actor ids. Repeat the parameter for several values.',
+    )
+    action: list[str] | None = Field(
+        None,
+        description='Only events with any of these exact actions, e.g. `scopes.deploy`. Repeat the parameter for several values.',
+    )
+    resource: str | None = Field(None, description='Only events on exactly this resource id.')
+    actor_type: list[ActorTypeEnum] | None = Field(
+        None,
+        alias='actorType',
+        description='Only events by an actor of any of these types. Repeat the parameter for several values.',
+    )
+    credential: list[CredentialEnum] | None = Field(
+        None,
+        description='Only events authenticated with any of these credentials. Repeat the parameter for several values.',
+    )
+    client: list[ClientEnum] | None = Field(
+        None,
+        description='Only events from any of these client kinds. Repeat the parameter for several values.',
     )
 
 
@@ -2634,6 +2727,99 @@ class ApplySelectionOpsDto(BaseModel):
     )
 
 
+class AuditActorDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    type: AuditActorType = Field(
+        ..., description='Whether a person or a service account acted.', examples=['user']
+    )
+    id: str = Field(
+        ..., description='Identifier of the person or service account.', examples=['user_2abc']
+    )
+    name: str = Field(
+        ...,
+        description='Email or service-account name when the action happened.',
+        examples=['ada@example.com'],
+    )
+
+
+class AuditContextDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    ip: str | None = Field(
+        None, description='Address the request came from.', examples=['203.0.113.7']
+    )
+    user_agent: str | None = Field(
+        None,
+        alias='userAgent',
+        description='Browser or HTTP client string the request came with.',
+        examples=['modus-cli/1.4.0'],
+    )
+    request_id: str | None = Field(
+        None,
+        alias='requestId',
+        description='Identifier of the request, for support.',
+        examples=['req_01HZX'],
+    )
+    client: str | None = Field(
+        None,
+        description='The client the request named: `spa`, `cli`, `sdk-ts`, `sdk-py` or `mcp`; or the MCP client application, for an action taken through MCP.',
+        examples=['sdk-ts'],
+    )
+    credential: AuditCredential | None = Field(
+        None,
+        description='How the actor authenticated: `browser` (a web session), `pat` (a personal access token), `sat` (a service-account token) or `oauth` (an OAuth access token).',
+        examples=['pat'],
+    )
+    token_id: str | None = Field(
+        None,
+        alias='tokenId',
+        description='Identifier of the token used, never its value. Absent for a web session.',
+        examples=['a3f1c2d4-5b6e-4f70-8a91-0b2c3d4e5f60'],
+    )
+    route: str | None = Field(
+        None,
+        description='The API route the action went through.',
+        examples=['POST /v1/scopes/{id}/deploy'],
+    )
+
+
+class AuditEventDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(
+        ...,
+        description='Unique, time-ordered event identifier.',
+        examples=['0192f3a4-7c1e-7a55-9d3e-2f1b6c8a9d10'],
+    )
+    occurred_at: str = Field(
+        ...,
+        alias='occurredAt',
+        description='When the action happened, RFC 3339.',
+        examples=['2026-11-20T09:15:30.123Z'],
+    )
+    action: str = Field(
+        ..., description='What was done, as a dotted name.', examples=['scopes.deploy']
+    )
+    resource: str | None = Field(
+        None,
+        description='The id of what the action was done to; the action names its kind. Absent when there is no target.',
+        examples=['sk_12'],
+    )
+    actor: AuditActorDto
+    context: AuditContextDto
+
+
+class AuditFacetsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    actions: list[str] = Field(
+        ...,
+        description='The distinct actions in the window, up to 200.',
+        examples=[['scopes.deploy']],
+    )
+    actors: list[AuditActorDto] = Field(
+        ...,
+        description='The distinct actors in the window, up to 200, each with the name it had at its latest event.',
+    )
+
+
 class BatchCreateCustomContextItemRelationsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     relations: list[CreateCustomContextItemRelationDto] = Field(
@@ -3469,6 +3655,18 @@ class ListAgentInterfacesResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     interfaces: list[AgentInterfaceDto] = Field(
         ..., description='All interfaces attached to the workflow (in creation order).'
+    )
+
+
+class ListAuditEventsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    audit_events: list[AuditEventDto] = Field(
+        ..., alias='auditEvents', description='One page of audit events.'
+    )
+    next_page_token: str | None = Field(
+        ...,
+        alias='nextPageToken',
+        description='Opaque token for the next page; `null` on the last page. Pass as `pageToken`, with the same filters and `orderBy`.',
     )
 
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import keyword
 import re
 import sys
 from contextlib import asynccontextmanager
@@ -216,7 +217,8 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
 
 
 def _snake(name: str) -> str:
-    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower()
+    snake = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower()
+    return f"{snake}_" if keyword.iskeyword(snake) else snake
 
 
 class Case:

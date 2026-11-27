@@ -2,6 +2,7 @@ from modus.types.pagination import AsyncPage, Page
 
 from .agent_selection import AgentSelection, AgentSelectionEntry
 from .agents import Agent, AgentStatus, AgentType
+from .audit_events import AuditActor, AuditContext, AuditEvent
 from .context import (
     ContextItem,
     ContextItemAccess,
@@ -34,6 +35,9 @@ from .workflow import WorkflowGraph
 from .workflows import Workflow, WorkflowStatus, WorkflowType, WorkflowVariation
 
 __all__ = [
+    "AuditActor",
+    "AuditContext",
+    "AuditEvent",
     "Agent",
     "AgentSelection",
     "AgentSelectionEntry",

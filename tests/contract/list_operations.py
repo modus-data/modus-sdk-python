@@ -34,6 +34,14 @@ SDK_LIST_OPS_EXCLUDED: frozenset[str] = frozenset()
 FORBIDDEN_RESPONSE_KEYS = frozenset({"items", "data", "results"})
 
 SAMPLE_VALUE_ENTRY: Dict[str, Any] = {"index": 0, "value": 123}
+SAMPLE_AUDIT_EVENT: Dict[str, Any] = {
+    "id": "0192f3a4-7c1e-7a55-9d3e-2f1b6c8a9d10",
+    "occurredAt": "2026-11-20T09:15:30.123Z",
+    "action": "scopes.deploy",
+    "resource": "/v1/scopes/sk_12/deploy",
+    "actor": {"type": "user", "id": "user_1", "name": "ada@example.com"},
+    "context": {"ip": "203.0.113.7"},
+}
 
 SAMPLE_MEMORY: Dict[str, Any] = {
     "id": "mem_01",
@@ -126,6 +134,10 @@ def _context_items_invoke(client: Client) -> Any:
 
 def _custom_context_items_invoke(client: Client) -> Any:
     return client.context.custom_items.list(page_size=25, page_token="tok_abc")
+
+
+def _audit_events_invoke(client: Any) -> Any:
+    return client.audit_events.list(page_size=25, page_token="tok_abc")
 
 
 def _context_list_values_invoke(client: Client) -> Any:
@@ -275,6 +287,15 @@ SDK_AIP_LIST_OPERATIONS: List[ListOperationSpec] = [
         invoke=_modus_conversations_invoke,
     ),
     # --- Scopes / Workflows (canonical public surface) ---
+    ListOperationSpec(
+        operation_id="AuditEventsController_list",
+        mock_url_suffix="/api/v1/audit-events",
+        items_key="auditEvents",
+        wrong_items_key="skills",
+        sample_item=SAMPLE_AUDIT_EVENT,
+        client_kind="management",
+        invoke=_audit_events_invoke,
+    ),
     ListOperationSpec(
         operation_id="ScopesController_list",
         mock_url_suffix="/api/v1/scopes",
