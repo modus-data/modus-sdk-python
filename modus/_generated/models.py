@@ -1736,6 +1736,7 @@ class Op(str, Enum):
     __str__ = str.__str__
     set_connection_preferences = 'setConnectionPreferences'
     remove_connection = 'removeConnection'
+    enable_tool_action = 'enableToolAction'
     pin_item = 'pinItem'
     unpin_item = 'unpinItem'
     clear_pinned_items = 'clearPinnedItems'
@@ -1747,6 +1748,14 @@ class SelectionOpDto(BaseModel):
     op: Op = Field(
         ...,
         description="Which selection edit this op makes. setConnectionPreferences sets a connection's whole data selection; removeConnection removes the connection from the scope with every tool granted on it; when the same request sends a toolset, that toolset is stored instead.",
+    )
+    tool: str | None = Field(
+        None,
+        description='For enableToolAction, the built-in scope tool ID from the tools catalog, such as visualization_creator.',
+    )
+    action: str | None = Field(
+        None,
+        description='For enableToolAction, one action key from that tool, such as report_generation. Adds it to the draft and preserves the other actions and settings.',
     )
     connection_id: str | None = Field(
         None,
