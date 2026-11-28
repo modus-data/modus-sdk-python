@@ -2761,8 +2761,14 @@ class AuditContextDto(BaseModel):
     )
     client: str | None = Field(
         None,
-        description='The client the request named: `spa`, `cli`, `sdk-ts`, `sdk-py` or `mcp`; or the MCP client application, for an action taken through MCP.',
+        description='The client the request named: `spa`, `cli`, `sdk-ts`, `sdk-py` or `mcp`.',
         examples=['sdk-ts'],
+    )
+    client_name: str | None = Field(
+        None,
+        alias='clientName',
+        description='The MCP client application, for an action taken through MCP.',
+        examples=['Claude Desktop'],
     )
     credential: AuditCredential | None = Field(
         None,
