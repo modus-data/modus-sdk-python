@@ -30,17 +30,6 @@ OPERATIONS: dict[str, OperationSpec] = {
         "response_schema": 'ListConnectionsResponseDto',
         "idempotent": False,
     },
-    "ConnectionsController_listSelections": {
-        "method": "GET",
-        "path": '/api/v1/connections/{connectionId}/selections',
-        "service": 'modus-api',
-        "server_url": 'https://api.getmodus.com',
-        "path_params": ('connectionId',),
-        "query_params": ('pageToken', 'pageSize'),
-        "request_schema": None,
-        "response_schema": 'ListConnectionSelectionsResponseDto',
-        "idempotent": False,
-    },
     "ContextCreatorsController_createLink": {
         "method": "POST",
         "path": '/api/v1/context/links',

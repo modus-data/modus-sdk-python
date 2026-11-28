@@ -170,18 +170,6 @@ result = client.context.items.query(
 print(result.rows, result.truncated)
 ```
 
-### Connections
-
-`list_selections` returns one page of the units a scope can select on a connection
-(`ConnectionSelection`: `path`, `object_type`, `display_name`); `iter_selections` follows every page:
-
-```python
-connection = client.connections.find(name="GitHub")  # None when no connection has that name
-if connection is not None:
-    for unit in client.connections.iter_selections(connection.id):
-        print(unit.object_type, unit.display_name, unit.path)
-```
-
 ### Ingested data
 
 Upload the exact SQL request and CSV response through the regular `Modus` client. The
@@ -297,10 +285,7 @@ upserted = mgmt.context.custom_items.create_relations([
 print(upserted)
 ```
 
-Requires a token with write access to scopes, workflows, and context (same as the Modus UI). Custom context items and relations need the `context:write` permission, and custom
-context item writes must be enabled for your organization. They are off by default: until Modus
-enables them, `custom_items` writes raise `PermissionDeniedError` ("Custom context item writes are
-not enabled"). Ask Modus to turn them on.
+Requires a token with write access to scopes, workflows, and context (same as the Modus UI). Custom context items and relations need the `context:write` permission.
 
 ### Toolsets
 

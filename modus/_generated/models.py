@@ -377,27 +377,6 @@ class ComposeSkillContextResponseDto(BaseModel):
     )
 
 
-class ConnectionSelectionDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    path: list[str] = Field(
-        ...,
-        description='Path of the unit, from the connection down to the unit itself.',
-        examples=[['acme/widgets']],
-    )
-    object_type: str = Field(
-        ...,
-        alias='objectType',
-        description='Kind of unit, such as repository or schema.',
-        examples=['repository'],
-    )
-    display_name: str | None = Field(
-        ...,
-        alias='displayName',
-        description='Human-readable name, when the connection has one.',
-        examples=['widgets'],
-    )
-
-
 class ConnectionSetItemDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
     connection_id: str = Field(
@@ -621,7 +600,7 @@ class CreateCustomContextItemRelationDto(BaseModel):
     relation_type: str = Field(
         ...,
         alias='relationType',
-        description='Snake_case relation type describing how the source relates to the target. Reserved system types cannot be used: contains, reads, joins_with, has_context, has_feedback, filters_by, context_relation. Dotted names are also reserved.',
+        description='Snake_case relation type describing how the source relates to the target. Reserved system types cannot be used: contains, reads, joins_with, has_context, has_feedback, filters_by, context_relation, mentions, defines. Dotted names are also reserved.',
         examples=['depends_on'],
     )
     edge_properties: dict[str, str | float | bool | list[str | float | bool]] | None = Field(
@@ -1174,18 +1153,6 @@ class ListAutomationRunsResponseDto(BaseModel):
     )
 
 
-class ListConnectionSelectionsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    selections: list[ConnectionSelectionDto] = Field(
-        ..., description='Page of selectable units on this connection.'
-    )
-    next_page_token: str | None = Field(
-        ...,
-        alias='nextPageToken',
-        description='Opaque token for the next page; `null` when this was the last page. Pass as `pageToken` on the next request.',
-    )
-
-
 class ListContextItemValuesResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     values: list[Any] = Field(
@@ -1686,7 +1653,7 @@ class SelectionOpDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     op: Op = Field(
         ...,
-        description="Which selection edit this op makes. setConnectionPreferences sets a connection's whole data selection; removeConnection removes the connection from the scope.",
+        description="Which selection edit this op makes. setConnectionPreferences sets a connection's whole data selection; removeConnection removes the connection from the scope with every tool granted on it; when the same request sends a toolset, that toolset is stored instead.",
     )
     connection_id: str | None = Field(
         None,
@@ -2239,6 +2206,13 @@ class UsageBucketDto(BaseModel):
     input_tokens: int = Field(..., description='Sum of input (prompt) tokens.')
     output_tokens: int = Field(..., description='Sum of output (response) tokens.')
     credits: float = Field(..., description='Credits consumed in this bucket.')
+
+
+class UsageEntityStatus(str, Enum):
+    __str__ = str.__str__
+    accessible = 'accessible'
+    restricted = 'restricted'
+    deleted = 'deleted'
 
 
 class UsageTotalsDto(BaseModel):
@@ -2891,6 +2865,14 @@ class ContextItemDto(BaseModel):
         description='Audit blob recording who/what last edited the item (`action`, `user_id`/`editedByName`/`editedByEmail`, `timestamp`). Used by the SPA to render the "Last Update" column.',
         examples=[{'action': 'auto_analysis', 'timestamp': '2026-05-11T10:00:00.000Z'}],
     )
+    quality_score: float | None = Field(
+        None,
+        alias='qualityScore',
+        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions unless `userFeedback` is `positive`; `null` means it has no score and is used.',
+        examples=[None],
+        ge=0.0,
+        le=1.0,
+    )
     access: ContextItemAccessDto | None = Field(
         None, description='Present for notes, saved queries, links and uploaded files.'
     )
@@ -2982,7 +2964,7 @@ class CreateCustomContextItemDto(BaseModel):
     )
     description: str | None = Field(
         None,
-        description='Human-readable description.',
+        description='Human-readable description. A non-blank description is kept, trimmed of surrounding whitespace; omit it or send a blank one and Modus generates one.',
         examples=['Enterprise contract renewal metadata from the internal billing system.'],
     )
     content: dict[str, Any] | None = Field(
@@ -3606,17 +3588,6 @@ class ListToolsResponseDto(BaseModel):
     )
 
 
-class ListUsageResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    org_id: str = Field(..., description='Organization id (`org_xxx`) the result is scoped to.')
-    since: str
-    until: str
-    rollup: Rollup
-    group_by: GroupBy = Field(..., description='Dimension that was grouped by in this response.')
-    buckets: list[UsageBucketDto]
-    totals: UsageTotalsDto
-
-
 class ListUsageUsersResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     users: list[UsageUserDto] = Field(..., description='Distinct acting-user emails in the window.')
@@ -3909,6 +3880,21 @@ class UpdateEvaluationConfigDto(BaseModel):
     )
     notifications: EvaluationNotificationsDto | None = Field(
         None, description='Regression notification settings'
+    )
+
+
+class UsageEntityDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(..., description='Scope or workflow id, as it appears in `group_value`.')
+    status: UsageEntityStatus = Field(
+        ...,
+        description='`accessible`: you can use it. `restricted`: it exists but you are not allowed to use it. `deleted`: it was deleted or no longer exists.',
+    )
+    owner_user_id: str | None = Field(
+        ..., description='User id of the owner of the scope or workflow, when it has one.'
+    )
+    owner_email: str | None = Field(
+        ..., description='Email of the owner of the scope or workflow, when it has one.'
     )
 
 
@@ -4481,6 +4467,21 @@ class ListMemberGroupsResponseDto(BaseModel):
     groups: list[MemberGroupDto]
 
 
+class ListUsageResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    org_id: str = Field(..., description='Organization id (`org_xxx`) the result is scoped to.')
+    since: str
+    until: str
+    rollup: Rollup
+    group_by: GroupBy = Field(..., description='Dimension that was grouped by in this response.')
+    buckets: list[UsageBucketDto]
+    totals: UsageTotalsDto
+    entities: list[UsageEntityDto] | None = Field(
+        None,
+        description='Present when grouping by scope or workflow. One entry per scope or workflow id in `buckets`, saying whether you can access it. Unattributed usage (`group_value` `""`) and the Super scope (`0`) are not scopes or workflows and have no entry. A restricted or deleted entry exposes only its id and owner.',
+    )
+
+
 class PatchSkillMcpConfigResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     config: SkillMcpInterfaceConfigResponseDto = Field(
@@ -4854,7 +4855,7 @@ class RunConfigDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     model: str | None = Field(
         None,
-        description='Model id, e.g. claude-sonnet-4.6. API tokens must send one of: default, claude-sonnet-5, claude-sonnet-5.5, claude-sonnet-4.6, claude-opus-4.8, claude-opus-5.5, claude-haiku-5.5, gpt-5.2, gpt-5.5, gpt-5-mini, gpt-5.6-luna, gpt-6-luna, gpt-oss-120b, gpt-oss-20b, qwen3-235b-a22b-2507, qwen3-coder, qwen3-32b, deepseek-chat-v3.1, deepseek-v4-pro, deepseek-v4-flash-latest, deepseek-v4.1-flash-1017, minimax-m2.7, llama-4-maverick, llama-4-scout, llama-3.3-70b-instruct, gemini-3.1-pro-preview, gemini-3-flash-preview, gemini-3.8-flash, grok-4.3-fast, grok-4.3, grok-4.7, kimi-k3.',
+        description='Model id, e.g. claude-sonnet-4.6. API tokens must send one of: default, claude-sonnet-5, claude-sonnet-5.5, claude-sonnet-4.6, claude-opus-4.8, claude-opus-5.5, claude-haiku-5.5, gpt-5.2, gpt-5.5, gpt-5-mini, gpt-5.6-luna, gpt-6-luna, gpt-oss-120b, gpt-oss-20b, qwen3-235b-a22b-2507, qwen3-coder, qwen3-32b, deepseek-chat-v3.1, deepseek-v4-pro, deepseek-v4-flash-latest, deepseek-v4.1-flash-1017, minimax-m2.7, llama-4-maverick, llama-4-scout, llama-3.3-70b-instruct, gemini-3.1-pro-preview, gemini-3-flash-preview, gemini-3.8-flash, gemini-4-neon, grok-4.3-fast, grok-4.3, grok-4.7, kimi-k3.',
     )
     model_settings: RunModelSettingsDto | None = Field(
         None, alias='modelSettings', description='Model-specific runtime controls.'

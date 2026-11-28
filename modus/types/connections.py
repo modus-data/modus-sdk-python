@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from .._generated.models import ConnectionDto, ConnectionSelectionDto
+from .._generated.models import ConnectionDto
 
 Connection = ConnectionDto
-ConnectionSelection = ConnectionSelectionDto
 
-__all__ = ["Connection", "ConnectionDto", "ConnectionSelection", "ConnectionSelectionDto"]
+__all__ = ["Connection", "ConnectionDto"]
