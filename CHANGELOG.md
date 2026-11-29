@@ -18,18 +18,28 @@ release, including pre-1.0 (`0.x`) releases.
 ### Changed
 
 - File uploads (`context.files` upload-url, upload-urls, upload-from-url, upload-from-urls), `custom_items.batch_delete` and `scopes.apply_selection_ops` now call kebab-case paths (`/upload-url`, `/batch-delete`, `/apply-selection-ops`, ...). The camelCase paths are removed; no external caller used them in 30 days of production access logs.
+- **MAJOR:** Custom context relation types `mentions` and `defines` are reserved for system-managed entity links and cannot be written through `custom_items.create_relations()`.
+- **Custom context item writes work for every organization.** `custom_items` writes no longer raise `PermissionDeniedError` ("Custom context item writes are not enabled"); a token with `context:write` is all they need.
 
 ### Removed
 
 - **MAJOR:** `connections.list_selections()` and `connections.iter_selections()` and the `ConnectionSelection` and `ConnectionSelectionDto` types are removed; the endpoint behind them is gone. A scope's `connectionSet` entry names parts through `preferences`.
-- **MAJOR:** Custom context item relations no longer accept `content`. Use `edgeProperties` (`edge_properties` in Python) for a flat map of primitives or primitive arrays; omitting it replaces the map with `{}`.
 
 ### Added
 
 - **`gemini-4-neon` model.** Google's Gemini 4 Neon is an accepted chat model id.
 - **`quality_score` on a context item.** `ContextItem` reads include `quality_score`, from 0 to 1: `0` means answers do not use the item unless a user approved it (`user_feedback` is `positive`), `None` means it has no score and is used. Read-only; omitted by readers that do not return it.
 - **`entities` on a usage report.** `usage.list(...)` reports, which break usage down by scope, include `entities`, a list of `UsageEntity`: one per scope id in `buckets`, with `status` (`UsageEntityStatus`: `accessible`, `restricted` or `deleted`) and the owner's `owner_user_id` and `owner_email` when it has one, sync and async. A restricted or deleted entry exposes only its id and owner. `None` on responses from older servers.
-- **`mgmt.context.custom_items.batch_delete(...)`.** Soft-deletes custom context items selected by business key (`source_id`, optionally narrowed to `collection_id`/`external_id`), sync and async. Integration-derived items are never affected. By default only the targeted node is removed — pass `kind` to disambiguate an entity from its samples at the same path, or `cascade=True` to also remove everything beneath it. Returns `deleted_count`, `truncated` and a `next_cursor`; processes up to 1000 items per call, so pass `cursor=next_cursor` to continue.
+
+## [0.12.0] — 2026-11-21
+
+### Removed
+
+- **MAJOR:** Custom context item relations no longer accept `content`. Use `edgeProperties` (`edge_properties` in Python) for a flat map of primitives or primitive arrays; omitting it replaces the map with `{}`.
+
+### Added
+
+- **`mgmt.context.custom_items.batch_delete(...)`.** Soft-deletes custom context items selected by business key (`source_id`, optionally narrowed to `collection_id`/`external_id`), sync and async. Integration-derived items are never affected. By default only the targeted node is removed — pass `kind` to disambiguate an entity from its samples at the same path, or `cascade=True` to also remove everything beneath it. Returns `deleted_count`, `truncated` and a `next_cursor`; processes up to 1000 items per call, so pass `cursor=next_cursor` to continue. Off by default per organization.
 - **`source_id` / `collection_id` / `external_id` filters on `mgmt.context.custom_items.list(...)`.** Restrict a custom-items listing to one source, collection or entity (and everything beneath it), sync and async.
 - **Personal tools in a toolset.** `Toolset.integration(name, personal=True, actions=[...])` grants actions on the personal connection of whoever runs the skill, as `<platform>.personal` beside `byConnection`. A runner who has not connected the platform is asked to connect it in chat, or gets a tool error elsewhere; nobody else's connection is used. The API accepts it only on platforms people connect personally (Gmail, Google Calendar, Google Drive and others); pass exactly one of `connection_id` and `personal=True`. `INTEGRATIONS` now lists those platforms too.
 - **`personal` MCP exposure family.** `McpExposureFamily` includes `personal`: the MCP exposure catalog lists a platform's personal grant as one row (`toolset_personal:<platform>`, with `toolset_action:<platform>:personal:<action>` per tool) that runs on the own personal connection of whoever calls it.
@@ -42,8 +52,6 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Changed
 
-- **MAJOR:** Custom context relation types `mentions` and `defines` are reserved for system-managed entity links and cannot be written through `custom_items.create_relations()`.
-- **Custom context item writes work for every organization.** `custom_items` writes no longer raise `PermissionDeniedError` ("Custom context item writes are not enabled"); a token with `context:write` is all they need.
 - **`workflows.chat()` runs a workflow without a message or a model.** `message` defaults to `""`, so `client.workflows.chat(workflow_id).result()` triggers a run with no input, like Run Now in the app. `workflows.runs.create()` accepts a body without `message` or `sessionId` too.
 - A scope save that adds a personal connection's UUID to `<platform>.byConnection`, or adds actions to one stored there, is refused with 422 (`UnprocessableError`, rule `toolset.personal_connection`); grant it with `personal=True` instead. Sending a stored entry back unchanged, or with fewer actions, still saves.
 - `Toolset.integration(...)` called with neither `connection_id` nor `personal=True` now raises `ValidationError` (a `ValueError`) instead of `TypeError`. Catch `ValueError` if you relied on the `TypeError`.
