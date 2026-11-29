@@ -9,6 +9,8 @@ release, including pre-1.0 (`0.x`) releases.
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-11-29
+
 ### Removed
 
 - **MAJOR:** `connections.list_selections()` and `connections.iter_selections()` and the `ConnectionSelection` and `ConnectionSelectionDto` types are removed; the endpoint behind them is gone. A scope's `connectionSet` entry names parts through `preferences`.
