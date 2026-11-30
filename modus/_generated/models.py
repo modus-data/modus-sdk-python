@@ -1369,11 +1369,6 @@ class LookupContextItemRowDto(BaseModel):
         alias='connectionId',
         description='Origin connection id if the row was emitted by an integration, otherwise null.',
     )
-    selection_id: str | None = Field(
-        ...,
-        alias='selectionId',
-        description='Selection (per-connection subset) id when the row scopes to a selection, otherwise null.',
-    )
 
 
 class McpCoreToolsConfigDto(BaseModel):
@@ -3049,12 +3044,6 @@ class ContextItemDto(BaseModel):
         alias='connectionId',
         description='Originating integration connection id, or a virtual connection id such as `custom` or `files` for org-owned context.',
         examples=['00000000-0000-4000-a000-000000000111'],
-    )
-    selection_id: str | None = Field(
-        None,
-        alias='selectionId',
-        description='Datamap selection id. For custom context, this is the customer-defined source id.',
-        examples=['00000000-0000-4000-a000-000000000222'],
     )
     data_path: list[str] = Field(
         ...,

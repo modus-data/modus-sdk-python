@@ -10,7 +10,6 @@ LOOKUP_ROW = {
     "contextType": "metric",
     "content": {"value": 1},
     "connectionId": None,
-    "selectionId": None,
     "dataPath": ["finance", "revenue"],
 }
 
@@ -37,7 +36,6 @@ def test_lookup_returns_lean_row():
         "contextType": "slack_workspace_channel_list",
         "content": {"channels": []},
         "connectionId": "conn-1",
-        "selectionId": "sel-1",
         "dataPath": ["ws-1", "T123"],
     }
     respx.post(f"{BASE}/api/v1/context/items/lookup").mock(

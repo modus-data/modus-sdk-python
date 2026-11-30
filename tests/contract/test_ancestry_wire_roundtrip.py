@@ -23,7 +23,6 @@ REQUIRED_ITEM = {
     "userFeedback": "neutral",
     "topics": [],
     "connectionId": None,
-    "selectionId": None,
     "dataPath": ["custom", "note-1"],
     "createdAt": "2026-01-01T00:00:00.000Z",
     "updatedAt": "2026-01-01T00:00:00.000Z",
@@ -39,7 +38,6 @@ LOOKUP_REQUIRED = {
     "contextType": "note",
     "content": {"title": "Q3 notes"},
     "connectionId": None,
-    "selectionId": None,
     "dataPath": ["custom", "note-1"],
 }
 

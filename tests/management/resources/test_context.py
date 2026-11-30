@@ -33,7 +33,6 @@ def _context_item_wire(uid: str, context_type: str, content: dict) -> dict:
         "userFeedback": "neutral",
         "topics": [],
         "connectionId": None,
-        "selectionId": None,
         "dataPath": [],
         "createdAt": "2026-01-01T00:00:00.000Z",
         "updatedAt": "2026-01-01T00:00:00.000Z",
