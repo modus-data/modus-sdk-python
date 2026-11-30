@@ -1159,6 +1159,14 @@ class ConversationMessageWindowDto(BaseModel):
     )
 
 
+class ConversationRecipientsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    recipients: list[str] = Field(..., description='User IDs with access to the conversation.')
+    next_page_token: str | None = Field(
+        ..., alias='nextPageToken', description='Token for the next page, or null when complete.'
+    )
+
+
 class MatchType(str, Enum):
     __str__ = str.__str__
     title_ = 'title'
@@ -3631,6 +3639,30 @@ class SettingValueResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     value: str | float | bool | list[Any] | dict[str, Any] | None = Field(
         ..., description='The value as stored. Its shape depends on the key.'
+    )
+
+
+class ShareConversationDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    title: str = Field(..., description='Title displayed in recipient history.', max_length=200)
+
+
+class SharedConversationDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    shared_at: AwareDatetime = Field(
+        ..., alias='sharedAt', description='Time the conversation was shared.'
+    )
+    thread_id: str = Field(..., alias='threadId', description='Conversation thread ID.')
+    title: str = Field(..., description='Conversation title.')
+
+
+class SharedConversationsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    conversations: list[SharedConversationDto] = Field(
+        ..., description='Conversations shared with the caller.'
+    )
+    next_page_token: str | None = Field(
+        ..., alias='nextPageToken', description='Token for the next page, or null when complete.'
     )
 
 
@@ -7524,6 +7556,11 @@ class ConnectionDto(BaseModel):
 
 class ConversationDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    can_send: bool | None = Field(
+        None,
+        alias='canSend',
+        description='Whether the caller may send another message in this conversation.',
+    )
     thread_id: str = Field(
         ...,
         alias='threadId',

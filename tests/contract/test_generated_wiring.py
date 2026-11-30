@@ -65,6 +65,9 @@ def _wire_values(operation_id: str, name: str) -> list[str]:
 # Minimal valid payloads for the body and return types a generated exposure names. A new
 # generated type without an entry fails ``test_every_generated_type_has_a_sample``.
 _SAMPLES: Dict[str, Dict[str, Any]] = {
+    'SharedConversations': {'conversations': [{'threadId': 'thread', 'title': 'Report', 'sharedAt': '2026-01-01T00:00:00Z'}], 'nextPageToken': None},
+    'ConversationRecipients': {'recipients': ['user_1'], 'nextPageToken': None},
+    'ShareConversationRequest': {'title': 'Report'},
     'TestEnvironmentLoad': {'status': 'loading', 'connections': 2},
     'PersonalAssistant': {'id': '00000000-0000-4000-a000-000000000001', 'name': 'Research', 'personal': True, 'owned': True, 'canManage': True, 'privateOnly': True, 'memberIds': [], 'access': None, 'scope': None, 'threadId': None},
     'CreatePersonalAssistant': {'id': '00000000-0000-4000-a000-000000000001', 'name': 'Research', 'access': {'visibility': 'private', 'groupPermissions': {}, 'sharedWith': []}},
