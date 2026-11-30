@@ -1015,18 +1015,6 @@ class ConversationFileDto(BaseModel):
         description='Best-guess MIME type based on the file extension.',
         examples=['text/csv'],
     )
-    signed_url: str | None = Field(
-        None,
-        alias='signedUrl',
-        description='Short-lived pre-signed download URL for the file bytes. Omitted when conversationFilesBucket is not configured or bytes are fetched via GET .../files/:filePath.',
-        examples=['https://modus-files.s3.amazonaws.com/.../report.csv?X-Amz-Signature=...'],
-    )
-    expires_at: str | None = Field(
-        None,
-        alias='expiresAt',
-        description='ISO-8601 timestamp at which `signedUrl` expires.',
-        examples=['2026-05-01T11:00:00.000Z'],
-    )
     created_at: str | None = Field(
         None,
         alias='createdAt',
@@ -7117,7 +7105,7 @@ class ThreadUploadResultDto(BaseModel):
     has_parsed_content: bool = Field(
         ...,
         alias='hasParsedContent',
-        description='Whether `GET …/{uploadId}/content` has parsed content to serve.',
+        description='Whether `POST …/{uploadId}/content-url` has parsed content to serve.',
     )
     parsed_content_full: str | None = Field(
         None,

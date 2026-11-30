@@ -210,7 +210,7 @@ class _ScopesConversationsResourceBase:
         """
         List files attached to a conversation thread.
 
-        Returns file metadata and short-lived download URLs. Participants and explicit recipients
+        Returns file metadata. Download a file with its path. Participants and explicit recipients
         can list a conversation’s files.
 
         **Requires:** ``scopes:read``
@@ -441,7 +441,7 @@ class _AsyncScopesConversationsResourceBase:
         """
         List files attached to a conversation thread.
 
-        Returns file metadata and short-lived download URLs. Participants and explicit recipients
+        Returns file metadata. Download a file with its path. Participants and explicit recipients
         can list a conversation’s files.
 
         **Requires:** ``scopes:read``

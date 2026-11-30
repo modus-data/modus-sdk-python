@@ -220,8 +220,7 @@ class _ScopesResourceBase:
         self,
         thread_id: Union[int, str],
         upload_id: Union[int, str],
-        *,
-        file_name: str,
+        request: ThreadUploadFileName,
     ) -> ThreadUploadContentUrlDto:
         """
         Get conversation upload content URL.
@@ -233,17 +232,17 @@ class _ScopesResourceBase:
         Args:
             thread_id: Conversation thread identifier.
             upload_id: Upload identifier.
-            file_name: File name returned by ``create_upload_url``.
+            request: Request body; see :class:`ThreadUploadFileName`.
         """
         validate_id(thread_id, name="thread_id")
         validate_id(upload_id, name="upload_id")
-        query: dict = {"fileName": file_name}
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
                 "ThreadUploadsController_content",
                 path_params={"threadId": thread_id, "uploadId": upload_id},
-                query=query,
+                json_body=body,
             ),
             self._config.max_retries,
         )
@@ -475,8 +474,7 @@ class _AsyncScopesResourceBase:
         self,
         thread_id: Union[int, str],
         upload_id: Union[int, str],
-        *,
-        file_name: str,
+        request: ThreadUploadFileName,
     ) -> ThreadUploadContentUrlDto:
         """
         Get conversation upload content URL.
@@ -488,17 +486,17 @@ class _AsyncScopesResourceBase:
         Args:
             thread_id: Conversation thread identifier.
             upload_id: Upload identifier.
-            file_name: File name returned by ``create_upload_url``.
+            request: Request body; see :class:`ThreadUploadFileName`.
         """
         validate_id(thread_id, name="thread_id")
         validate_id(upload_id, name="upload_id")
-        query: dict = {"fileName": file_name}
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "ThreadUploadsController_content",
                 path_params={"threadId": thread_id, "uploadId": upload_id},
-                query=query,
+                json_body=body,
             ),
             self._config.max_retries,
         )
