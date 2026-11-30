@@ -309,7 +309,7 @@ def test_custom_context_items_create(client):
 
 @respx.mock
 def test_custom_context_item_relations_create(client):
-    route = respx.post(f"{BASE}/api/v1/context/custom-items/relations").mock(
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/relations/batch").mock(
         return_value=httpx.Response(201, json={"upsertedCount": 1})
     )
 
@@ -340,7 +340,7 @@ def test_custom_context_item_relations_create(client):
 @pytest.mark.asyncio
 @respx.mock
 async def test_custom_context_item_relations_create_async(async_client):
-    respx.post(f"{BASE}/api/v1/context/custom-items/relations").mock(
+    respx.post(f"{BASE}/api/v1/context/custom-items/relations/batch").mock(
         return_value=httpx.Response(201, json={"upsertedCount": 1})
     )
 

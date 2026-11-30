@@ -164,7 +164,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "ContextFilesController_uploadFromUrls": {
         "method": "POST",
-        "path": '/api/v1/context/files/upload-from-urls',
+        "path": '/api/v1/context/files/upload-from-urls/batch',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
@@ -186,7 +186,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "ContextFilesController_uploadUrls": {
         "method": "POST",
-        "path": '/api/v1/context/files/upload-urls',
+        "path": '/api/v1/context/files/upload-urls/batch',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
@@ -329,7 +329,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "CustomContextItemsController_createRelations": {
         "method": "POST",
-        "path": '/api/v1/context/custom-items/relations',
+        "path": '/api/v1/context/custom-items/relations/batch',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
@@ -1022,7 +1022,7 @@ OPERATIONS: dict[str, OperationSpec] = {
     },
     "ScopesController_applySelectionOps": {
         "method": "POST",
-        "path": '/api/v1/scopes/{id}/apply-selection-ops',
+        "path": '/api/v1/scopes/{id}/apply-selection',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": ('id',),

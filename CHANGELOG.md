@@ -17,6 +17,9 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Changed
 
+- **MAJOR:** `scopes.apply_selection_ops()` now calls `POST /scopes/{id}/apply-selection`. The server removed `POST /scopes/{id}/apply-selection-ops`, so every earlier SDK version gets a 404 on it until it upgrades. Release this SDK after the server.
+- **MAJOR:** `custom_items.create_relations()` now calls `POST /context/custom-items/relations/batch`; the server removed `POST /context/custom-items/relations`, so an earlier SDK version cannot create relations. Release this SDK after the server.
+- **MAJOR:** `context.files.create_upload_urls()` and `upload_from_urls()` now call `/upload-urls/batch` and `/upload-from-urls/batch`. The server removed `POST /context/files/upload-urls` and `POST /context/files/upload-from-urls`, so every earlier SDK version gets a 404 on bulk upload (including `upload_dir`) until it upgrades. Release this SDK after the server. Release this SDK after the server.
 - File uploads (`context.files` upload-url, upload-urls, upload-from-url, upload-from-urls), `custom_items.batch_delete` and `scopes.apply_selection_ops` now call kebab-case paths (`/upload-url`, `/batch-delete`, `/apply-selection-ops`, ...). The camelCase paths are removed; no external caller used them in 30 days of production access logs.
 - **MAJOR:** Custom context relation types `mentions` and `defines` are reserved for system-managed entity links and cannot be written through `custom_items.create_relations()`.
 - **Custom context item writes work for every organization.** `custom_items` writes no longer raise `PermissionDeniedError` ("Custom context item writes are not enabled"); a token with `context:write` is all they need.
