@@ -4619,6 +4619,18 @@ class CreateSkillDto(BaseModel):
     )
 
 
+class CreatedDashboardElementResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    dashboard_id: str = Field(..., alias='dashboardId')
+    draft_revision: int = Field(
+        ...,
+        alias='draftRevision',
+        description='Current draft revision; pass it as expectedRevision on the next write.',
+    )
+    element: DashboardElementDto
+    id: str = Field(..., description='Id of the created element; the same as `element.id`.')
+
+
 class DashboardDefinitionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     tiles: list[DashboardTileDto]

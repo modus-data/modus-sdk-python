@@ -45,8 +45,8 @@ class _WorkflowsInterfacesResourceBase:
         """
         Remove every interface from a workflow.
 
-        Deletes all interface rows attached to the workflow. Useful when recreating the interface
-        set from scratch.
+        Deletes all interface rows attached to the workflow. Use ``DELETE
+        /workflows/{id}/interfaces/{interfaceId}`` for each interface instead.
 
         **Requires:** ``workflows:write``
         """
@@ -121,8 +121,8 @@ class _AsyncWorkflowsInterfacesResourceBase:
         """
         Remove every interface from a workflow.
 
-        Deletes all interface rows attached to the workflow. Useful when recreating the interface
-        set from scratch.
+        Deletes all interface rows attached to the workflow. Use ``DELETE
+        /workflows/{id}/interfaces/{interfaceId}`` for each interface instead.
 
         **Requires:** ``workflows:write``
         """

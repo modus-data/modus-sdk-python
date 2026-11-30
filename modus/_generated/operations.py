@@ -423,7 +423,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         "path_params": ('dashboardId',),
         "query_params": (),
         "request_schema": 'CreateDashboardElementDto',
-        "response_schema": 'DashboardElementResponseDto',
+        "response_schema": 'CreatedDashboardElementResponseDto',
         "idempotent": False,
     },
     "DashboardsController_delete": {
