@@ -18,7 +18,7 @@ def test_upload_http_preserves_exact_strings_and_wire_names() -> None:
     route = respx.post(f"{BASE}/api/v1/ingested-data").mock(
         return_value=httpx.Response(
             201,
-            json={"checksum": "a" * 64},
+            json={"id": "a" * 64, "checksum": "a" * 64},
         )
     )
     client = Modus(api_key=KEY, base_url=BASE, max_retries=0)
@@ -53,7 +53,7 @@ async def test_async_upload_sql_preserves_empty_response() -> None:
     route = respx.post(f"{BASE}/api/v1/ingested-data").mock(
         return_value=httpx.Response(
             201,
-            json={"checksum": "b" * 64},
+            json={"id": "b" * 64, "checksum": "b" * 64},
         )
     )
     async with AsyncModus(api_key=KEY, base_url=BASE, max_retries=0) as client:

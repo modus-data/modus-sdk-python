@@ -13,6 +13,7 @@ from modus._generated.models import (
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._retry import async_with_retry, with_retry
+from modus._validation import validate_id
 from modus.management.types import ConnectGitFork
 
 
@@ -85,20 +86,27 @@ class _GitResourceBase:
         )
         return GitDisconnectResponseDto.model_validate(raw)
 
-    def connect_fork(self, request: ConnectGitFork) -> GitConnectForkResponseDto:
+    def connect_fork(
+        self,
+        connection_id: str,
+        request: ConnectGitFork,
+    ) -> GitConnectForkResponseDto:
         """
         Connect a git fork.
 
         **Requires:** ``users:write``
 
         Args:
+            connection_id: Git connection ID.
             request: Request body; see :class:`ConnectGitFork`.
         """
+        validate_id(connection_id, name="connection_id")
         body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
                 "GitSyncController_connectPublicFork",
+                path_params={"connectionId": connection_id},
                 json_body=body,
             ),
             self._config.max_retries,
@@ -175,20 +183,27 @@ class _AsyncGitResourceBase:
         )
         return GitDisconnectResponseDto.model_validate(raw)
 
-    async def connect_fork(self, request: ConnectGitFork) -> GitConnectForkResponseDto:
+    async def connect_fork(
+        self,
+        connection_id: str,
+        request: ConnectGitFork,
+    ) -> GitConnectForkResponseDto:
         """
         Connect a git fork.
 
         **Requires:** ``users:write``
 
         Args:
+            connection_id: Git connection ID.
             request: Request body; see :class:`ConnectGitFork`.
         """
+        validate_id(connection_id, name="connection_id")
         body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "GitSyncController_connectPublicFork",
+                path_params={"connectionId": connection_id},
                 json_body=body,
             ),
             self._config.max_retries,

@@ -229,26 +229,31 @@ class _ContextArtifactsResourceBase:
         )
         return ArtifactTitleResponse.model_validate(raw)
 
-    def set_version_pin(self, input: VersionPin) -> None:
+    def set_version_pin(self, kind: str, id: str, input: VersionPin) -> None:
         """
         Set or clear an artifact version pin.
 
         **Requires:** ``context:write``
 
         Args:
+            kind: Artifact kind.
+            id: Artifact ID.
             input: Request body; see :class:`VersionPin`.
 
         Example:
             >>> from modus.management.types.context_operations import VersionPin
 
         Example:
-            >>> mgmt.context.artifacts.set_version_pin(VersionPin.model_validate({"id": "id", "kind": "dashboard", "versionId": "65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba", "name": None}))
+            >>> mgmt.context.artifacts.set_version_pin("dashboard", "ID", VersionPin.model_validate({"versionId": "65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba", "name": None}))
         """
+        validate_id(kind, name="kind")
+        validate_id(id, name="id")
         body = input.model_dump(mode="json", by_alias=True, exclude_none=False, exclude_unset=True)
         with_retry(
             lambda: invoke_operation(
                 self._http,
                 "ArtifactsController_setVersionPin",
+                path_params={"kind": kind, "id": id},
                 json_body=body,
             ),
             self._config.max_retries,
@@ -742,20 +747,25 @@ class _AsyncContextArtifactsResourceBase:
         )
         return ArtifactTitleResponse.model_validate(raw)
 
-    async def set_version_pin(self, input: VersionPin) -> None:
+    async def set_version_pin(self, kind: str, id: str, input: VersionPin) -> None:
         """
         Set or clear an artifact version pin.
 
         **Requires:** ``context:write``
 
         Args:
+            kind: Artifact kind.
+            id: Artifact ID.
             input: Request body; see :class:`VersionPin`.
         """
+        validate_id(kind, name="kind")
+        validate_id(id, name="id")
         body = input.model_dump(mode="json", by_alias=True, exclude_none=False, exclude_unset=True)
         await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "ArtifactsController_setVersionPin",
+                path_params={"kind": kind, "id": id},
                 json_body=body,
             ),
             self._config.max_retries,

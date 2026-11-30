@@ -40,9 +40,11 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Removed
 
+- **MAJOR, BREAKING:** `management.context.artifacts.set_version_pin()` takes the artifact's `kind` and `id` as arguments (`set_version_pin(kind, id, input)`); the old `PUT /context/artifacts/version-pin` endpoint is gone.
 - **MAJOR, BREAKING:** `management.context.artifacts.move()` and `delete()` take the artifact's `kind` and `id` as arguments (`move(kind, id, input)`, `delete(kind, id)`); the old `POST /context/artifacts/place` and `/delete` endpoints are gone.
 - **MAJOR, BREAKING:** `management.context.reporting.refresh_coverage(connection_id, integration_type=...)` takes the connection as an argument; the `connection_id` query parameter and its endpoint are gone.
-- **MAJOR, BREAKING:** `management.context.reporting.clear_item_error()` is removed; the endpoint behind it is gone. Call `clear_item_errors(...)` with `data_path` to clear one row.
+- **MAJOR, BREAKING:** `management.context.reporting.clear_item_error()` is removed, and `clear_item_errors()` clears a context type across the organization only (`connection_id` and `data_path` are gone). Call `clear_connection_errors(connection_id, input)` to clear a connection or one row.
+- **MAJOR, BREAKING:** `management.git.connect_fork(connection_id, request)` takes the connection as an argument; the old endpoint with `connectionId` in its body is gone. `management.context.custom_items.batch_delete()` keeps its signature but calls `POST /context/custom-items/sources/{sourceId}/delete`, so it needs a server that has the new route.
 - **MAJOR, BREAKING:** `workflows.interfaces(id).delete_all()` is removed; the endpoint behind it, `DELETE /workflows/{id}/interfaces`, is gone. Call `delete(interface_id)` for each interface.
 - **MAJOR:** `selection_id` is removed from `ContextItem` and from the `ContextItemLookupRow` that `context.items.lookup()` returns; the API no longer sends it. `data_path` places the item (for custom context, `data_path[1]` is the source id).
 - **MAJOR:** `connections.list_selections()` and `connections.iter_selections()` and the `ConnectionSelection` and `ConnectionSelectionDto` types are removed; the endpoint behind them is gone. A scope's `connectionSet` entry names parts through `preferences`.

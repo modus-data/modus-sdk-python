@@ -387,7 +387,7 @@ def test_custom_context_items_update_and_delete(client):
 
 @respx.mock
 def test_custom_context_items_batch_delete(client):
-    route = respx.post(f"{BASE}/api/v1/context/custom-items/batch-delete").mock(
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/sources/billing-db/delete").mock(
         return_value=httpx.Response(
             200, json={"deletedCount": 3, "truncated": True, "nextCursor": "uid-9"}
         )
@@ -401,7 +401,6 @@ def test_custom_context_items_batch_delete(client):
     assert result.truncated is True
     assert result.next_cursor == "uid-9"
     assert json.loads(route.calls[0].request.read()) == {
-        "sourceId": "billing-db",
         "collectionId": "contracts",
         "externalId": "c-1",
         "kind": "entity_samples",

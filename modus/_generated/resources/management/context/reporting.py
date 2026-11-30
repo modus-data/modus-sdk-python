@@ -13,6 +13,7 @@ from modus._validation import validate_id
 from modus.management.types.context_operations import (
     BatchGetContextItemsRequest,
     BatchGetContextItemsResponse,
+    ClearConnectionErrors,
     ClearContextItemErrors,
     ClearItemErrorsResponse,
     CoverageNodeItemsResponse,
@@ -611,8 +612,8 @@ class _ContextReportingResourceBase:
         """
         Clear a group of Context item errors.
 
-        Clears the errors of a context-type partition, optionally narrowed to one integration
-        connection, or to one row by ``data_path``.
+        Clears the errors of one context-type partition across the organization. To clear one
+        connection or one row, use the connection route.
 
         **Requires:** ``context:write``
 
@@ -630,6 +631,42 @@ class _ContextReportingResourceBase:
             lambda: invoke_operation(
                 self._http,
                 "ContextItemsController_clearErrors",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ClearItemErrorsResponse.model_validate(raw)
+
+    def clear_connection_errors(
+        self,
+        connection_id: str,
+        input: ClearConnectionErrors,
+    ) -> ClearItemErrorsResponse:
+        """
+        Clear the Context item errors of a connection.
+
+        Clears the errors of one context-type partition for the connection, or of one row when
+        ``data_path`` is given.
+
+        **Requires:** ``context:write``
+
+        Args:
+            connection_id: Connection ID.
+            input: Request body; see :class:`ClearConnectionErrors`.
+
+        Example:
+            >>> from modus.management.types.context_operations import ClearConnectionErrors
+
+        Example:
+            >>> mgmt.context.reporting.clear_connection_errors("CONNECTION_ID", ClearConnectionErrors.model_validate({"contextType": "salesforce_object_field"}))
+        """
+        validate_id(connection_id, name="connection_id")
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ContextItemsController_clearConnectionErrors",
+                path_params={"connectionId": connection_id},
                 json_body=body,
             ),
             self._config.max_retries,
@@ -1202,8 +1239,8 @@ class _AsyncContextReportingResourceBase:
         """
         Clear a group of Context item errors.
 
-        Clears the errors of a context-type partition, optionally narrowed to one integration
-        connection, or to one row by ``data_path``.
+        Clears the errors of one context-type partition across the organization. To clear one
+        connection or one row, use the connection route.
 
         **Requires:** ``context:write``
 
@@ -1215,6 +1252,36 @@ class _AsyncContextReportingResourceBase:
             lambda: invoke_operation_async(
                 self._http,
                 "ContextItemsController_clearErrors",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ClearItemErrorsResponse.model_validate(raw)
+
+    async def clear_connection_errors(
+        self,
+        connection_id: str,
+        input: ClearConnectionErrors,
+    ) -> ClearItemErrorsResponse:
+        """
+        Clear the Context item errors of a connection.
+
+        Clears the errors of one context-type partition for the connection, or of one row when
+        ``data_path`` is given.
+
+        **Requires:** ``context:write``
+
+        Args:
+            connection_id: Connection ID.
+            input: Request body; see :class:`ClearConnectionErrors`.
+        """
+        validate_id(connection_id, name="connection_id")
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ContextItemsController_clearConnectionErrors",
+                path_params={"connectionId": connection_id},
                 json_body=body,
             ),
             self._config.max_retries,

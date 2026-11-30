@@ -17,6 +17,7 @@ ArtifactVersionDownloadResponse = _models.ArtifactVersionDownloadResponseDto
 ArtifactVersionResponse = _models.ArtifactVersionResponseDto
 BatchGetContextItemsRequest = _models.BatchGetContextItemsRequestDto
 BatchGetContextItemsResponse = _models.BatchGetContextItemsResponseDto
+ClearConnectionErrors = _models.ClearConnectionErrorsDto
 ClearContextItemErrors = _models.ClearContextItemErrorsDto
 ClearItemErrorsResponse = _models.ClearItemErrorsResponseDto
 ContextGraphNodeRelationsResponse = _models.ContextGraphNodeRelationsResponseDto
@@ -88,6 +89,7 @@ __all__ = [
     'ArtifactVersionResponse',
     'BatchGetContextItemsRequest',
     'BatchGetContextItemsResponse',
+    'ClearConnectionErrors',
     'ClearContextItemErrors',
     'ClearItemErrorsResponse',
     'ContextGraphNodeRelationsResponse',

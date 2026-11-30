@@ -78,7 +78,6 @@ def _item_payload(item: Optional[BaseModel], fields: Dict[str, Any]) -> Dict[str
 
 
 def _batch_delete_body(
-    source_id: str,
     collection_id: Optional[str],
     external_id: Optional[str],
     kind: Optional[str],
@@ -87,7 +86,6 @@ def _batch_delete_body(
 ) -> Dict[str, Any]:
     return _omit_none(
         {
-            "sourceId": source_id,
             "collectionId": collection_id,
             "externalId": external_id,
             "kind": kind,
@@ -422,7 +420,8 @@ class CustomContextItemsResource:
             lambda: invoke_operation(
                 self._http,
                 "CustomContextItemsController_batchDelete",
-                json_body=_batch_delete_body(source_id, collection_id, external_id, kind, cascade, cursor),
+                path_params={"sourceId": source_id},
+                json_body=_batch_delete_body(collection_id, external_id, kind, cascade, cursor),
             ),
             self._config.max_retries,
         )
@@ -654,7 +653,8 @@ class AsyncCustomContextItemsResource:
             lambda: invoke_operation_async(
                 self._http,
                 "CustomContextItemsController_batchDelete",
-                json_body=_batch_delete_body(source_id, collection_id, external_id, kind, cascade, cursor),
+                path_params={"sourceId": source_id},
+                json_body=_batch_delete_body(collection_id, external_id, kind, cascade, cursor),
             ),
             self._config.max_retries,
         )

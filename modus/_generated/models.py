@@ -614,7 +614,7 @@ class ChatInterfaceType(str, Enum):
     teams = 'teams'
 
 
-class ClearContextItemErrorsDto(BaseModel):
+class ClearConnectionErrorsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     context_type: str = Field(
         ...,
@@ -622,17 +622,21 @@ class ClearContextItemErrorsDto(BaseModel):
         description='Context type partition to clear errors in.',
         examples=['salesforce_object_field'],
     )
-    connection_id: str | None = Field(
-        None,
-        alias='connectionId',
-        description='Optional connection id to narrow the clear to a single integration connection.',
-        examples=['00000000-0000-4000-a000-000000000111'],
-    )
     data_path: list[str] | None = Field(
         None,
         alias='dataPath',
-        description='Hierarchical path of one row inside the partition. When present, only that row is cleared and `connectionId` is ignored.',
+        description='Hierarchical path of one row inside the partition. When present, only that row is cleared.',
         examples=[['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']],
+    )
+
+
+class ClearContextItemErrorsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_type: str = Field(
+        ...,
+        alias='contextType',
+        description='Context type partition to clear errors in.',
+        examples=['salesforce_object_field'],
     )
 
 
@@ -726,7 +730,6 @@ class ComposeSkillContextResponseDto(BaseModel):
 
 class ConnectGitForkDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    connection_id: str = Field(..., alias='connectionId')
     detected: dict[str, Any] | None = None
 
 
@@ -1327,6 +1330,11 @@ class CreatedCustomContextItemResponseDto(BaseModel):
 
 class CreatedIngestedDataResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(
+        ...,
+        description="The stored object's id, the same value as `checksum`.",
+        examples=['84f90e54a330d84e157af078f35409b093299941ffc623af900cd05bfc061b3d'],
+    )
     checksum: str = Field(
         ...,
         description='Lowercase SHA-256 checksum of the canonical JSON envelope.',
@@ -1735,6 +1743,7 @@ class DirectoryGroupMembersSyncStatusValue(str, Enum):
 
 class DirectoryMappingConvertedItemDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str = Field(..., description='The converted group, the same value as `memberGroupUid`.')
     member_group_uid: str = Field(..., alias='memberGroupUid')
     external_group_id: str = Field(..., alias='externalGroupId')
     name: str
@@ -4646,8 +4655,6 @@ class UserPreferencesDto(BaseModel):
 
 class VersionPinDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    id: str
-    kind: ArtifactKind
     version_id: UUID = Field(..., alias='versionId')
     name: str | None
 
@@ -5288,12 +5295,6 @@ class BatchCreateCustomContextItemsResponseDto(BaseModel):
 
 class BatchDeleteCustomContextItemsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    source_id: str = Field(
-        ...,
-        alias='sourceId',
-        description='Customer-defined source to delete from. Required — a batch delete is always scoped to one source.',
-        examples=['billing-db'],
-    )
     collection_id: str | None = Field(
         None,
         alias='collectionId',
