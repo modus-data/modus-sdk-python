@@ -1284,17 +1284,6 @@ OPERATIONS: dict[str, OperationSpec] = {
         "response_schema": None,
         "idempotent": False,
     },
-    "WorkflowInterfacesController_deleteAll": {
-        "method": "DELETE",
-        "path": '/api/v1/workflows/{id}/interfaces',
-        "service": 'modus-api',
-        "server_url": 'https://api.getmodus.com',
-        "path_params": ('id',),
-        "query_params": (),
-        "request_schema": None,
-        "response_schema": None,
-        "idempotent": False,
-    },
     "WorkflowInterfacesController_list": {
         "method": "GET",
         "path": '/api/v1/workflows/{id}/interfaces',

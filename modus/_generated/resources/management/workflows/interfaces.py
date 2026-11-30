@@ -41,25 +41,6 @@ class _WorkflowsInterfacesResourceBase:
         )
         return ListAgentInterfacesResponseDto.model_validate(raw).interfaces
 
-    def delete_all(self) -> None:
-        """
-        Remove every interface from a workflow.
-
-        Deletes all interface rows attached to the workflow. Use ``DELETE
-        /workflows/{id}/interfaces/{interfaceId}`` for each interface instead.
-
-        **Requires:** ``workflows:write``
-        """
-        validate_id(self._workflow_id, name="workflow_id")
-        with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "WorkflowInterfacesController_deleteAll",
-                path_params={"id": self._workflow_id},
-            ),
-            self._config.max_retries,
-        )
-
     def delete(self, interface_id: str) -> None:
         """
         Remove a workflow interface.
@@ -116,25 +97,6 @@ class _AsyncWorkflowsInterfacesResourceBase:
             self._config.max_retries,
         )
         return ListAgentInterfacesResponseDto.model_validate(raw).interfaces
-
-    async def delete_all(self) -> None:
-        """
-        Remove every interface from a workflow.
-
-        Deletes all interface rows attached to the workflow. Use ``DELETE
-        /workflows/{id}/interfaces/{interfaceId}`` for each interface instead.
-
-        **Requires:** ``workflows:write``
-        """
-        validate_id(self._workflow_id, name="workflow_id")
-        await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "WorkflowInterfacesController_deleteAll",
-                path_params={"id": self._workflow_id},
-            ),
-            self._config.max_retries,
-        )
 
     async def delete(self, interface_id: str) -> None:
         """
