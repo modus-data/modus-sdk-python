@@ -150,8 +150,8 @@ class _AuditEventsResourceBase:
                 several values.
             credential: Only events authenticated with any of these credentials. Repeat the
                 parameter for several values.
-            client: Only events from any of these client kinds. Repeat the parameter for several
-                values.
+            client: Only events from any of these client kinds; ``none`` matches events that named
+                no client. Repeat the parameter for several values.
             from_: Count events at or after this time (RFC 3339).
             to: Count events before this time (RFC 3339); exclusive. At most 92 days after ``from``.
 
@@ -313,8 +313,8 @@ class _AsyncAuditEventsResourceBase:
                 several values.
             credential: Only events authenticated with any of these credentials. Repeat the
                 parameter for several values.
-            client: Only events from any of these client kinds. Repeat the parameter for several
-                values.
+            client: Only events from any of these client kinds; ``none`` matches events that named
+                no client. Repeat the parameter for several values.
             from_: Count events at or after this time (RFC 3339).
             to: Count events before this time (RFC 3339); exclusive. At most 92 days after ``from``.
         """

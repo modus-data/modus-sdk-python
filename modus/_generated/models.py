@@ -384,6 +384,16 @@ class AssistantScopeDto(BaseModel):
     description: str | None
 
 
+class AuditActionSummaryDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    action: str = Field(..., description='An action of the window.', examples=['scopes.deploy'])
+    summary: str = Field(
+        ...,
+        description='What the action does, as its latest event in the window recorded it.',
+        examples=['Deploy a scope'],
+    )
+
+
 class AuditActorType(str, Enum):
     __str__ = str.__str__
     user = 'user'
@@ -414,6 +424,12 @@ class AuditExportFormat(str, Enum):
     __str__ = str.__str__
     csv = 'csv'
     json = 'json'
+
+
+class AuditExportOrder(str, Enum):
+    __str__ = str.__str__
+    occurred_at_asc = 'occurredAt asc'
+    occurred_at_desc = 'occurredAt desc'
 
 
 class StatusReason(str, Enum):
@@ -1980,6 +1996,7 @@ class ClientEnum(str, Enum):
     sdk_ts = 'sdk-ts'
     sdk_py = 'sdk-py'
     mcp = 'mcp'
+    none = 'none'
 
 
 class ExportAuditEventsDto(BaseModel):
@@ -1992,8 +2009,12 @@ class ExportAuditEventsDto(BaseModel):
         description='Export events before this time (RFC 3339); exclusive. At most 92 days after `from`.',
     )
     format: AuditExportFormat = Field(
-        ...,
-        description='File format. CSV flattens `actor` and `context` into columns such as `context.ip`.',
+        ..., description='File format. CSV has one labelled column per field, such as `IP`.'
+    )
+    order_by: AuditExportOrder | None = Field(
+        None,
+        alias='orderBy',
+        description='Order of the rows: `occurredAt asc` (default) or `occurredAt desc`.',
     )
     actor_id: list[str] | None = Field(
         None,
@@ -2016,7 +2037,7 @@ class ExportAuditEventsDto(BaseModel):
     )
     client: list[ClientEnum] | None = Field(
         None,
-        description='Only events from any of these client kinds. Repeat the parameter for several values.',
+        description='Only events from any of these client kinds; `none` matches events that named no client. Repeat the parameter for several values.',
     )
 
 
@@ -5185,6 +5206,11 @@ class AuditContextDto(BaseModel):
         description='The API route the action went through.',
         examples=['POST /v1/scopes/{id}/deploy'],
     )
+    summary: str | None = Field(
+        None,
+        description="What the action did, in the API reference's words. Absent for events recorded before November 2026.",
+        examples=['Deploy a scope'],
+    )
 
 
 class AuditEventDto(BaseModel):
@@ -5218,6 +5244,11 @@ class AuditFacetsResponseDto(BaseModel):
         ...,
         description='The distinct actions in the window, up to 200.',
         examples=[['scopes.deploy']],
+    )
+    action_summaries: list[AuditActionSummaryDto] = Field(
+        ...,
+        alias='actionSummaries',
+        description='The summary of each action in `actions` whose events recorded one, to show in place of the action id.',
     )
     actors: list[AuditActorDto] = Field(
         ...,
