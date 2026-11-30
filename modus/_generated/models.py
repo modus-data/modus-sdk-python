@@ -432,6 +432,19 @@ class AuditExportOrder(str, Enum):
     occurred_at_desc = 'occurredAt desc'
 
 
+class AuditFailureReason(str, Enum):
+    __str__ = str.__str__
+    permission_denied = 'permission_denied'
+    credential_expired = 'credential_expired'
+    credential_revoked = 'credential_revoked'
+
+
+class AuditOutcome(str, Enum):
+    __str__ = str.__str__
+    success = 'success'
+    failure = 'failure'
+
+
 class StatusReason(str, Enum):
     __str__ = str.__str__
     approval_timeout = 'approval_timeout'
@@ -2035,6 +2048,10 @@ class ExportAuditEventsDto(BaseModel):
     client: list[ClientEnum] | None = Field(
         None,
         description='Only events from any of these client kinds; `none` matches events that named no client. Repeat the parameter for several values.',
+    )
+    outcome: list[AuditOutcome] | None = Field(
+        None,
+        description='Only events with any of these outcomes: `success` or `failure`. Repeat the parameter for several values.',
     )
 
 
@@ -5201,6 +5218,12 @@ class AuditContextDto(BaseModel):
         description='The API route the action went through.',
         examples=['POST /v1/scopes/{id}/deploy'],
     )
+    resource_name: str | None = Field(
+        None,
+        alias='resourceName',
+        description='The name or title of what the action was done to, when the response carried one.',
+        examples=['Sales'],
+    )
     summary: str | None = Field(
         None,
         description="What the action did, in the API reference's words. Absent for events recorded before November 2026.",
@@ -5230,6 +5253,16 @@ class AuditEventDto(BaseModel):
         examples=['sk_12'],
     )
     actor: AuditActorDto
+    outcome: AuditOutcome = Field(
+        ...,
+        description='Whether the action went through. A `failure` is only a write refused for lack of permission, or a request made with an expired or revoked token.',
+        examples=['success'],
+    )
+    reason: AuditFailureReason | None = Field(
+        None,
+        description='Why a `failure` failed. Absent for a success.',
+        examples=['permission_denied'],
+    )
     context: AuditContextDto
 
 
