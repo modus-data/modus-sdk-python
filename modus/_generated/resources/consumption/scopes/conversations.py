@@ -5,11 +5,19 @@ from __future__ import annotations
 from typing import Optional, Protocol, Union
 
 from modus._config import ModusConfig
+from modus._generated.models import (
+    ConversationFileDownloadDto,
+    ConversationFilesResponseDto,
+    RenameConversationResponseDto,
+    SearchConversationsResponseDto,
+)
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._pagination import aip_list_params, build_aip_page_mapped, build_async_aip_page_mapped
+from modus._query import update_mask_query
 from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id, validate_page_size
+from modus.types import ConversationRenameRequest
 from modus.types.conversations import ConversationListItem
 from modus.types.pagination import AsyncPage, Page
 
@@ -100,6 +108,159 @@ class _ScopesConversationsResourceBase:
             lambda cur: self._list_page(page_size, cur, source, source_ref),
         )
 
+    def search(
+        self,
+        *,
+        q: str,
+        limit_per_level: Optional[float] = None,
+    ) -> SearchConversationsResponseDto:
+        """
+        Search conversations.
+
+        Search titles and recent messages, returning up to 10 matches per category. Use scope ID 0
+        to search your conversation history across scopes.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            q: Free-text query. Title matches search user-managed titles; content matches scan
+                recent message bodies.
+            limit_per_level: Maximum matches returned per search level (title and content). Must be
+                between 1 and 10.
+        """
+        validate_id(self._scope_id, name="scope_id")
+        query: dict = {"q": q}
+        if limit_per_level is not None:
+            query["limitPerLevel"] = limit_per_level
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeConversationsController_search",
+                path_params={"id": self._scope_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return SearchConversationsResponseDto.model_validate(raw)
+
+    def delete(self, thread_id: Union[int, str]) -> None:
+        """
+        Delete a conversation thread.
+
+        Permanently deletes the conversation and its history. Participants and scope managers may
+        delete it. Repeated deletion succeeds. Use scope ID 0 for cross-scope history.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            thread_id: Opaque thread id to delete.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(self._scope_id, name="scope_id")
+        with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeConversationsController_delete",
+                path_params={"id": self._scope_id, "threadId": thread_id},
+            ),
+            self._config.max_retries,
+        )
+
+    def rename(
+        self,
+        thread_id: Union[int, str],
+        request: ConversationRenameRequest,
+        *,
+        update_mask: Optional[str] = None,
+    ) -> RenameConversationResponseDto:
+        """
+        Rename a conversation thread.
+
+        Participants can update the conversation title. Use scope ID 0 for cross-scope history. An
+        update mask excluding title leaves it unchanged.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            thread_id: Opaque thread id to rename.
+            request: Request body; see :class:`ConversationRenameRequest`.
+            update_mask: Comma-separated list of fields to update. Omit to update all provided
+                fields.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(self._scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        query: dict = {}
+        update_mask_params = update_mask_query(update_mask)
+        if update_mask_params is not None:
+            query.update(update_mask_params)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeConversationsController_rename",
+                path_params={"id": self._scope_id, "threadId": thread_id},
+                query=query,
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return RenameConversationResponseDto.model_validate(raw)
+
+    def files(self, thread_id: Union[int, str]) -> ConversationFilesResponseDto:
+        """
+        List files attached to a conversation thread.
+
+        Returns file metadata and short-lived download URLs. Only participants can list a
+        conversation’s files.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            thread_id: Opaque thread id whose files to enumerate.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(self._scope_id, name="scope_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeConversationsController_files",
+                path_params={"id": self._scope_id, "threadId": thread_id},
+            ),
+            self._config.max_retries,
+        )
+        return ConversationFilesResponseDto.model_validate(raw)
+
+    def file(
+        self,
+        thread_id: Union[int, str],
+        file_path: Union[int, str],
+    ) -> ConversationFileDownloadDto:
+        """
+        Download a conversation file.
+
+        Returns a file as base64. Encode slashes in filePath as %2F. Participants and system callers
+        may download; scope ID 0 selects cross-scope history.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            thread_id: Opaque thread/checkpoint id that contains the file.
+            file_path: URL-encoded path to the file in the deepagents virtual filesystem (e.g.
+                ``%2Foutput%2Freport.csv``).
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(file_path, name="file_path")
+        validate_id(self._scope_id, name="scope_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeConversationsController_file",
+                path_params={"id": self._scope_id, "threadId": thread_id, "filePath": file_path},
+            ),
+            self._config.max_retries,
+        )
+        return ConversationFileDownloadDto.model_validate(raw)
+
 
 class _AsyncScopesConversationsResourceBase:
     """Generated base for the consumption ``scopes.conversations`` resource."""
@@ -177,3 +338,156 @@ class _AsyncScopesConversationsResourceBase:
             ConversationListItem.model_validate,
             lambda cur: self._list_page(page_size, cur, source, source_ref),
         )
+
+    async def search(
+        self,
+        *,
+        q: str,
+        limit_per_level: Optional[float] = None,
+    ) -> SearchConversationsResponseDto:
+        """
+        Search conversations.
+
+        Search titles and recent messages, returning up to 10 matches per category. Use scope ID 0
+        to search your conversation history across scopes.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            q: Free-text query. Title matches search user-managed titles; content matches scan
+                recent message bodies.
+            limit_per_level: Maximum matches returned per search level (title and content). Must be
+                between 1 and 10.
+        """
+        validate_id(self._scope_id, name="scope_id")
+        query: dict = {"q": q}
+        if limit_per_level is not None:
+            query["limitPerLevel"] = limit_per_level
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeConversationsController_search",
+                path_params={"id": self._scope_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return SearchConversationsResponseDto.model_validate(raw)
+
+    async def delete(self, thread_id: Union[int, str]) -> None:
+        """
+        Delete a conversation thread.
+
+        Permanently deletes the conversation and its history. Participants and scope managers may
+        delete it. Repeated deletion succeeds. Use scope ID 0 for cross-scope history.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            thread_id: Opaque thread id to delete.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(self._scope_id, name="scope_id")
+        await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeConversationsController_delete",
+                path_params={"id": self._scope_id, "threadId": thread_id},
+            ),
+            self._config.max_retries,
+        )
+
+    async def rename(
+        self,
+        thread_id: Union[int, str],
+        request: ConversationRenameRequest,
+        *,
+        update_mask: Optional[str] = None,
+    ) -> RenameConversationResponseDto:
+        """
+        Rename a conversation thread.
+
+        Participants can update the conversation title. Use scope ID 0 for cross-scope history. An
+        update mask excluding title leaves it unchanged.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            thread_id: Opaque thread id to rename.
+            request: Request body; see :class:`ConversationRenameRequest`.
+            update_mask: Comma-separated list of fields to update. Omit to update all provided
+                fields.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(self._scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        query: dict = {}
+        update_mask_params = update_mask_query(update_mask)
+        if update_mask_params is not None:
+            query.update(update_mask_params)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeConversationsController_rename",
+                path_params={"id": self._scope_id, "threadId": thread_id},
+                query=query,
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return RenameConversationResponseDto.model_validate(raw)
+
+    async def files(self, thread_id: Union[int, str]) -> ConversationFilesResponseDto:
+        """
+        List files attached to a conversation thread.
+
+        Returns file metadata and short-lived download URLs. Only participants can list a
+        conversation’s files.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            thread_id: Opaque thread id whose files to enumerate.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(self._scope_id, name="scope_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeConversationsController_files",
+                path_params={"id": self._scope_id, "threadId": thread_id},
+            ),
+            self._config.max_retries,
+        )
+        return ConversationFilesResponseDto.model_validate(raw)
+
+    async def file(
+        self,
+        thread_id: Union[int, str],
+        file_path: Union[int, str],
+    ) -> ConversationFileDownloadDto:
+        """
+        Download a conversation file.
+
+        Returns a file as base64. Encode slashes in filePath as %2F. Participants and system callers
+        may download; scope ID 0 selects cross-scope history.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            thread_id: Opaque thread/checkpoint id that contains the file.
+            file_path: URL-encoded path to the file in the deepagents virtual filesystem (e.g.
+                ``%2Foutput%2Freport.csv``).
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(file_path, name="file_path")
+        validate_id(self._scope_id, name="scope_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeConversationsController_file",
+                path_params={"id": self._scope_id, "threadId": thread_id, "filePath": file_path},
+            ),
+            self._config.max_retries,
+        )
+        return ConversationFileDownloadDto.model_validate(raw)

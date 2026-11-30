@@ -318,6 +318,7 @@ class HttpClient:
         *,
         base_url: Optional[str],
         idempotent: bool = False,
+        text: bool = False,
         params: Optional[Dict[str, Any]] = None,
         json: Optional[Dict[str, Any]] = None,
     ) -> Any:
@@ -332,7 +333,7 @@ class HttpClient:
                     exc, base_url or self._config.base_url, method, idempotent
                 ) from exc
             _raise_for_status(response, method, idempotent)
-            return _json_or_none(response)
+            return response.text if text else _json_or_none(response)
         except ModusError as exc:
             raise _tag(exc, self._client.headers, trace)
 
@@ -350,11 +351,12 @@ class HttpClient:
         path: str,
         *,
         json: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
         base_url: Optional[str] = None,
         idempotent: bool = False,
     ) -> Any:
         """``idempotent``: the POST only reads or sets a state, so it is safe to re-send."""
-        return self._send("POST", path, json=json, base_url=base_url, idempotent=idempotent)
+        return self._send("POST", path, json=json, params=params, base_url=base_url, idempotent=idempotent)
 
     def patch(
         self,
@@ -376,8 +378,18 @@ class HttpClient:
     ) -> Any:
         return self._send("PUT", path, json=json, params=params, base_url=base_url)
 
-    def delete(self, path: str, *, base_url: Optional[str] = None) -> Optional[Any]:
-        return self._send("DELETE", path, base_url=base_url)
+    def post_text(self, path: str, *, json: Dict[str, Any], base_url: str) -> str:
+        return self._send("POST", path, json=json, base_url=base_url, text=True)
+
+    def delete(
+        self,
+        path: str,
+        *,
+        json: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
+        base_url: Optional[str] = None,
+    ) -> Optional[Any]:
+        return self._send("DELETE", path, json=json, params=params, base_url=base_url)
 
     def stream_post(
         self,
@@ -469,6 +481,7 @@ class AsyncHttpClient:
         *,
         base_url: Optional[str],
         idempotent: bool = False,
+        text: bool = False,
         params: Optional[Dict[str, Any]] = None,
         json: Optional[Dict[str, Any]] = None,
     ) -> Any:
@@ -483,7 +496,7 @@ class AsyncHttpClient:
                     exc, base_url or self._config.base_url, method, idempotent
                 ) from exc
             _raise_for_status(response, method, idempotent)
-            return _json_or_none(response)
+            return response.text if text else _json_or_none(response)
         except ModusError as exc:
             raise _tag(exc, self._client.headers, trace)
 
@@ -501,12 +514,13 @@ class AsyncHttpClient:
         path: str,
         *,
         json: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
         base_url: Optional[str] = None,
         idempotent: bool = False,
     ) -> Any:
         """``idempotent``: the POST only reads or sets a state, so it is safe to re-send."""
         return await self._send(
-            "POST", path, json=json, base_url=base_url, idempotent=idempotent
+            "POST", path, json=json, params=params, base_url=base_url, idempotent=idempotent
         )
 
     async def patch(
@@ -529,8 +543,18 @@ class AsyncHttpClient:
     ) -> Any:
         return await self._send("PUT", path, json=json, params=params, base_url=base_url)
 
-    async def delete(self, path: str, *, base_url: Optional[str] = None) -> Optional[Any]:
-        return await self._send("DELETE", path, base_url=base_url)
+    async def post_text(self, path: str, *, json: Dict[str, Any], base_url: str) -> str:
+        return await self._send("POST", path, json=json, base_url=base_url, text=True)
+
+    async def delete(
+        self,
+        path: str,
+        *,
+        json: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
+        base_url: Optional[str] = None,
+    ) -> Optional[Any]:
+        return await self._send("DELETE", path, json=json, params=params, base_url=base_url)
 
     async def stream_post(
         self,

@@ -11,6 +11,7 @@ Events and their handling:
     workflow_done  -> DoneEvent   (content = finalOutput)
     workflow_error -> ErrorEvent; workflow_cancelled -> CancelledEvent
     approval_required -> ApprovalRequiredEvent
+    propose_browser_edit tool result -> BrowserDraftEvent
     error          -> ErrorEvent  (raised as ModusError)
     cancelled      -> CancelledEvent (raised as RunCancelledError)
     stream_timeout -> StreamTimeoutEvent (raised as StreamTimeoutError)
@@ -25,6 +26,7 @@ from typing import Any, AsyncIterator, Dict, Iterator, Optional
 from .types.runs import (
     ApprovalRequiredEvent,
     AssistantContentResetEvent,
+    BrowserDraftEvent,
     CancelledEvent,
     DoneEvent,
     ErrorEvent,
@@ -80,6 +82,21 @@ def _events(data: Dict[str, Any], event_id: Optional[str]) -> Iterator[RunEvent]
             content=_optional_str(content),
             id=event_id,
         )
+    elif event_type == "tool_end":
+        tool = data.get("tool")
+        if data.get("subAgent") or not isinstance(tool, dict) or tool.get("toolName") != "propose_browser_edit" or tool.get("success") is not True:
+            return
+        proposal = tool.get("result")
+        if isinstance(proposal, str):
+            try:
+                proposal = json.loads(proposal)
+            except json.JSONDecodeError:
+                return
+        if not isinstance(proposal, dict) or proposal.get("kind") != "browser_edit" or proposal.get("status") != "awaiting_user_application":
+            return
+        target_id, expected_value, text = (proposal.get(key) for key in ("targetId", "expectedValue", "text"))
+        if isinstance(target_id, str) and isinstance(expected_value, str) and isinstance(text, str) and len(text) <= 100_000:
+            yield BrowserDraftEvent(target_id=target_id, expected_value=expected_value, text=text, id=event_id)
     elif event_type == "approval_required":
         yield ApprovalRequiredEvent(
             tool_id=_optional_str(data.get("toolId")),
@@ -121,7 +138,7 @@ def _events(data: Dict[str, Any], event_id: Optional[str]) -> Iterator[RunEvent]
             sub_agent=data["subAgent"] if isinstance(data.get("subAgent"), dict) else None,
             id=event_id,
         )
-    # Keepalives, tool and progress events, and unknown future types yield nothing.
+    # Keepalives, other tool and progress events, and unknown future types yield nothing.
 
 
 class SseParser:

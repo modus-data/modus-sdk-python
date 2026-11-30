@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import List as _List
 from typing import Union
 
 from modus._config import ModusConfig
@@ -20,7 +21,7 @@ class _WorkflowsInterfacesResourceBase:
         self._config = config
         self._workflow_id = workflow_id
 
-    def list(self) -> list[AgentInterfaceDto]:
+    def list(self) -> _List[AgentInterfaceDto]:
         """
         List interfaces attached to a workflow.
 
@@ -77,7 +78,7 @@ class _AsyncWorkflowsInterfacesResourceBase:
         self._config = config
         self._workflow_id = workflow_id
 
-    async def list(self) -> list[AgentInterfaceDto]:
+    async def list(self) -> _List[AgentInterfaceDto]:
         """
         List interfaces attached to a workflow.
 

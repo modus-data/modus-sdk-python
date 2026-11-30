@@ -27,8 +27,7 @@ REJECTED_LIST_RESPONSE_BODY: Dict[str, Any] = {
     "nextCursor": None,
 }
 
-# OpenAPI GET operations with pageSize not yet exposed on the Python SDK.
-# Thin envelopes today: SDK returns unwrapped arrays and always receives nextPageToken=null.
+# Public GET operations with pageSize and a documented exception to SDK list coverage.
 SDK_LIST_OPS_EXCLUDED: frozenset[str] = frozenset()
 
 FORBIDDEN_RESPONSE_KEYS = frozenset({"items", "data", "results"})
@@ -222,6 +221,15 @@ SAMPLE_EVAL_RUN: Dict[str, Any] = {
 
 
 SDK_AIP_LIST_OPERATIONS: List[ListOperationSpec] = [
+    ListOperationSpec(
+        operation_id="ContextSuggestionsController_list",
+        mock_url_suffix="/api/v1/context/suggestions",
+        items_key="suggestions",
+        wrong_items_key="skills",
+        sample_item={'id': 'suggestion_1', 'fingerprint': 's-1', 'status': 'open', 'title': 'Sales', 'problem': 'Missing description', 'priority': 1, 'recommendedResolution': 'Add a description', 'alternativeResolutions': []},
+        client_kind="management",
+        invoke=lambda client: client.context.suggestions.list(page_size=25, page_token="tok_abc"),
+    ),
     ListOperationSpec(
         operation_id="ConnectionsController_list",
         mock_url_suffix="/api/v1/connections",

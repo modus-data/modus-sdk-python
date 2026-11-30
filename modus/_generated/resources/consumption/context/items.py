@@ -33,7 +33,7 @@ class _ContextItemsResourceBase:
             >>> result = modus.context.items.query(ContextItemsQuery(sql="SELECT context_type, count(*) AS items FROM context_items GROUP BY context_type"))
             >>> result.rows
         """
-        body = query.model_dump(by_alias=True, exclude_none=True)
+        body = query.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -65,7 +65,7 @@ class _AsyncContextItemsResourceBase:
         Args:
             query: Request body; see :class:`ContextItemsQuery`.
         """
-        body = query.model_dump(by_alias=True, exclude_none=True)
+        body = query.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from typing import List as _List
 from typing import Optional
 
 from modus._config import ModusConfig
+from modus._generated.models import AuditEventCountResponseDto, AuditFacetsResponseDto
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._pagination import aip_list_params, build_aip_page_mapped, build_async_aip_page_mapped
@@ -88,6 +90,97 @@ class _AuditEventsResourceBase:
             lambda cur: self._list_page(page_size, cur, from_, to, resource, order_by),
         )
 
+    def list_facets(self, *, from_: str, to: str) -> AuditFacetsResponseDto:
+        """
+        List audit event filter values.
+
+        Returns the distinct actions and actors of the events in a time window (at most 92 days), up
+        to 200 of each, to offer as choices for the ``action`` and ``actor_id`` filters. Requires an
+        owner or admin, or a token granted ``audit:read``.
+
+        **Requires:** ``audit:read``
+
+        Args:
+            from_: Read values from events at or after this time (RFC 3339).
+            to: Read values from events before this time (RFC 3339); exclusive.
+
+        Example:
+            >>> mgmt.audit_events.list_facets(from='2026-11-30T12:00:00Z', to='2026-11-30T12:00:00Z')
+        """
+        query: dict = {"from": from_, "to": to}
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AuditEventsController_facets",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return AuditFacetsResponseDto.model_validate(raw)
+
+    def count(
+        self,
+        *,
+        actor_id: Optional[_List[str]] = None,
+        action: Optional[_List[str]] = None,
+        resource: Optional[str] = None,
+        actor_type: Optional[_List[str]] = None,
+        credential: Optional[_List[str]] = None,
+        client: Optional[_List[str]] = None,
+        from_: str,
+        to: str,
+    ) -> AuditEventCountResponseDto:
+        """
+        Count audit events.
+
+        Returns how many events an export of the same time range (at most 92 days) and filters would
+        hold, counted no further than ``exportLimit + 1``: a ``count`` above ``export_limit`` means
+        more than ``export_limit`` events match and the export would be refused. Requires an owner
+        or admin, or a token granted ``audit:read``.
+
+        **Requires:** ``audit:read``
+
+        Args:
+            actor_id: Only events by any of these actor ids. Repeat the parameter for several
+                values.
+            action: Only events with any of these exact actions, e.g. ``scopes.deploy``. Repeat the
+                parameter for several values.
+            resource: Only events on exactly this resource id.
+            actor_type: Only events by an actor of any of these types. Repeat the parameter for
+                several values.
+            credential: Only events authenticated with any of these credentials. Repeat the
+                parameter for several values.
+            client: Only events from any of these client kinds. Repeat the parameter for several
+                values.
+            from_: Count events at or after this time (RFC 3339).
+            to: Count events before this time (RFC 3339); exclusive. At most 92 days after ``from``.
+
+        Example:
+            >>> mgmt.audit_events.count(from='2026-11-30T12:00:00Z', to='2026-11-30T12:00:00Z')
+        """
+        query: dict = {"from": from_, "to": to}
+        if actor_id is not None:
+            query["actorId"] = actor_id
+        if action is not None:
+            query["action"] = action
+        if resource is not None:
+            query["resource"] = resource
+        if actor_type is not None:
+            query["actorType"] = actor_type
+        if credential is not None:
+            query["credential"] = credential
+        if client is not None:
+            query["client"] = client
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AuditEventsController_count",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return AuditEventCountResponseDto.model_validate(raw)
+
 
 class _AsyncAuditEventsResourceBase:
     """Generated base for the management ``auditEvents`` resource."""
@@ -162,3 +255,88 @@ class _AsyncAuditEventsResourceBase:
             AuditEvent.model_validate,
             lambda cur: self._list_page(page_size, cur, from_, to, resource, order_by),
         )
+
+    async def list_facets(self, *, from_: str, to: str) -> AuditFacetsResponseDto:
+        """
+        List audit event filter values.
+
+        Returns the distinct actions and actors of the events in a time window (at most 92 days), up
+        to 200 of each, to offer as choices for the ``action`` and ``actor_id`` filters. Requires an
+        owner or admin, or a token granted ``audit:read``.
+
+        **Requires:** ``audit:read``
+
+        Args:
+            from_: Read values from events at or after this time (RFC 3339).
+            to: Read values from events before this time (RFC 3339); exclusive.
+        """
+        query: dict = {"from": from_, "to": to}
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AuditEventsController_facets",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return AuditFacetsResponseDto.model_validate(raw)
+
+    async def count(
+        self,
+        *,
+        actor_id: Optional[_List[str]] = None,
+        action: Optional[_List[str]] = None,
+        resource: Optional[str] = None,
+        actor_type: Optional[_List[str]] = None,
+        credential: Optional[_List[str]] = None,
+        client: Optional[_List[str]] = None,
+        from_: str,
+        to: str,
+    ) -> AuditEventCountResponseDto:
+        """
+        Count audit events.
+
+        Returns how many events an export of the same time range (at most 92 days) and filters would
+        hold, counted no further than ``exportLimit + 1``: a ``count`` above ``export_limit`` means
+        more than ``export_limit`` events match and the export would be refused. Requires an owner
+        or admin, or a token granted ``audit:read``.
+
+        **Requires:** ``audit:read``
+
+        Args:
+            actor_id: Only events by any of these actor ids. Repeat the parameter for several
+                values.
+            action: Only events with any of these exact actions, e.g. ``scopes.deploy``. Repeat the
+                parameter for several values.
+            resource: Only events on exactly this resource id.
+            actor_type: Only events by an actor of any of these types. Repeat the parameter for
+                several values.
+            credential: Only events authenticated with any of these credentials. Repeat the
+                parameter for several values.
+            client: Only events from any of these client kinds. Repeat the parameter for several
+                values.
+            from_: Count events at or after this time (RFC 3339).
+            to: Count events before this time (RFC 3339); exclusive. At most 92 days after ``from``.
+        """
+        query: dict = {"from": from_, "to": to}
+        if actor_id is not None:
+            query["actorId"] = actor_id
+        if action is not None:
+            query["action"] = action
+        if resource is not None:
+            query["resource"] = resource
+        if actor_type is not None:
+            query["actorType"] = actor_type
+        if credential is not None:
+            query["credential"] = credential
+        if client is not None:
+            query["client"] = client
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AuditEventsController_count",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return AuditEventCountResponseDto.model_validate(raw)

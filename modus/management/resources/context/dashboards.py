@@ -22,13 +22,13 @@ from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id
 
 from ...types.context_dashboards import (
+    CreatedDashboardElement,
     Dashboard,
     DashboardAccess,
     DashboardDefinition,
     DashboardElementKind,
     DashboardElementLayout,
     DashboardElementPatch,
-    DashboardElementResult,
     DashboardGroupPermission,
     DashboardLayoutElement,
     DashboardPublishResult,
@@ -149,7 +149,7 @@ class DashboardElementsResource(_ContextDashboardsElementsResourceBase):
 
     mgmt.context.dashboards.elements(dashboard_id).list()                → DashboardElementsList
     mgmt.context.dashboards.elements(dashboard_id).get(element_id)       → DashboardElementResult
-    mgmt.context.dashboards.elements(dashboard_id).create(...)           → DashboardElementResult
+    mgmt.context.dashboards.elements(dashboard_id).create(...)           → CreatedDashboardElement
     mgmt.context.dashboards.elements(dashboard_id).update(element_id, ...) → Dashboard
     """
 
@@ -163,7 +163,7 @@ class DashboardElementsResource(_ContextDashboardsElementsResourceBase):
         kind: ElementKindInput,
         title: str,
         layout: LayoutInput,
-    ) -> DashboardElementResult:
+    ) -> CreatedDashboardElement:
         """Add a blank tile or filter to the dashboard draft.
 
         The new element gets its id from Modus; configure it afterwards with
@@ -203,7 +203,7 @@ class DashboardElementsResource(_ContextDashboardsElementsResourceBase):
             ),
             self._config.max_retries,
         )
-        return DashboardElementResult.model_validate(data)
+        return CreatedDashboardElement.model_validate(data)
 
     def update(
         self, element_id: str, *, expected_revision: int, patch: PatchInput
@@ -596,7 +596,7 @@ class AsyncDashboardElementsResource(_AsyncContextDashboardsElementsResourceBase
         kind: ElementKindInput,
         title: str,
         layout: LayoutInput,
-    ) -> DashboardElementResult:
+    ) -> CreatedDashboardElement:
         """Add a blank tile or filter to the dashboard draft. See the sync ``create``."""
         body = _create_body(expected_revision, kind, title, layout)
         data = await async_with_retry(
@@ -608,7 +608,7 @@ class AsyncDashboardElementsResource(_AsyncContextDashboardsElementsResourceBase
             ),
             self._config.max_retries,
         )
-        return DashboardElementResult.model_validate(data)
+        return CreatedDashboardElement.model_validate(data)
 
     async def update(
         self, element_id: str, *, expected_revision: int, patch: PatchInput

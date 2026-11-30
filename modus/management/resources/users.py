@@ -2,21 +2,18 @@
 
 from __future__ import annotations
 
-from modus._config import ModusConfig
 from modus._generated.models import (
     ListMemberGroupsResponseDto,
     ListOrgMembersResponseDto,
     MemberGroupDto,
     OrgMemberDto,
 )
-from modus._http import AsyncHttpClient, HttpClient
+from modus._generated.resources.management.users import _AsyncUsersResourceBase, _UsersResourceBase
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._retry import async_with_retry, with_retry
 
 
-class UsersResource:
-    def __init__(self, http: HttpClient, config: ModusConfig) -> None:
-        self._http, self._config = http, config
+class UsersResource(_UsersResourceBase):
 
     def list_member_groups(self) -> list[MemberGroupDto]:
         """List member groups in the organization."""
@@ -35,9 +32,7 @@ class UsersResource:
         return ListOrgMembersResponseDto.model_validate(raw).members
 
 
-class AsyncUsersResource:
-    def __init__(self, http: AsyncHttpClient, config: ModusConfig) -> None:
-        self._http, self._config = http, config
+class AsyncUsersResource(_AsyncUsersResourceBase):
 
     async def list_member_groups(self) -> list[MemberGroupDto]:
         """List member groups in the organization."""

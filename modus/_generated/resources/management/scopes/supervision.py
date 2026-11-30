@@ -63,7 +63,9 @@ class _ScopesSupervisionResourceBase:
             supervision: Request body; see :class:`SetSupervisionRequestDto`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = supervision.model_dump(by_alias=True, exclude_none=False)
+        body = supervision.model_dump(
+            mode="json", by_alias=True, exclude_none=False, exclude_unset=True
+        )
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -89,7 +91,9 @@ class _ScopesSupervisionResourceBase:
             supervision: Request body; see :class:`SetSupervisionRequestDto`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = supervision.model_dump(by_alias=True, exclude_none=False)
+        body = supervision.model_dump(
+            mode="json", by_alias=True, exclude_none=False, exclude_unset=True
+        )
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -157,7 +161,9 @@ class _AsyncScopesSupervisionResourceBase:
             supervision: Request body; see :class:`SetSupervisionRequestDto`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = supervision.model_dump(by_alias=True, exclude_none=False)
+        body = supervision.model_dump(
+            mode="json", by_alias=True, exclude_none=False, exclude_unset=True
+        )
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -183,7 +189,9 @@ class _AsyncScopesSupervisionResourceBase:
             supervision: Request body; see :class:`SetSupervisionRequestDto`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = supervision.model_dump(by_alias=True, exclude_none=False)
+        body = supervision.model_dump(
+            mode="json", by_alias=True, exclude_none=False, exclude_unset=True
+        )
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,

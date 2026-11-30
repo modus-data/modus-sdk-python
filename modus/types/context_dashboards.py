@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .._generated.models import (
+    CreatedDashboardElementResponseDto,
     DashboardAccessDto,
     DashboardDefinitionDto,
     DashboardDraftSnapshotDto,
@@ -33,6 +34,7 @@ DashboardElement = DashboardElementDto
 DashboardElementLayout = DashboardElementLayoutDto
 DashboardElementPatch = DashboardElementPatchDto
 DashboardElementResult = DashboardElementResponseDto
+CreatedDashboardElement = CreatedDashboardElementResponseDto
 DashboardElementsList = DashboardElementsListResponseDto
 DashboardElementSummary = DashboardElementSummaryDto
 DashboardGroupPermission = DashboardGroupPermissionDto
@@ -51,6 +53,7 @@ __all__ = [
     "DashboardElementLayout",
     "DashboardElementPatch",
     "DashboardElementResult",
+    "CreatedDashboardElement",
     "DashboardElementSummary",
     "DashboardElementsList",
     "DashboardGroupPermission",

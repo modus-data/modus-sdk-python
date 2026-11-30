@@ -35,7 +35,7 @@ from .types.runs import (
     TokenEvent,
 )
 
-ChatTargetKind = Literal["scopes", "workflows", "modus"]
+ChatTargetKind = Literal["scopes", "workflows", "modus", "scope-builder"]
 Decision = Literal["approve", "deny"]
 
 _RUN_OPERATIONS = {
@@ -67,13 +67,21 @@ def _raise_for_event(event: RunEvent) -> None:
         raise StreamTimeoutError()
 
 
-def _resume_request(final: ChatResult, decision: Decision) -> _ChatRequest:
+def _resume_request(final: ChatResult, decision: Decision, request: _ChatRequest) -> _ChatRequest:
     validate_id(final.run_id, name="run_id")
-    return _ChatRequest(
-        path=f"/agent/v1/runs/{path_segment(final.run_id)}/resume",
-        body={"sessionId": final.thread_id, "decision": decision},
-        session_id=final.thread_id,
-    )
+    builder = "/builder/runs" in request.path
+    if builder:
+        approval = final.approval
+        if approval is None or not approval.tool_name or approval.args is None:
+            raise ModusError("Scope builder resume requires its publish approval")
+        session_id = request.session_id
+        path = f"{request.path}/{path_segment(final.run_id)}/resume"
+        body = {"sessionId": session_id, "decision": decision, "approvalTarget": {"toolName": approval.tool_name, "args": approval.args}}
+    else:
+        session_id = final.thread_id
+        path = f"/agent/v1/runs/{path_segment(final.run_id)}/resume"
+        body = {"sessionId": session_id, "decision": decision}
+    return _ChatRequest(path=path, body=body, session_id=session_id)
 
 
 def _missing_attribute(session: object, name: str, migration: str) -> AttributeError:
@@ -225,7 +233,7 @@ class ChatSession:
             >>> if chat.result().approval:
             ...     print(chat.resume(decision="approve").result().content)
         """
-        return ChatSession(self._http, _resume_request(self._state.require_final(), decision))
+        return ChatSession(self._http, _resume_request(self._state.require_final(), decision, self._state.request))
 
     # ponytail: one consumer at a time; concurrent iterators would race on _live.
     def _replay(self, *, reset_aware: bool) -> Iterator[RunEvent]:
@@ -332,7 +340,7 @@ class AsyncChatSession:
 
     def resume(self, *, decision: Decision) -> "AsyncChatSession":
         """Approve or deny the action this run stopped for. See :meth:`ChatSession.resume`."""
-        return AsyncChatSession(self._http, _resume_request(self._state.require_final(), decision))
+        return AsyncChatSession(self._http, _resume_request(self._state.require_final(), decision, self._state.request))
 
     async def _replay(self, *, reset_aware: bool) -> AsyncIterator[RunEvent]:
         state = self._state
@@ -387,12 +395,14 @@ def _chat_request(
     if kind != "modus":
         validate_id(target_id, name=f"{kind[:-1]}_id")  # type: ignore[arg-type]
     # A workflow's steps run with the models set in the workflow, so a workflow run takes none.
-    runs_with_own_models = kind == "workflows"
+    runs_with_own_models = kind in ("workflows", "scope-builder")
     if not runs_with_own_models:
         validate_chat_model(model)
     require_agent_host(config)
     path = (
-        "/agent/v1/modus/runs"
+        f"/agent/v1/scopes/{path_segment(str(target_id))}/builder/runs"
+        if kind == "scope-builder"
+        else "/agent/v1/modus/runs"
         if kind == "modus"
         else format_operation_path(_RUN_OPERATIONS[kind], {"id": target_id})
     )
@@ -432,4 +442,20 @@ def start_chat_async(
 ) -> AsyncChatSession:
     return AsyncChatSession(
         http, _chat_request(config, kind, target_id, message, model=model, thread_id=thread_id)
+    )
+
+
+def scope_builder_resume_request(
+    config: ModusConfig, scope_id: Union[int, str], run_id: str, session_id: str,
+    decision: Decision, approval_target: Dict[str, Any],
+) -> _ChatRequest:
+    """Build a scope-pinned continuation for a previously emitted approval."""
+    validate_id(scope_id, name="scope_id")
+    validate_id(run_id, name="run_id")
+    validate_id(session_id, name="session_id")
+    require_agent_host(config)
+    return _ChatRequest(
+        path=f"/agent/v1/scopes/{path_segment(str(scope_id))}/builder/runs/{path_segment(run_id)}/resume",
+        body={"sessionId": session_id, "decision": decision, "approvalTarget": approval_target},
+        session_id=session_id,
     )

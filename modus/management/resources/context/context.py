@@ -10,6 +10,34 @@ from modus._generated.models import (
     CreateNoteDto,
     CreateSavedQueryDto,
 )
+from modus._generated.resources.management.context.artifact_comments import (
+    _AsyncContextArtifactCommentsResourceBase,
+    _ContextArtifactCommentsResourceBase,
+)
+from modus._generated.resources.management.context.artifacts import (
+    _AsyncContextArtifactsResourceBase,
+    _ContextArtifactsResourceBase,
+)
+from modus._generated.resources.management.context.dashboard_alerts import (
+    _AsyncContextDashboardAlertsResourceBase,
+    _ContextDashboardAlertsResourceBase,
+)
+from modus._generated.resources.management.context.graph import (
+    _AsyncContextGraphResourceBase,
+    _ContextGraphResourceBase,
+)
+from modus._generated.resources.management.context.org_learnings import (
+    _AsyncContextOrgLearningsResourceBase,
+    _ContextOrgLearningsResourceBase,
+)
+from modus._generated.resources.management.context.reporting import (
+    _AsyncContextReportingResourceBase,
+    _ContextReportingResourceBase,
+)
+from modus._generated.resources.management.context.suggestions import (
+    _AsyncContextSuggestionsResourceBase,
+    _ContextSuggestionsResourceBase,
+)
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._retry import async_with_retry, with_retry
@@ -29,6 +57,62 @@ from .custom_items import AsyncCustomContextItemsResource, CustomContextItemsRes
 from .dashboards import AsyncDashboardsResource, DashboardsResource
 from .files import AsyncContextFilesResource, ContextFilesResource
 from .items import AsyncContextItemsResource, ContextItemsResource
+
+
+class ContextSuggestionsResource(_ContextSuggestionsResourceBase):
+    """Review context suggestions visible to the caller."""
+
+
+class AsyncContextSuggestionsResource(_AsyncContextSuggestionsResourceBase):
+    """Review context suggestions asynchronously."""
+
+
+class ContextArtifactsResource(_ContextArtifactsResourceBase):
+    """Manage artifact drafts, folders, publications, and versions."""
+
+
+class AsyncContextArtifactsResource(_AsyncContextArtifactsResourceBase):
+    """Manage artifact drafts, folders, publications, and versions."""
+
+
+class ContextArtifactCommentsResource(_ContextArtifactCommentsResourceBase):
+    """List and manage artifact comment threads."""
+
+
+class AsyncContextArtifactCommentsResource(_AsyncContextArtifactCommentsResourceBase):
+    """List and manage artifact comment threads."""
+
+
+class ContextDashboardAlertsResource(_ContextDashboardAlertsResourceBase):
+    """Configure and manage published dashboard alerts."""
+
+
+class AsyncContextDashboardAlertsResource(_AsyncContextDashboardAlertsResourceBase):
+    """Configure and manage published dashboard alerts."""
+
+
+class ContextGraphResource(_ContextGraphResourceBase):
+    """Read the Context graph and its node relations."""
+
+
+class AsyncContextGraphResource(_AsyncContextGraphResourceBase):
+    """Read the Context graph and its node relations."""
+
+
+class ContextOrgLearningsResource(_ContextOrgLearningsResourceBase):
+    """List and manage organization learnings."""
+
+
+class AsyncContextOrgLearningsResource(_AsyncContextOrgLearningsResourceBase):
+    """List and manage organization learnings."""
+
+
+class ContextReportingResource(_ContextReportingResourceBase):
+    """Read Context reports and manage coverage refreshes."""
+
+
+class AsyncContextReportingResource(_AsyncContextReportingResourceBase):
+    """Read Context reports and manage coverage refreshes."""
 
 
 class ContextResource:
@@ -59,7 +143,14 @@ class ContextResource:
         self.items = ContextItemsResource(http, config)
         self.custom_items = CustomContextItemsResource(http, config)
         self.files = ContextFilesResource(http, config)
+        self.suggestions = ContextSuggestionsResource(http, config)
         self.dashboards = DashboardsResource(http, config)
+        self.artifacts = ContextArtifactsResource(http, config)
+        self.artifact_comments = ContextArtifactCommentsResource(http, config)
+        self.dashboard_alerts = ContextDashboardAlertsResource(http, config)
+        self.graph = ContextGraphResource(http, config)
+        self.org_learnings = ContextOrgLearningsResource(http, config)
+        self.reporting = ContextReportingResource(http, config)
 
     def _create(self, operation_id: str, payload: dict) -> CreatedContextItem:
         data = with_retry(
@@ -342,7 +433,14 @@ class AsyncContextResource:
         self.items = AsyncContextItemsResource(http, config)
         self.custom_items = AsyncCustomContextItemsResource(http, config)
         self.files = AsyncContextFilesResource(http, config)
+        self.suggestions = AsyncContextSuggestionsResource(http, config)
         self.dashboards = AsyncDashboardsResource(http, config)
+        self.artifacts = AsyncContextArtifactsResource(http, config)
+        self.artifact_comments = AsyncContextArtifactCommentsResource(http, config)
+        self.dashboard_alerts = AsyncContextDashboardAlertsResource(http, config)
+        self.graph = AsyncContextGraphResource(http, config)
+        self.org_learnings = AsyncContextOrgLearningsResource(http, config)
+        self.reporting = AsyncContextReportingResource(http, config)
 
     async def _create(self, operation_id: str, payload: dict) -> CreatedContextItem:
         data = await async_with_retry(

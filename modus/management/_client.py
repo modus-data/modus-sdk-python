@@ -15,15 +15,25 @@ from modus._http import AsyncHttpClient, HttpClient
 
 from .resources import (
     AsyncAuditEventsResource,
+    AsyncConnectionsResource,
     AsyncContextResource,
+    AsyncDirectorySyncResource,
+    AsyncGitResource,
+    AsyncLlmResource,
     AsyncScopesResource,
+    AsyncSecurityResource,
     AsyncToolsResource,
     AsyncUsageResource,
     AsyncUsersResource,
     AsyncWorkflowsResource,
     AuditEventsResource,
+    ConnectionsResource,
     ContextResource,
+    DirectorySyncResource,
+    GitResource,
+    LlmResource,
     ScopesResource,
+    SecurityResource,
     ToolsResource,
     UsageResource,
     UsersResource,
@@ -80,6 +90,11 @@ class ModusManagement:
         self.workflows: WorkflowsResource = WorkflowsResource(self._http, self._config)
         self.context: ContextResource = ContextResource(self._http, self._config)
         self.usage: UsageResource = UsageResource(self._http, self._config)
+        self.git: GitResource = GitResource(self._http, self._config)
+        self.llm: LlmResource = LlmResource(self._http, self._config)
+        self.security: SecurityResource = SecurityResource(self._http, self._config)
+        self.directory_sync: DirectorySyncResource = DirectorySyncResource(self._http, self._config)
+        self.connections: ConnectionsResource = ConnectionsResource(self._http, self._config)
         self.audit_events: AuditEventsResource = AuditEventsResource(self._http, self._config)
         self.tools: ToolsResource = ToolsResource(self._http, self._config)
         self.users: UsersResource = UsersResource(self._http, self._config)
@@ -144,6 +159,11 @@ class AsyncModusManagement:
         self.workflows: AsyncWorkflowsResource = AsyncWorkflowsResource(self._http, self._config)
         self.context: AsyncContextResource = AsyncContextResource(self._http, self._config)
         self.usage: AsyncUsageResource = AsyncUsageResource(self._http, self._config)
+        self.git: AsyncGitResource = AsyncGitResource(self._http, self._config)
+        self.llm: AsyncLlmResource = AsyncLlmResource(self._http, self._config)
+        self.security: AsyncSecurityResource = AsyncSecurityResource(self._http, self._config)
+        self.directory_sync: AsyncDirectorySyncResource = AsyncDirectorySyncResource(self._http, self._config)
+        self.connections: AsyncConnectionsResource = AsyncConnectionsResource(self._http, self._config)
         self.audit_events: AsyncAuditEventsResource = AsyncAuditEventsResource(self._http, self._config)
         self.tools: AsyncToolsResource = AsyncToolsResource(self._http, self._config)
         self.users: AsyncUsersResource = AsyncUsersResource(self._http, self._config)

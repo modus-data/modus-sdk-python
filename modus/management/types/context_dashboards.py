@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from modus.types.context_dashboards import (
+    CreatedDashboardElement,
     Dashboard,
     DashboardAccess,
     DashboardDefinition,
@@ -35,6 +36,7 @@ __all__ = [
     "DashboardElementLayout",
     "DashboardElementPatch",
     "DashboardElementResult",
+    "CreatedDashboardElement",
     "DashboardElementSummary",
     "DashboardElementsList",
     "DashboardGroupPermission",

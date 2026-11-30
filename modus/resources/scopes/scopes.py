@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Optional, Union
+from typing import Any, Dict, Literal, Optional, Union
 
 from modus._generated.resources.consumption.scopes import (
     _AsyncScopesResourceBase,
     _ScopesResourceBase,
 )
 
-from ..._chat import AsyncChatSession, ChatSession, start_chat, start_chat_async
+from ..._chat import (
+    AsyncChatSession,
+    ChatSession,
+    scope_builder_resume_request,
+    start_chat,
+    start_chat_async,
+)
 from ..._config import ModusConfig
 from ..._generated.models import ComposeSkillContextRequestDto
 from ..._http import AsyncHttpClient, HttpClient
@@ -69,6 +75,14 @@ class ScopesResource(_ScopesResourceBase):
             ...     print(row.thread_id, row.first_message)
         """
         return ScopeConversationsResource(self._http, self._config, scope_id)
+
+    def resume_build(self, scope_id: Union[int, str], run_id: str, *, session_id: str, decision: Literal["approve", "deny"], approval_target: Dict[str, Any]) -> ChatSession:
+        """Resume a builder run with the publish approval it emitted."""
+        return ChatSession(self._agent_http, scope_builder_resume_request(self._config, scope_id, run_id, session_id, decision, approval_target))
+
+    def build(self, scope_id: Union[int, str], message: str, *, thread_id: Optional[str] = None) -> ChatSession:
+        """Start a scope builder turn for a scope the caller can manage."""
+        return start_chat(self._agent_http, self._config, "scope-builder", scope_id, message, model=None, thread_id=thread_id)
 
     def chat(
         self,
@@ -184,6 +198,14 @@ class AsyncScopesResource(_AsyncScopesResourceBase):
     def conversations(self, scope_id: Union[int, str]) -> AsyncScopeConversationsResource:
         """Return the conversations sub-resource scoped to ``scope_id``."""
         return AsyncScopeConversationsResource(self._http, self._config, scope_id)
+
+    def resume_build(self, scope_id: Union[int, str], run_id: str, *, session_id: str, decision: Literal["approve", "deny"], approval_target: Dict[str, Any]) -> AsyncChatSession:
+        """Resume a builder run with its emitted publish approval."""
+        return AsyncChatSession(self._agent_http, scope_builder_resume_request(self._config, scope_id, run_id, session_id, decision, approval_target))
+
+    def build(self, scope_id: Union[int, str], message: str, *, thread_id: Optional[str] = None) -> AsyncChatSession:
+        """Start a scope builder turn; await the session for its result."""
+        return start_chat_async(self._agent_http, self._config, "scope-builder", scope_id, message, model=None, thread_id=thread_id)
 
     def chat(
         self,

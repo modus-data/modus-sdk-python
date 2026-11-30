@@ -1,3 +1,4 @@
+from .completions import AsyncCompletionsResource, CompletionsResource
 from .connections import AsyncConnectionsResource, ConnectionsResource
 from .context import AsyncContextResource, ContextResource
 from .ingested_data import AsyncIngestedDataResource, IngestedDataResource
@@ -8,6 +9,8 @@ from .workflows import AsyncWorkflowsResource, WorkflowsResource
 
 __all__ = [
     "AsyncConnectionsResource",
+    "AsyncCompletionsResource",
+    "CompletionsResource",
     "AsyncContextResource",
     "AsyncIngestedDataResource",
     "AsyncModusResource",

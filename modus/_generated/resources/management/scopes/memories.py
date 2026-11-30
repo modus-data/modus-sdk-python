@@ -95,7 +95,7 @@ class _ScopesMemoriesResourceBase:
             request: Request body; see :class:`MemorySearchRequest`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = request.model_dump(by_alias=True, exclude_none=True)
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -130,7 +130,7 @@ class _ScopesMemoriesResourceBase:
         """
         validate_id(memory_id, name="memory_id")
         validate_id(self._scope_id, name="scope_id")
-        body = update.model_dump(by_alias=True, exclude_none=True)
+        body = update.model_dump(mode="json", by_alias=True, exclude_none=True)
         query: dict = {}
         update_mask_params = update_mask_query(update_mask)
         if update_mask_params is not None:
@@ -249,7 +249,7 @@ class _AsyncScopesMemoriesResourceBase:
             request: Request body; see :class:`MemorySearchRequest`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = request.model_dump(by_alias=True, exclude_none=True)
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -284,7 +284,7 @@ class _AsyncScopesMemoriesResourceBase:
         """
         validate_id(memory_id, name="memory_id")
         validate_id(self._scope_id, name="scope_id")
-        body = update.model_dump(by_alias=True, exclude_none=True)
+        body = update.model_dump(mode="json", by_alias=True, exclude_none=True)
         query: dict = {}
         update_mask_params = update_mask_query(update_mask)
         if update_mask_params is not None:

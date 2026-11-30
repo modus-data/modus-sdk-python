@@ -47,24 +47,225 @@ _SPEC_DOCS = _spec_docs(json.loads(DEFAULT_SPEC.read_text()))
 def _query_sample(operation_id: str, name: str) -> Any:
     """The argument a query parameter is called with, chosen by the scalar the spec gives it."""
     schema = _SPEC_DOCS.get(operation_id, {}).get("schemas", {}).get(name) or {}
-    sample = _QUERY_SAMPLES.get(schema.get("type"))
+    scalar = schema.get("items", {}) if schema.get("type") == "array" else schema
+    sample = _QUERY_SAMPLES.get(scalar.get("type"))
     if sample is None:
         raise AssertionError(
             f'{operation_id}: no wire sample for query parameter "{name}" ({schema!r})'
         )
-    return sample
+    return [sample, sample] if schema.get("type") == "array" else sample
 
 
-def _wire_value(operation_id: str, name: str) -> str:
-    """The query string a sampled argument must serialise to."""
+def _wire_values(operation_id: str, name: str) -> list[str]:
+    """The query string values a sampled argument must serialise to."""
     sample = _query_sample(operation_id, name)
-    if isinstance(sample, bool):
-        return "true" if sample else "false"
-    return str(sample)
+    values = sample if isinstance(sample, list) else [sample]
+    return [str(value).lower() if isinstance(value, bool) else str(value) for value in values]
 
 # Minimal valid payloads for the body and return types a generated exposure names. A new
 # generated type without an entry fails ``test_every_generated_type_has_a_sample``.
 _SAMPLES: Dict[str, Dict[str, Any]] = {
+    'TestEnvironmentLoad': {'status': 'loading', 'connections': 2},
+    'PersonalAssistant': {'id': '00000000-0000-4000-a000-000000000001', 'name': 'Research', 'personal': True, 'owned': True, 'canManage': True, 'privateOnly': True, 'memberIds': [], 'access': None, 'scope': None, 'threadId': None},
+    'CreatePersonalAssistant': {'id': '00000000-0000-4000-a000-000000000001', 'name': 'Research', 'access': {'visibility': 'private', 'groupPermissions': {}, 'sharedWith': []}},
+    'UpdatePersonalAssistant': {'name': 'Research'},
+    'PersonalAssistantId': {'id': '00000000-0000-4000-a000-000000000001'},
+    'ModelRouting': {'mappings': []},
+    'ReplaceModelRouting': {'mappings': []},
+    'CategorizeIntegrationActions': {'appName': 'Example', 'actions': [{'key': 'read', 'name': 'Read'}]},
+    'IntegrationActionCategories': {'categories': {'read': 'Read'}},
+    'ResolveWorkspaceTreeDisplays': {'idPaths': ['folder']},
+    'WorkspaceTreeDisplayLabels': {'labels': {}},
+    'DisconnectedIntegrationAccount': {'success': True, 'accountId': 'account'},
+    'ConnectionProbe': {'outcome': 'success'},
+    'StartConnectionDiscovery': {},
+    'ConnectionDiscovery': {'workflowId': 'workflow', 'runId': 'run'},
+    'McpServers': {'servers': []},
+    'McpServerProbeRequest': {'mcp_url': 'https://example.com/mcp'},
+    'McpServerProbe': {'reachable': True, 'authRequired': False, 'oauthSupported': False, 'dynamicRegistration': False},
+    'McpServerUnsavedTest': {'mcp_url': 'https://example.com/mcp', 'auth_method': 'token', 'token': 'test'},
+    'McpServerToolCount': {'toolCount': 1},
+    'McpServerTools': {'tools': {}},
+    'UpdateConnectionSettings': {'settings': {}},
+    'UpdatedConnectionSettings': {'settings': {}},
+    'PlatformActions': {'actions': []},
+    'InvokeConnectionAction': {'input': {}},
+    'ConnectionActionResult': {'success': True, 'result': {}},
+    'CompletionRequest': {'prompt': 'Hello'},
+    'Completion': {'answer': 'Hello'},
+    'WorkspaceTreePage': {'items': [], 'nextCursor': None},
+    'ConnectGitFork': {'connectionId': '11111111-2222-4333-8444-555555555555'},
+    'ConnectionDeletion': {'connectionId': '11111111-2222-4333-8444-555555555555'},
+    'ConnectionGroupAccess': {'groupAccess': {}, 'profiles': []},
+    'ConnectionViews': {'connections': []},
+    'DirectorySyncSetup': {'clientId': 'client', 'serviceAccountEmail': 'directory@example.com', 'scopes': ['admin.directory.group.readonly']},
+    'DirectorySyncActivation': {'status': 'active'},
+    'DirectorySyncDisabled': {'disabled': True},
+    'DirectorySyncRetry': {'started': True},
+    'DirectorySyncGroups': {'groups': [], 'nextCursor': None},
+    'DirectorySyncUsedGroup': {'memberGroupUid': 'group', 'created': True, 'syncStarted': True},
+    'DirectorySyncMappedGroups': {'converted': []},
+    'ActivateDirectorySync': {'provider': 'google_workspace', 'workspaceDomain': 'example.com', 'bootstrapSubject': 'admin@example.com'},
+    'MapDirectorySyncGroup': {'externalGroupId': 'group'},
+    'DirectorySyncMappedGroup': {'memberGroupUid': '65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba', 'externalGroupId': 'group', 'name': 'Engineers'},
+    'MapDirectorySyncGroups': {'mappings': [{'memberGroupUid': '65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba', 'externalGroupId': 'group'}]},
+    'DirectorySyncOverview': {'enabled': False},
+    'GitConnectFork': {'status': 'no-fork-detected'},
+    'GitDisconnect': {'disconnected': True},
+    'GitForkState': {'template': {'owner': 'acme', 'repo': 'template', 'htmlUrl': 'https://example.com', 'forkUrl': 'https://example.com/fork'}, 'fork': None, 'alreadyConnected': False},
+    'GitStatus': {'connected': False, 'config': None, 'htmlUrl': None},
+    'GitSyncState': {'connected': False, 'htmlBaseUrl': None, 'defaultBranch': None, 'items': []},
+    'IntegrationAppActions': {'actions': [], 'totalActions': 0},
+    'ConnectionSuggestionRequest': {'method': 'dwd', 'mode': 'workspace'},
+    'ConnectionSuggestionResponse': {'suggestion': None},
+    'IntegrationAccounts': {'accounts': [], 'totalAccounts': 0},
+    'IntegrationApps': {'apps': []},
+    'LlmProviderCatalog': {'providers': [], 'nextPageToken': None},
+    'PausedConnectionsPage': {'paused': [], 'nextPageToken': None},
+    'RenameConnection': {'name': 'Warehouse'},
+    'RenamedConnection': {'connectionId': '11111111-2222-4333-8444-555555555555', 'name': 'Warehouse'},
+    'SlackChannelRefresh': {'status': 'started', 'workflowId': 'workflow'},
+    'SlackChannels': {'channels': [], 'totalCount': 0, 'inventoryTotalCount': 0, 'hasMore': False},
+    'SlackConnectionRules': {},
+    'UpdateConnectionCachePolicy': {'category': 'warehouse'},
+    'UpdateConnectionGroupAccess': {'groupAccess': {}},
+    'UpdateConnectionProfiles': {'profiles': []},
+    'UpdateWorkspaceAccess': {'integrationId': 'warehouse', 'mode': 'all', 'include': [], 'exclude': []},
+    'UpdatedConnectionCachePolicy': {'cache': {}},
+    'UpdatedConnectionGroupAccess': {'success': True, 'groupAccess': {}},
+    'UpdatedConnectionProfiles': {'success': True, 'profiles': []},
+    'UpdatedWorkspaceAccess': {'success': True, 'workspaceAccessPreferences': {}, 'orchestratorTriggered': False},
+
+    'ScopeGoalOptions': {'options': []},
+    # Organization and workflow API examples
+    'ApproveAutomationRunStep': {'optionId': 'approve'},
+    'ApproveAutomationRunStepResponse': {'applied': True},
+    'AuditEventCountResponse': {'count': 12345, 'exportLimit': 50000},
+    'AuditFacetsResponse': {'actions': ['scopes.deploy'], 'actors': []},
+    'CreateMemberGroup': {'name': 'Weekly report'},
+    'CreateSupportTicket': {'title': 'title', 'description': 'description'},
+    'SupportTicket': {'uid': 'ITEM_ID', 'title': 'title', 'description': 'description', 'status': 'open', 'creator_user_id': 'creator_user_id', 'creator_email': 'creator_email', 'creator_name': 'creator_name', 'created_at': 'created_at', 'updated_at': 'updated_at'},
+    'MemberGroup': {'uid': 'group_1', 'name': 'Engineering', 'description': None, 'member_ids': [], 'created_at': '2026-01-01T00:00:00Z', 'updated_at': '2026-01-01T00:00:00Z'},
+    'GroupAccessResponse': {'entries': []},
+    'ListAutomationRunsResponse': {'runs': [], 'counts': {'all_executions': 100, 'running': 1, 'awaiting_human': 0, 'error': 2, 'completed': 97}},
+    'ListInboundEmailsResponse': {'emails': [], 'nextPageToken': None},
+    'ListSupportTicketsResponse': {'tickets': []},
+    'MutateMemberGroupResponse': {'success': True},
+    'MutateMembers': {'clerkUserIds': ['clerk-user-id']},
+    'MyMemberGroupIdsResponse': {'group_ids': []},
+    'OrganizationModelSettings': {'disabledModelIds': ['gpt-5-mini']},
+    'OrganizationProfile': {'description': None},
+    'OrganizationSettings': {'internal_domains': [], 'memory_enabled': True, 'context_suggestions_enabled': True},
+    'ReplaceGroupAccess': {'entries': []},
+    'ReplaceSensitivityOverrides': {'overrides': []},
+    'ReportedIssueStreaksResponse': {'agentIds': [42]},
+    'SecuritySummary': {'levelCounts': {'sensitive': 1, 'flagged': 1}, 'locationSunburst': {'id': 'id', 'name': 'Weekly report'}, 'categorySunburst': {'id': 'id', 'name': 'Weekly report'}, 'infoTypeDetails': []},
+    'SensitivityOverridesResponse': {'overrides': []},
+    'SetOrgSetting': {'value': 'value'},
+    'SettingValueResponse': {'value': 'value'},
+    'UpdateMemberGroup': {},
+    'UpdateOrganization': {'publicMetadata': {}},
+    'UpdateOrganizationProfile': {},
+    'UpdateOrganizationResponse': {'success': True},
+    'UserPreferenceInput': {'visibility': 'shared', 'groupPermissions': {}, 'sharedWith': []},
+    'UserPreferences': {},
+    # End Organization and workflow API examples
+    'ScopeVariationList': {'variations': [], 'nextPageToken': None},
+    'SelectableCallTarget': {'id': 42, 'name': 'Example'},
+    'ScopeMcpDiscoverRequest': {'url': 'https://api.example.com/mcp', 'auth': {'type': 'none'}},
+    'ScopeMcpDiscoverResponse': {'tools': []},
+    'ScopeMcpCreateRequest': {'name': 'MCP', 'url': 'https://api.example.com/mcp', 'auth': {'type': 'none'}},
+    'ScopeMcpConnection': {'id': '00000000-0000-4000-a000-000000000001', 'skillId': 42, 'name': 'MCP', 'url': 'https://api.example.com/mcp', 'authType': 'none', 'toolCount': 0, 'discoveredTools': [], 'discoveryCompletedAt': '2026-05-01T10:00:00Z', 'createdAt': '2026-05-01T10:00:00Z', 'updatedAt': '2026-05-01T10:00:00Z'},
+    'ScopeMcpConnectionDetail': {'id': '00000000-0000-4000-a000-000000000001', 'skillId': 42, 'name': 'MCP', 'url': 'https://api.example.com/mcp', 'authType': 'none', 'toolCount': 0, 'discoveredTools': [], 'discoveryCompletedAt': '2026-05-01T10:00:00Z', 'createdAt': '2026-05-01T10:00:00Z', 'updatedAt': '2026-05-01T10:00:00Z'},
+    'ScopeMcpConnectionList': {'connections': [], 'nextPageToken': None},
+    'ScopeCachedDescription': {'generatedDescription': None},
+    'ScopeGenerateDescriptionRequest': {},
+    'ScopeGeneratedDescription': {'generatedDescription': 'Example', 'variationId': '00000000-0000-4000-a000-000000000001', 'cached': False},
+    'ScopeRouteRequest': {'message': 'Find revenue'},
+    'ScopeRouteResponse': {'outcome': 'none'},
+    'ConversationSearchResult': {'titleMatches': [], 'contentMatches': []},
+    'ConversationRenameRequest': {'title': 'Example'},
+    'ConversationRenameResponse': {'title': 'Example'},
+    'ConversationFiles': {'files': [], 'nextPageToken': None},
+    'ConversationFileDownload': {'fileName': 'report.txt', 'filePath': '/report.txt', 'contentBase64': 'YQ==', 'sizeBytes': 1, 'mimeType': 'text/plain'},
+    'ThreadUploadRequest': {'fileName': 'report.txt', 'contentType': 'text/plain', 'fileSize': 1},
+    'ThreadUploadSlot': {'uploadId': '00000000-0000-4000-a000-000000000001', 'uploadUrl': 'https://example.com/upload', 'fileName': 'report.txt', 'contentType': 'text/plain', 'expiresAt': '2026-11-30T12:00:00Z', 'headers': {}},
+    'ThreadUploadFileName': {'fileName': 'report.txt'},
+    'ThreadUploadResult': {'uploadId': '00000000-0000-4000-a000-000000000001', 'fileName': 'report.txt', 'fileSize': 1, 'contentType': 'text/plain', 'status': 'completed', 'createdAt': '2026-11-30T12:00:00Z', 'completedAt': '2026-11-30T12:00:00Z', 'parsed': False, 'parsedContentPreview': None, 'hasParsedContent': False, 'summary': None},
+    'ThreadUploadContentUrl': {'url': 'https://example.com/file', 'expiresAt': '2026-11-30T12:00:00Z'},
+    # Context public API examples
+    'ArtifactCommentCountsResponse': {'open': 1, 'locations': {}},
+    'ArtifactCommentThreadIdResponse': {'id': 'id'},
+    'ArtifactCommentThreadResponse': {'id': 'id', 'anchor': None, 'assignee': None, 'resolvedBy': None, 'messages': []},
+    'ArtifactDirectoryResponse': {'folders': [], 'visibleFolders': [], 'artifacts': [], 'recent': [], 'selected': None, 'page': 1, 'total': 1, 'pageSize': 1},
+    'ArtifactDraftResponse': {'id': 'id', 'title': 'title', 'kind': 'report', 'folderId': None, 'status': 'draft', 'description': 'description', 'contextItemId': 'context-item-id', 'updatedAt': 'updated-at', 'canManage': True},
+    'ArtifactEditionSavedResponse': {'id': 'id', 'revision': 'revision'},
+    'ArtifactFolderResponse': {'id': 'id', 'parentId': None, 'name': 'Weekly report'},
+    'ArtifactIdentity': {'id': 'id', 'kind': 'dashboard'},
+    'ArtifactPublishedResponse': {'id': 'id', 'revision': 'revision'},
+    'ArtifactReportDownloadResponse': {'downloadUrl': 'download-url', 'expiresAt': '2026-11-30T12:05:00Z', 'sourceFiles': []},
+    'ArtifactRestoredResponse': {'title': 'title', 'revision': 'revision'},
+    'ArtifactTitleResponse': {'title': 'title'},
+    'ArtifactVersionDownloadResponse': {'downloadUrl': 'download-url', 'expiresAt': '2026-11-30T12:05:00Z', 'title': 'title', 'fileName': 'file-name', 'contentType': 'content-type', 'revision': 'revision'},
+    'ArtifactVersionResponse': {'id': 'id', 'version': 1, 'kind': 'published', 'createdAt': None, 'createdBy': None, 'pinName': None},
+    'BatchGetContextItemsRequest': {'uids': ['7a3f9d2c-1111-4000-a000-000000000abc', '8b4c1f3d-2222-4000-a000-000000000def']},
+    'BatchGetContextItemsResponse': {'contextItems': []},
+    'ClearContextItemError': {'contextType': 'salesforce_object_field', 'dataPath': ['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']},
+    'ClearContextItemErrors': {'contextType': 'salesforce_object_field'},
+    'ClearItemErrorsResponse': {'clearedCount': 3},
+    'ContextGraphNodeRelationsResponse': {'node': {}, 'subgraph': {}, 'meta': {}},
+    'ContextGraphViewResponse': {'subgraph': {}, 'meta': {}},
+    'CoverageNodeItemsResponse': {'success': True, 'items': [], 'totalCount': 1, 'hasMore': True, 'cursor': None},
+    'CoverageRefreshResponse': {'success': True, 'workflowId': 'workflow-id', 'runId': 'run-id'},
+    'CoverageReportsResponse': {'success': True, 'reports': []},
+    'CreateArtifactFolder': {'name': 'Weekly report'},
+    'CreateDashboardAlert': {'tileId': 'tile-id', 'name': 'Weekly report', 'operator': 'above', 'threshold': 1, 'schedule': {'frequency': 'hourly', 'time_of_day': '09:00', 'timezone': 'UTC'}, 'recipientUserIds': []},
+    'CreateDocumentDraft': {'requestId': '65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba', 'kind': 'report'},
+    'CreateOrgLearning': {'learningType': 'glossary', 'text': 'text'},
+    'DashboardAlertRecipientOptionResponse': {'userId': 'user-id', 'name': 'Weekly report', 'email': None, 'imageUrl': None},
+    'DashboardAlertResponse': {'id': 1, 'dashboardId': 'dashboard-id', 'tileId': 'tile-id', 'tileTitle': None, 'name': 'Weekly report', 'operator': 'above', 'threshold': 1, 'format': {}, 'schedule': None, 'recipients': [], 'owner': {}, 'isEnabled': True, 'lastCheckAt': None, 'nextCheckAt': None, 'workflowUrl': 'workflow-url', 'canEdit': True, 'canDelete': True, 'canViewRuns': True, 'createdAt': 'created-at'},
+    'DashboardExecutionCancelledResponse': {'cancelled': True},
+    'DashboardFilterOptionsResponse': {'rows': []},
+    'DashboardHistoryEntryResponse': {'id': 'id', 'version': None, 'kind': 'published', 'createdAt': '2026-11-30T12:00:00Z', 'createdBy': 'created-by', 'pinName': None},
+    'DashboardSummaryResponse': {'success': True},
+    'DashboardTileExecutionResponse': {'executionId': 'execution-id', 'rows': [], 'metadata': {}, 'cacheStatus': None},
+    'DataAssetsResponse': {'success': True, 'connections': [], 'dataAssets': [], 'totalCount': 1, 'limit': 1, 'offset': 1},
+    'EditCountsResponse': {'success': True, 'users': []},
+    'EmailDashboard': {'email': 'member@example.com', 'requestId': '65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba'},
+    'ExecuteDashboardFilterOptions': {},
+    'ExecuteDashboardTile': {'tileId': 'tile-id', 'filters': {}},
+    'FilterCountsResponse': {'success': True, 'dataAssetCounts': {}},
+    'ImagePreviewResponse': {'url': 'url', 'expiresAt': '2026-11-30T12:05:00Z'},
+    'ListContextItemsResponse': {'contextItems': [], 'nextPageToken': 'eyJjcmVhdGVkQXQiOiIyMDI2LTA1LTAxIiwidWlkIjoiYWJjIn0'},
+    'ListDashboardAlertsResponse': {'available': True, 'alerts': []},
+    'ListOrgLearningsResponse': {'items': [], 'nextPageToken': None},
+    'Message': {'requestId': '65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba', 'body': 'Please review this report.', 'mentions': []},
+    'NewActivityResponse': {'windowStart': 'window-start', 'windowEnd': 'window-end', 'learnings': {'count': 1, 'needsReview': 1}, 'uploads': {'count': 1}, 'connections': {'count': 1, 'groups': []}},
+    'NewThread': {'requestId': '65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba', 'body': 'Please review this report.', 'mentions': []},
+    'OrgLearningUidResponse': {'uid': 'ITEM_ID'},
+    'PlaceArtifact': {'id': 'id', 'kind': 'dashboard'},
+    'PublishArtifact': {'expectedRevision': 'expected-revision', 'expectedTitle': 'expected-title'},
+    'PublishedArtifactDownload': {'name': 'Weekly report', 'fileName': 'file-name', 'mimeType': 'mime-type', 'contentBase64': 'content-base64', 'sizeBytes': 1},
+    'PublishedArtifactListResponse': {'nextPageToken': None, 'items': []},
+    'RawObjectResponse': {'content': 'content'},
+    'RenameDocument': {'title': 'title', 'expectedTitle': 'expected-title'},
+    'RequestRescanBody': {'contextItemUid': 'context-item-uid'},
+    'RescanRequestedResponse': {'id': 'workflow-id'},
+    'RescanStatusResponse': {'supported': True, 'rescan': {'state': 'running', 'processed': 1, 'errored': 1}, 'finished': {'processed': 1, 'errored': 1}},
+    'SaveArtifactEdition': {'threadId': 'thread-id', 'filePath': 'reports/weekly.html', 'previewSha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'expectedRevision': 'expected-revision'},
+    'SaveGeneratedReport': {'threadId': 'thread-id', 'filePath': 'reports/weekly.html'},
+    'SavedArtifactResponse': {'id': 'id'},
+    'SavedReportLookupResponse': {'id': None},
+    'SearchContextEntitiesRequest': {'search': 'revenue', 'mode': 'mention', 'pageSize': 15},
+    'SearchContextEntitiesResponse': {'entities': [], 'standaloneItems': [], 'nextPageToken': None},
+    'SearchContextItemsRequest': {'searchQuery': 'revenue', 'pageSize': 15},
+    'TimeQuantilesResponse': {'success': True, 'quantiles': None},
+    'UpdateDashboardAlert': {},
+    'UpdateOrgLearning': {},
+    'UpdateThread': {},
+    'UsageTopResponse': {'available': True, 'dataThrough': None, 'items': []},
+    'VersionPin': {'id': 'id', 'kind': 'dashboard', 'versionId': '65fe8d02-3bb0-41d4-980a-10dc9ebbc6ba', 'name': None},
+    # End Context public API examples
     "Conversation": {
         "threadId": "thread-1", "scopeId": 0, "messages": [],
         "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z",
@@ -160,6 +361,11 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     },
     'ScopeInterface': {'id': 'if-1', 'scopeId': 1, 'type': 'slack', 'name': 'Slack', 'config': {'accessMode': 'all'}, 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z'},
     'Supervision': {'supervisorAgentId': 1, 'subordinateAgentIds': [2]},
+    'ApproveSuggestion': {'optionIndex': 0},
+    'ContextSuggestion': {'id': 'suggestion_1', 'fingerprint': 's-1', 'status': 'open', 'title': 'Sales', 'problem': 'Missing description', 'priority': 1, 'recommendedResolution': 'Add a description', 'alternativeResolutions': []},
+    'ContextSuggestionResolution': {'success': True},
+    'WorkflowEmailAddress': {'address': 'intake@example.org', 'label': 'intake', 'status': 'active', 'createdAt': '2026-01-01T00:00:00Z', 'previous': None},
+    'ContextSuggestionUndo': {'reopenedId': 'suggestion-2', 'needsReview': False},
     'SetSupervisionRequest': {'subordinateAgentIds': [2]},
     'McpExposureCatalogRequest': {
         'toolset': {'web_search': ['tavily_search']},
@@ -212,6 +418,8 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     "ContextItemsQueryResult": {"rows": [{"n": "3"}], "rowCount": 1, "truncated": False},
     "MemorySearchResult": {"memories": []},
     "MemoryUpdate": {"memory": "Updated text."},
+    "UsageServiceAccountsReport": {'service_accounts': []},
+    "UserActivityReport": {'org_id': 'org_test', 'since': '2026-01-01', 'until': '2026-01-02', 'first_activity_at': None, 'kpis': {'dau': 0, 'wau': 0, 'mau': 0, 'dau_delta_pct': None, 'wau_delta_pct': None, 'mau_delta_pct': None}, 'series': [], 'users': [], 'service_accounts': []},
     "UsageUsersReport": {"users": []},
 }
 
@@ -254,12 +462,14 @@ class Case:
             path = path.replace(f"{{{name}}}", BOUND_ID if name in self.bind else PATH_ARG)
         return path
 
-    def response_body(self) -> Dict[str, Any]:
+    def response_body(self) -> Any:
         if self.pagination:
             return {self.pagination["items"]: [], "nextPageToken": ""}
         returns = self.exposure.get("returns")
         value = _SAMPLES[returns] if returns else {}
-        return {self.exposure["unwrap"]: [value]} if self.exposure.get("unwrap") else value
+        if self.exposure.get("unwrap"):
+            return {self.exposure["unwrap"]: [value]}
+        return [value] if _SPEC_DOCS.get(self.operation_id, {}).get("response_is_array") else value
 
     @property
     def filter_kwargs(self) -> Dict[str, Any]:
@@ -386,7 +596,7 @@ async def test_generated_method_calls_the_spec_operation(case: Case, is_async: b
     unexpected = sorted(set(request.url.params) - set(case.spec["query_params"]))
     assert not unexpected, f"{case.label}: query keys not in the spec: {unexpected}"
     for name in case.query:
-        assert request.url.params.get(name) == _wire_value(case.operation_id, name), (
+        assert request.url.params.get_list(name) == _wire_values(case.operation_id, name), (
             f"{case.label}: {name} not forwarded"
         )
     if case.exposure.get("emptyBody"):
@@ -417,7 +627,7 @@ async def test_paginated_method_keeps_every_filter_on_page_two(case: Case, is_as
     for index, where in ((0, "page 1"), (1, "page 2")):
         params = route.calls[index].request.url.params
         for name in case.query:
-            assert params.get(name) == _wire_value(case.operation_id, name), (
+            assert params.get_list(name) == _wire_values(case.operation_id, name), (
                 f"{case.label}: {name} missing on {where}"
             )
     assert route.calls[1].request.url.params["pageToken"] == "tok-2"

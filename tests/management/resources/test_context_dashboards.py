@@ -7,6 +7,7 @@ import pytest
 import respx
 from modus.management import AsyncModusManagement, ModusManagement
 from modus.management.types.context_dashboards import (
+    CreatedDashboardElement,
     Dashboard,
     DashboardDraftSnapshot,
     DashboardElement,
@@ -250,7 +251,7 @@ def test_elements_get_url_encodes_element_id():
 @respx.mock
 def test_elements_create_sends_body_from_plain_values():
     route = respx.post(ELEMENTS_URL).mock(
-        return_value=httpx.Response(201, json=_element_result({**CHART_ELEMENT, "id": "new"}, 4))
+        return_value=httpx.Response(201, json={**_element_result({**CHART_ELEMENT, "id": "new"}, 4), "id": "new"})
     )
     result = _client().context.dashboards.elements(DASH).create(
         expected_revision=3,
@@ -259,6 +260,7 @@ def test_elements_create_sends_body_from_plain_values():
         layout={"x": 0, "y": 2, "w": 6, "h": 4},
     )
     assert result.element.id == "new"
+    assert result.id == "new"
     assert result.draft_revision == 4
     body = json.loads(route.calls[0].request.read())
     assert body == {
@@ -272,7 +274,7 @@ def test_elements_create_sends_body_from_plain_values():
 @respx.mock
 def test_elements_create_accepts_typed_values():
     route = respx.post(ELEMENTS_URL).mock(
-        return_value=httpx.Response(201, json=_element_result(RAW_FILTER_ELEMENT, 4))
+        return_value=httpx.Response(201, json={**_element_result(RAW_FILTER_ELEMENT, 4), "id": RAW_FILTER_ELEMENT["id"]})
     )
     _client().context.dashboards.elements(DASH).create(
         expected_revision=3,
@@ -451,7 +453,7 @@ async def test_async_elements_list_and_get():
 @respx.mock
 async def test_async_writes_send_bodies():
     create = respx.post(ELEMENTS_URL).mock(
-        return_value=httpx.Response(201, json=_element_result(KPI_ELEMENT, 4))
+        return_value=httpx.Response(201, json={**_element_result(KPI_ELEMENT, 4), "id": KPI_ELEMENT["id"]})
     )
     update = respx.patch(f"{ELEMENTS_URL}/tile-1").mock(
         return_value=httpx.Response(200, json=DASHBOARD)
@@ -472,7 +474,7 @@ async def test_async_writes_send_bodies():
             expected_revision=4,
             elements=[{"elementId": "tile-1", "layout": {"x": 2, "y": 0, "w": 4, "h": 2}}],
         )
-    assert isinstance(created, DashboardElementResult)
+    assert isinstance(created, CreatedDashboardElement)
     assert isinstance(updated, Dashboard)
     assert isinstance(laid_out, Dashboard)
     assert json.loads(create.calls[0].request.read()) == {
