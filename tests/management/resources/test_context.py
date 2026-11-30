@@ -41,6 +41,7 @@ def _context_item_wire(uid: str, context_type: str, content: dict) -> dict:
 
 
 CREATED_RESP = {
+    "uid": "uid-abc-123",
     "contextItemId": "uid-abc-123",
     "kind": "note",
     "title": "Fiscal Year",
@@ -59,7 +60,7 @@ def test_context_create_note():
     )
     result = _client().context.create_note("Fiscal Year", "Feb 1 – Jan 31.")
     assert isinstance(result, CreatedContextItem)
-    assert result.context_item_id == "uid-abc-123"
+    assert result.uid == "uid-abc-123"
     assert result.kind == "note"
     body = json.loads(route.calls[0].request.read())
     assert body["title"] == "Fiscal Year"

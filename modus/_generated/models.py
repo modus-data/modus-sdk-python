@@ -646,10 +646,16 @@ class CreateCustomContextItemRelationDto(BaseModel):
 
 class CreatedContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str = Field(
+        ...,
+        description='UUID of the newly-created context item. Use it on subsequent GET / PATCH / DELETE calls.',
+        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
+    )
     context_item_id: str = Field(
         ...,
         alias='contextItemId',
-        description='UUID of the newly-created context item. Use it on subsequent GET / PATCH / DELETE calls.',
+        deprecated=True,
+        description='Deprecated: use `uid`, which holds the same value.',
         examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
     )
     kind: ContextItemKind = Field(
@@ -670,10 +676,16 @@ class CreatedContextItemResponseDto(BaseModel):
 
 class CreatedCustomContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str = Field(
+        ...,
+        description='Stable uid of the created or updated custom context item.',
+        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
+    )
     context_item_id: str = Field(
         ...,
         alias='contextItemId',
-        description='Stable uid of the created or updated custom context item.',
+        deprecated=True,
+        description='Deprecated: use `uid`, which holds the same value.',
         examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
     )
     context_type: str = Field(
@@ -1962,7 +1974,13 @@ class TriggerEmailDto(BaseModel):
 
 class TriggerEvaluationRunResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    run_id: str = Field(..., alias='runId', description='The created run ID')
+    id: str = Field(..., description='The created run ID')
+    run_id: str = Field(
+        ...,
+        alias='runId',
+        deprecated=True,
+        description='Deprecated: use `id`, which holds the same value.',
+    )
     workflow_id: str | None = Field(
         None, alias='workflowId', description='Workflow identifier for the run'
     )

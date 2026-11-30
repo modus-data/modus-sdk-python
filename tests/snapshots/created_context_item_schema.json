@@ -12,8 +12,13 @@
   },
   "description": "Create response with ``uid`` aliased to ``context_item_id`` for list/get parity.",
   "properties": {
+    "uid": {
+      "title": "Uid",
+      "type": "string"
+    },
     "contextItemId": {
-      "description": "UUID of the newly-created context item. Use it on subsequent GET / PATCH / DELETE calls.",
+      "deprecated": true,
+      "description": "Deprecated: use `uid`, which holds the same value.",
       "examples": [
         "7a3f9d2c-1111-4000-a000-000000000abc"
       ],

@@ -185,7 +185,7 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     },
     'EvaluationConfig': {'enabled': False, 'notifications': {'recipients': [], 'channels': {'email': False}}},
     'UpdateEvaluationConfig': {'enabled': True},
-    'TriggerEvaluationRunResponse': {'runId': 'run-1'},
+    'TriggerEvaluationRunResponse': {'id': 'run-1', 'runId': 'run-1'},
     'EvaluationRunWithResults': {'id': 'run-1', 'skillId': 1, 'trigger': 'manual', 'status': 'completed', 'startedAt': '2026-01-01T00:00:00Z', 'totalCases': 0, 'passedCases': 0, 'failedCases': 0, 'isRegression': False, 'results': []},
     "Scope": {'id': 1,
      'slug': 'test-skill',
