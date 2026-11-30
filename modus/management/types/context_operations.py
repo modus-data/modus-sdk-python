@@ -9,7 +9,6 @@ ArtifactDirectoryResponse = _models.ArtifactDirectoryResponseDto
 ArtifactDraftResponse = _models.ArtifactDraftResponseDto
 ArtifactEditionSavedResponse = _models.ArtifactEditionSavedResponseDto
 ArtifactFolderResponse = _models.ArtifactFolderResponseDto
-ArtifactIdentity = _models.ArtifactIdentityDto
 ArtifactPublishedResponse = _models.ArtifactPublishedResponseDto
 ArtifactReportDownloadResponse = _models.ArtifactReportDownloadResponseDto
 ArtifactRestoredResponse = _models.ArtifactRestoredResponseDto
@@ -18,7 +17,6 @@ ArtifactVersionDownloadResponse = _models.ArtifactVersionDownloadResponseDto
 ArtifactVersionResponse = _models.ArtifactVersionResponseDto
 BatchGetContextItemsRequest = _models.BatchGetContextItemsRequestDto
 BatchGetContextItemsResponse = _models.BatchGetContextItemsResponseDto
-ClearContextItemError = _models.ClearContextItemErrorDto
 ClearContextItemErrors = _models.ClearContextItemErrorsDto
 ClearItemErrorsResponse = _models.ClearItemErrorsResponseDto
 ContextGraphNodeRelationsResponse = _models.ContextGraphNodeRelationsResponseDto
@@ -82,7 +80,6 @@ __all__ = [
     'ArtifactDraftResponse',
     'ArtifactEditionSavedResponse',
     'ArtifactFolderResponse',
-    'ArtifactIdentity',
     'ArtifactPublishedResponse',
     'ArtifactReportDownloadResponse',
     'ArtifactRestoredResponse',
@@ -91,7 +88,6 @@ __all__ = [
     'ArtifactVersionResponse',
     'BatchGetContextItemsRequest',
     'BatchGetContextItemsResponse',
-    'ClearContextItemError',
     'ClearContextItemErrors',
     'ClearItemErrorsResponse',
     'ContextGraphNodeRelationsResponse',

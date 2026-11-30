@@ -197,6 +197,7 @@ SAMPLE_TOOL_CATALOG_ENTRY: Dict[str, Any] = {
 }
 
 SAMPLE_FILE_UPLOAD: Dict[str, Any] = {
+    "id": "7a3f9d2c-1111-4000-a000-000000000abc",
     "uploadId": "7a3f9d2c-1111-4000-a000-000000000abc",
     "status": "ready",
 }

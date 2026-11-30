@@ -15,7 +15,6 @@ from modus.management.types.context_operations import (
     ArtifactDraftResponse,
     ArtifactEditionSavedResponse,
     ArtifactFolderResponse,
-    ArtifactIdentity,
     ArtifactPublishedResponse,
     ArtifactReportDownloadResponse,
     ArtifactRestoredResponse,
@@ -397,26 +396,31 @@ class _ContextArtifactsResourceBase:
         )
         return ArtifactEditionSavedResponse.model_validate(raw)
 
-    def move(self, input: PlaceArtifact) -> None:
+    def move(self, kind: str, id: str, input: PlaceArtifact) -> None:
         """
         Move an artifact to a folder.
 
         **Requires:** ``context:write``
 
         Args:
+            kind: Artifact kind.
+            id: Artifact ID.
             input: Request body; see :class:`PlaceArtifact`.
 
         Example:
             >>> from modus.management.types.context_operations import PlaceArtifact
 
         Example:
-            >>> mgmt.context.artifacts.move(PlaceArtifact.model_validate({"id": "id", "kind": "dashboard"}))
+            >>> mgmt.context.artifacts.move("dashboard", "ID", PlaceArtifact.model_validate({"folderId": "00000000-0000-4000-a000-000000000001"}))
         """
+        validate_id(kind, name="kind")
+        validate_id(id, name="id")
         body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
         with_retry(
             lambda: invoke_operation(
                 self._http,
                 "ArtifactsController_place",
+                path_params={"kind": kind, "id": id},
                 json_body=body,
             ),
             self._config.max_retries,
@@ -470,27 +474,26 @@ class _ContextArtifactsResourceBase:
             self._config.max_retries,
         )
 
-    def delete(self, input: ArtifactIdentity) -> None:
+    def delete(self, kind: str, id: str) -> None:
         """
         Delete an artifact.
 
         **Requires:** ``context:write``
 
         Args:
-            input: Request body; see :class:`ArtifactIdentity`.
+            kind: Artifact kind.
+            id: Artifact ID.
 
         Example:
-            >>> from modus.management.types.context_operations import ArtifactIdentity
-
-        Example:
-            >>> mgmt.context.artifacts.delete(ArtifactIdentity.model_validate({"id": "id", "kind": "dashboard"}))
+            >>> mgmt.context.artifacts.delete("dashboard", "ID")
         """
-        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        validate_id(kind, name="kind")
+        validate_id(id, name="id")
         with_retry(
             lambda: invoke_operation(
                 self._http,
                 "ArtifactsController_delete",
-                json_body=body,
+                path_params={"kind": kind, "id": id},
             ),
             self._config.max_retries,
         )
@@ -884,20 +887,25 @@ class _AsyncContextArtifactsResourceBase:
         )
         return ArtifactEditionSavedResponse.model_validate(raw)
 
-    async def move(self, input: PlaceArtifact) -> None:
+    async def move(self, kind: str, id: str, input: PlaceArtifact) -> None:
         """
         Move an artifact to a folder.
 
         **Requires:** ``context:write``
 
         Args:
+            kind: Artifact kind.
+            id: Artifact ID.
             input: Request body; see :class:`PlaceArtifact`.
         """
+        validate_id(kind, name="kind")
+        validate_id(id, name="id")
         body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
         await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "ArtifactsController_place",
+                path_params={"kind": kind, "id": id},
                 json_body=body,
             ),
             self._config.max_retries,
@@ -942,21 +950,23 @@ class _AsyncContextArtifactsResourceBase:
             self._config.max_retries,
         )
 
-    async def delete(self, input: ArtifactIdentity) -> None:
+    async def delete(self, kind: str, id: str) -> None:
         """
         Delete an artifact.
 
         **Requires:** ``context:write``
 
         Args:
-            input: Request body; see :class:`ArtifactIdentity`.
+            kind: Artifact kind.
+            id: Artifact ID.
         """
-        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        validate_id(kind, name="kind")
+        validate_id(id, name="id")
         await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "ArtifactsController_delete",
-                json_body=body,
+                path_params={"kind": kind, "id": id},
             ),
             self._config.max_retries,
         )

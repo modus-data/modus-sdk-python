@@ -487,16 +487,6 @@ class AutomationRunSource(str, Enum):
     history = 'history'
 
 
-class BatchCreateCustomContextItemRelationsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    upserted_count: int = Field(
-        ...,
-        alias='upsertedCount',
-        description='Number of relations created or updated by the batch.',
-        examples=[12],
-    )
-
-
 class BatchDeleteCustomContextItemsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     deleted_count: int = Field(
@@ -608,22 +598,6 @@ class ChatInterfaceType(str, Enum):
     teams = 'teams'
 
 
-class ClearContextItemErrorDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_type: str = Field(
-        ...,
-        alias='contextType',
-        description='Context type partition the row lives in.',
-        examples=['salesforce_object_field'],
-    )
-    data_path: list[str] = Field(
-        ...,
-        alias='dataPath',
-        description='Hierarchical path identifying the specific row inside the partition.',
-        examples=[['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']],
-    )
-
-
 class ClearContextItemErrorsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     context_type: str = Field(
@@ -637,6 +611,12 @@ class ClearContextItemErrorsDto(BaseModel):
         alias='connectionId',
         description='Optional connection id to narrow the clear to a single integration connection.',
         examples=['00000000-0000-4000-a000-000000000111'],
+    )
+    data_path: list[str] | None = Field(
+        None,
+        alias='dataPath',
+        description='Hierarchical path of one row inside the partition. When present, only that row is cleared and `connectionId` is ignored.',
+        examples=[['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']],
     )
 
 
@@ -1356,6 +1336,18 @@ class CustomContextItemKind(str, Enum):
     entity = 'entity'
     field = 'field'
     entity_samples = 'entity_samples'
+
+
+class CustomContextItemRelationResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(
+        ...,
+        description="The relation's id: the URL-encoded `fromUid`, `relationType` and the URL-encoded `toUid`, joined by `:`. A relation is idempotent by that triple, and `:` cannot appear in any of the three parts.",
+        examples=['00000000-0000-4000-a000-000000000abc:depends_on:00000000-0000-4000-a000-000000000def'],
+    )
+    from_uid: str = Field(..., alias='fromUid')
+    to_uid: str = Field(..., alias='toUid')
+    relation_type: str = Field(..., alias='relationType')
 
 
 class DashboardAlertFrequency(str, Enum):
@@ -2987,8 +2979,6 @@ class PipedreamActionToCategorizeDto(BaseModel):
 
 class PlaceArtifactDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    id: str
-    kind: ArtifactKind
     folder_id: str | None = Field(None, alias='folderId')
 
 
@@ -4422,6 +4412,11 @@ class UploadUrlDto(BaseModel):
 
 class UploadUrlResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(
+        ...,
+        description="The upload's id, the same value as `uploadId`; the audit log names the upload by it.",
+        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
+    )
     upload_id: str = Field(
         ...,
         alias='uploadId',
@@ -5105,12 +5100,6 @@ class ArtifactDraftResponseDto(BaseModel):
     can_manage: bool = Field(..., alias='canManage')
 
 
-class ArtifactIdentityDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    id: str
-    kind: ArtifactKind
-
-
 class ArtifactReportDownloadResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     download_url: str = Field(..., alias='downloadUrl')
@@ -5241,6 +5230,19 @@ class BatchCreateCustomContextItemRelationsDto(BaseModel):
     relations: list[CreateCustomContextItemRelationDto] = Field(
         ...,
         description='Relations to upsert. Idempotent by (fromUid, toUid, relationType); re-sending replaces edgeProperties.',
+    )
+
+
+class BatchCreateCustomContextItemRelationsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    relations: list[CustomContextItemRelationResponseDto] = Field(
+        ..., description='The relations created or updated, in request order.'
+    )
+    upserted_count: int = Field(
+        ...,
+        alias='upsertedCount',
+        description='Number of relations created or updated by the batch.',
+        examples=[12],
     )
 
 
@@ -6125,6 +6127,11 @@ class EvaluationRunDto(BaseModel):
 
 class FileUploadResourceDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(
+        ...,
+        description="The upload's id, the same value as `uploadId`; the audit log names the upload by it.",
+        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
+    )
     upload_id: str = Field(
         ...,
         alias='uploadId',

@@ -33,6 +33,7 @@ def _client() -> ModusManagement:
 
 def _slot_json(upload_id: str = "up-1", *, upload_url: str = S3_URL, file_name: str = "report.pdf") -> dict:
     return {
+        "id": upload_id,
         "uploadId": upload_id,
         "uploadUrl": upload_url,
         "s3Key": f"context_uploads/{upload_id}/{file_name}",
@@ -44,7 +45,7 @@ def _slot_json(upload_id: str = "up-1", *, upload_url: str = S3_URL, file_name: 
 
 
 def _file_upload_json(upload_id: str = "up-1", status: str = "processing") -> dict:
-    return {"uploadId": upload_id, "status": status}
+    return {"id": upload_id, "uploadId": upload_id, "status": status}
 
 
 def _upload_urls_side_effect(request: httpx.Request) -> httpx.Response:

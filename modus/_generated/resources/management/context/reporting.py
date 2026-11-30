@@ -13,7 +13,6 @@ from modus._validation import validate_id
 from modus.management.types.context_operations import (
     BatchGetContextItemsRequest,
     BatchGetContextItemsResponse,
-    ClearContextItemError,
     ClearContextItemErrors,
     ClearItemErrorsResponse,
     CoverageNodeItemsResponse,
@@ -111,8 +110,8 @@ class _ContextReportingResourceBase:
 
     def refresh_coverage(
         self,
-        *,
         connection_id: str,
+        *,
         integration_type: str,
     ) -> CoverageRefreshResponse:
         """
@@ -126,13 +125,15 @@ class _ContextReportingResourceBase:
             Handle for the requested refresh.
 
         Example:
-            >>> mgmt.context.reporting.refresh_coverage(connection_id='connection-id', integration_type='postgres')
+            >>> mgmt.context.reporting.refresh_coverage("CONNECTION_ID", integration_type='postgres')
         """
-        query: dict = {"connectionId": connection_id, "integrationType": integration_type}
+        validate_id(connection_id, name="connection_id")
+        query: dict = {"integrationType": integration_type}
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
                 "ContextReportingController_triggerCoverageRefresh",
+                path_params={"connectionId": connection_id},
                 query=query,
             ),
             self._config.max_retries,
@@ -606,44 +607,12 @@ class _ContextReportingResourceBase:
         )
         return SearchContextEntitiesResponse.model_validate(raw)
 
-    def clear_item_error(self, uid: str, input: ClearContextItemError) -> ClearItemErrorsResponse:
-        """
-        Clear a Context item error.
-
-        Marks one error row inside a context-type partition as cleared.
-
-        **Requires:** ``context:write``
-
-        Args:
-            uid: Pass ``_`` here and identify the error with ``context_type`` and ``data_path`` in
-                the request body.
-            input: Request body; see :class:`ClearContextItemError`.
-
-        Example:
-            >>> from modus.management.types.context_operations import ClearContextItemError
-
-        Example:
-            >>> mgmt.context.reporting.clear_item_error("_", ClearContextItemError.model_validate({"contextType": "salesforce_object_field", "dataPath": ["salesforce", "00000000-0000-4000-a000-000000000111", "Account", "Name"]}))
-        """
-        validate_id(uid, name="uid")
-        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "ContextItemsController_clearError",
-                path_params={"uid": uid},
-                json_body=body,
-            ),
-            self._config.max_retries,
-        )
-        return ClearItemErrorsResponse.model_validate(raw)
-
     def clear_item_errors(self, input: ClearContextItemErrors) -> ClearItemErrorsResponse:
         """
         Clear a group of Context item errors.
 
-        Bulk variant of ``/clear-error``. Optionally narrows the clear to one integration
-        connection.
+        Clears the errors of a context-type partition, optionally narrowed to one integration
+        connection, or to one row by ``data_path``.
 
         **Requires:** ``context:write``
 
@@ -777,8 +746,8 @@ class _AsyncContextReportingResourceBase:
 
     async def refresh_coverage(
         self,
-        *,
         connection_id: str,
+        *,
         integration_type: str,
     ) -> CoverageRefreshResponse:
         """
@@ -791,11 +760,13 @@ class _AsyncContextReportingResourceBase:
         Returns:
             Handle for the requested refresh.
         """
-        query: dict = {"connectionId": connection_id, "integrationType": integration_type}
+        validate_id(connection_id, name="connection_id")
+        query: dict = {"integrationType": integration_type}
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "ContextReportingController_triggerCoverageRefresh",
+                path_params={"connectionId": connection_id},
                 query=query,
             ),
             self._config.max_retries,
@@ -1227,42 +1198,12 @@ class _AsyncContextReportingResourceBase:
         )
         return SearchContextEntitiesResponse.model_validate(raw)
 
-    async def clear_item_error(
-        self,
-        uid: str,
-        input: ClearContextItemError,
-    ) -> ClearItemErrorsResponse:
-        """
-        Clear a Context item error.
-
-        Marks one error row inside a context-type partition as cleared.
-
-        **Requires:** ``context:write``
-
-        Args:
-            uid: Pass ``_`` here and identify the error with ``context_type`` and ``data_path`` in
-                the request body.
-            input: Request body; see :class:`ClearContextItemError`.
-        """
-        validate_id(uid, name="uid")
-        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "ContextItemsController_clearError",
-                path_params={"uid": uid},
-                json_body=body,
-            ),
-            self._config.max_retries,
-        )
-        return ClearItemErrorsResponse.model_validate(raw)
-
     async def clear_item_errors(self, input: ClearContextItemErrors) -> ClearItemErrorsResponse:
         """
         Clear a group of Context item errors.
 
-        Bulk variant of ``/clear-error``. Optionally narrows the clear to one integration
-        connection.
+        Clears the errors of a context-type partition, optionally narrowed to one integration
+        connection, or to one row by ``data_path``.
 
         **Requires:** ``context:write``
 
