@@ -11,6 +11,8 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Added
 
+- Run resumes accept an optional interrupt ID to answer one approval or connection request while leaving other requests pending.
+
 - `audit_events.list` and `audit_events.count` accept `outcome` to filter by `success` or `failure`, and `AuditEvent` exposes `outcome` and `reason`.
 - Share conversations with organization members, list recipients and revoke access.
 

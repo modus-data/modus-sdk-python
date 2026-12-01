@@ -9061,10 +9061,16 @@ class ResumeRunDto(BaseModel):
         description='Omit it. A resume carries no new message; a non-empty message is rejected.',
     )
     decision: Decision = Field(..., description='Decision that resumes the interrupted run.')
+    interrupt_id: str | None = Field(
+        None,
+        alias='interruptId',
+        description='Id of the pending approval or connection request to answer. Other requests remain pending.',
+        min_length=1,
+    )
     approval_target: ApprovalTargetDto | None = Field(
         None,
         alias='approvalTarget',
-        description='The paused call an approval decision answers. Only that call is resolved and any other paused write is rejected; without it the first pending approval is resolved.',
+        description='The paused call an approval decision answers. Only that call is resolved; other requests remain pending. Without a target or interruptId, the first pending approval is resolved.',
     )
 
 
