@@ -31,6 +31,7 @@ class _AuditEventsResourceBase:
         from_: Optional[str] = None,
         to: Optional[str] = None,
         resource: Optional[str] = None,
+        outcome: Optional[_List[str]] = None,
         order_by: Optional[AuditEventOrder] = None,
     ) -> Page[AuditEvent]:
         """
@@ -49,13 +50,15 @@ class _AuditEventsResourceBase:
             from_: Only events at or after this time (RFC 3339).
             to: Only events before this time (RFC 3339); exclusive.
             resource: Only events on exactly this resource id.
+            outcome: Only events with any of these outcomes: ``success`` or ``failure``. Repeat the
+                parameter for several values.
             order_by: ``occurredAt asc`` or ``occurredAt desc`` (default).
 
         Returns:
             A page of auditEvents.
         """
         validate_page_size(page_size, max_page_size=200)
-        return self._list_page(page_size, page_token, from_, to, resource, order_by)
+        return self._list_page(page_size, page_token, from_, to, resource, outcome, order_by)
 
     def _list_page(
         self,
@@ -64,6 +67,7 @@ class _AuditEventsResourceBase:
         from_: Optional[str],
         to: Optional[str],
         resource: Optional[str],
+        outcome: Optional[_List[str]],
         order_by: Optional[AuditEventOrder],
     ) -> Page[AuditEvent]:
         params = aip_list_params(page_size, page_token)
@@ -73,6 +77,8 @@ class _AuditEventsResourceBase:
             params["to"] = to
         if resource is not None:
             params["resource"] = resource
+        if outcome is not None:
+            params["outcome"] = outcome
         if order_by is not None:
             params["orderBy"] = order_by
         data = with_retry(
@@ -87,7 +93,7 @@ class _AuditEventsResourceBase:
             data,
             "auditEvents",
             AuditEvent.model_validate,
-            lambda cur: self._list_page(page_size, cur, from_, to, resource, order_by),
+            lambda cur: self._list_page(page_size, cur, from_, to, resource, outcome, order_by),
         )
 
     def list_facets(self, *, from_: str, to: str) -> AuditFacetsResponseDto:
@@ -127,6 +133,7 @@ class _AuditEventsResourceBase:
         actor_type: Optional[_List[str]] = None,
         credential: Optional[_List[str]] = None,
         client: Optional[_List[str]] = None,
+        outcome: Optional[_List[str]] = None,
         from_: str,
         to: str,
     ) -> AuditEventCountResponseDto:
@@ -152,6 +159,8 @@ class _AuditEventsResourceBase:
                 parameter for several values.
             client: Only events from any of these client kinds; ``none`` matches events that named
                 no client. Repeat the parameter for several values.
+            outcome: Only events with any of these outcomes: ``success`` or ``failure``. Repeat the
+                parameter for several values.
             from_: Count events at or after this time (RFC 3339).
             to: Count events before this time (RFC 3339); exclusive. At most 92 days after ``from``.
 
@@ -171,6 +180,8 @@ class _AuditEventsResourceBase:
             query["credential"] = credential
         if client is not None:
             query["client"] = client
+        if outcome is not None:
+            query["outcome"] = outcome
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -197,6 +208,7 @@ class _AsyncAuditEventsResourceBase:
         from_: Optional[str] = None,
         to: Optional[str] = None,
         resource: Optional[str] = None,
+        outcome: Optional[_List[str]] = None,
         order_by: Optional[AuditEventOrder] = None,
     ) -> AsyncPage[AuditEvent]:
         """
@@ -215,13 +227,15 @@ class _AsyncAuditEventsResourceBase:
             from_: Only events at or after this time (RFC 3339).
             to: Only events before this time (RFC 3339); exclusive.
             resource: Only events on exactly this resource id.
+            outcome: Only events with any of these outcomes: ``success`` or ``failure``. Repeat the
+                parameter for several values.
             order_by: ``occurredAt asc`` or ``occurredAt desc`` (default).
 
         Returns:
             A page of auditEvents.
         """
         validate_page_size(page_size, max_page_size=200)
-        return await self._list_page(page_size, page_token, from_, to, resource, order_by)
+        return await self._list_page(page_size, page_token, from_, to, resource, outcome, order_by)
 
     async def _list_page(
         self,
@@ -230,6 +244,7 @@ class _AsyncAuditEventsResourceBase:
         from_: Optional[str],
         to: Optional[str],
         resource: Optional[str],
+        outcome: Optional[_List[str]],
         order_by: Optional[AuditEventOrder],
     ) -> AsyncPage[AuditEvent]:
         params = aip_list_params(page_size, page_token)
@@ -239,6 +254,8 @@ class _AsyncAuditEventsResourceBase:
             params["to"] = to
         if resource is not None:
             params["resource"] = resource
+        if outcome is not None:
+            params["outcome"] = outcome
         if order_by is not None:
             params["orderBy"] = order_by
         data = await async_with_retry(
@@ -253,7 +270,7 @@ class _AsyncAuditEventsResourceBase:
             data,
             "auditEvents",
             AuditEvent.model_validate,
-            lambda cur: self._list_page(page_size, cur, from_, to, resource, order_by),
+            lambda cur: self._list_page(page_size, cur, from_, to, resource, outcome, order_by),
         )
 
     async def list_facets(self, *, from_: str, to: str) -> AuditFacetsResponseDto:
@@ -290,6 +307,7 @@ class _AsyncAuditEventsResourceBase:
         actor_type: Optional[_List[str]] = None,
         credential: Optional[_List[str]] = None,
         client: Optional[_List[str]] = None,
+        outcome: Optional[_List[str]] = None,
         from_: str,
         to: str,
     ) -> AuditEventCountResponseDto:
@@ -315,6 +333,8 @@ class _AsyncAuditEventsResourceBase:
                 parameter for several values.
             client: Only events from any of these client kinds; ``none`` matches events that named
                 no client. Repeat the parameter for several values.
+            outcome: Only events with any of these outcomes: ``success`` or ``failure``. Repeat the
+                parameter for several values.
             from_: Count events at or after this time (RFC 3339).
             to: Count events before this time (RFC 3339); exclusive. At most 92 days after ``from``.
         """
@@ -331,6 +351,8 @@ class _AsyncAuditEventsResourceBase:
             query["credential"] = credential
         if client is not None:
             query["client"] = client
+        if outcome is not None:
+            query["outcome"] = outcome
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,

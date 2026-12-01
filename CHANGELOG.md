@@ -11,6 +11,7 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Added
 
+- `audit_events.list` and `audit_events.count` accept `outcome` to filter by `success` or `failure`, and `AuditEvent` exposes `outcome` and `reason`.
 - Share conversations with organization members, list recipients and revoke access.
 
 - Conversation detail includes `can_send` so clients can disable sending in conversations shared with the caller.

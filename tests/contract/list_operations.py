@@ -39,6 +39,7 @@ SAMPLE_AUDIT_EVENT: Dict[str, Any] = {
     "action": "scopes.deploy",
     "resource": "/v1/scopes/sk_12/deploy",
     "actor": {"type": "user", "id": "user_1", "name": "ada@example.com"},
+    "outcome": "success",
     "context": {"ip": "203.0.113.7"},
 }
 

@@ -5218,12 +5218,6 @@ class AuditContextDto(BaseModel):
         description='The API route the action went through.',
         examples=['POST /v1/scopes/{id}/deploy'],
     )
-    resource_name: str | None = Field(
-        None,
-        alias='resourceName',
-        description='The name or title of what the action was done to, when the response carried one.',
-        examples=['Sales'],
-    )
     summary: str | None = Field(
         None,
         description="What the action did, in the API reference's words. Absent for events recorded before November 2026.",

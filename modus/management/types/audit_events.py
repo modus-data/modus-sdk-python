@@ -42,6 +42,8 @@ class AuditEvent(BaseModel):
     action: str
     resource: Optional[str] = None
     actor: AuditActor
+    outcome: Literal["success", "failure"]
+    reason: Optional[Literal["permission_denied", "credential_expired", "credential_revoked"]] = None
     context: AuditContext
 
 
