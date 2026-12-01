@@ -32,6 +32,8 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Changed
 
+- Connection access grants `use` and `manage` separately once separate grants are enabled for your organization: `connections.update_access()` with `{"use": True, "manage": False}` then grants Use only (until then it is stored as both), `{"use": False, "manage": True}` is stored as both, and the update returns 400 unless a group with members keeps `manage` and you keep it too. `connections.list_views()` items carry `canManage`; an item with `accessDenied: false`, no `error` and `canManage: false` returns `settings: {}`; denied and `error` items carry no `settings`.
+
 - **MAJOR:** `scopes.apply_selection_ops()` now calls `POST /scopes/{id}/apply-selection`. The server removed `POST /scopes/{id}/apply-selection-ops`, so every earlier SDK version gets a 404 on it until it upgrades. Release this SDK after the server.
 - **MAJOR:** `custom_items.create_relations()` now calls `POST /context/custom-items/relations/batch`; the server removed `POST /context/custom-items/relations`, so an earlier SDK version cannot create relations. Release this SDK after the server.
 - **MAJOR:** `context.files.create_upload_urls()` and `upload_from_urls()` now call `/upload-urls/batch` and `/upload-from-urls/batch`. The server removed `POST /context/files/upload-urls` and `POST /context/files/upload-from-urls`, so every earlier SDK version gets a 404 on bulk upload (including `upload_dir`) until it upgrades. Release this SDK after the server. Release this SDK after the server.
