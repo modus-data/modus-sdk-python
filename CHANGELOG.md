@@ -41,6 +41,7 @@ release, including pre-1.0 (`0.x`) releases.
 - File uploads (`context.files` upload-url, upload-urls, upload-from-url, upload-from-urls), `custom_items.batch_delete` and `scopes.apply_selection_ops` now call kebab-case paths (`/upload-url`, `/batch-delete`, `/apply-selection-ops`, ...). The camelCase paths are removed; no external caller used them in 30 days of production access logs.
 - **MAJOR:** Custom context relation types `mentions` and `defines` are reserved for system-managed entity links and cannot be written through `custom_items.create_relations()`.
 - **MAJOR:** Custom context relation types `duplicates`, `contradicts`, and `refers_to` are reserved for system-managed learning links and cannot be written through `custom_items.create_relations()`.
+- **MAJOR:** Custom context relation type `overlaps` is reserved for system-managed learning links and cannot be written through `custom_items.create_relations()`.
 - **Custom context item writes work for every organization.** `custom_items` writes no longer raise `PermissionDeniedError` ("Custom context item writes are not enabled"); a token with `context:write` is all they need.
 
 ### Removed

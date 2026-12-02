@@ -1242,7 +1242,7 @@ class CreateCustomContextItemRelationDto(BaseModel):
     relation_type: str = Field(
         ...,
         alias='relationType',
-        description='Snake_case relation type describing how the source relates to the target. Reserved system types cannot be used: contains, reads, joins_with, has_context, has_feedback, filters_by, context_relation, mentions, defines, duplicates, contradicts, refers_to. Dotted names are also reserved.',
+        description='Snake_case relation type describing how the source relates to the target. Reserved system types cannot be used: contains, reads, joins_with, has_context, has_feedback, filters_by, context_relation, mentions, defines, duplicates, overlaps, contradicts, refers_to. Dotted names are also reserved.',
         examples=['depends_on'],
     )
     edge_properties: dict[str, str | float | bool | list[str | float | bool]] | None = Field(
