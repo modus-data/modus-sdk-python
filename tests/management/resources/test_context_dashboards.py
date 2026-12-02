@@ -173,7 +173,7 @@ def _element_result(element: dict, revision: int = 3) -> dict:
 
 def test_models_validate_service_payloads():
     listed = DashboardElementsList.model_validate(
-        {"dashboardId": DASH, "draftRevision": 3, "elements": [TILE_SUMMARY, FILTER_SUMMARY, RANGE_SUMMARY]}
+        {"dashboardId": DASH, "draftRevision": 3, "tabs": [{"id": "overview", "title": "Overview", "elementIds": []}], "elements": [TILE_SUMMARY, FILTER_SUMMARY, RANGE_SUMMARY]}
     )
     assert listed.elements[1].layout is None
     assert listed.elements[0].sql_references is None
@@ -197,7 +197,7 @@ def test_elements_list():
     respx.get(ELEMENTS_URL).mock(
         return_value=httpx.Response(
             200,
-            json={"dashboardId": DASH, "draftRevision": 3, "elements": [TILE_SUMMARY, FILTER_SUMMARY]},
+            json={"dashboardId": DASH, "draftRevision": 3, "tabs": [{"id": "overview", "title": "Overview", "elementIds": []}], "elements": [TILE_SUMMARY, FILTER_SUMMARY]},
         )
     )
     result = _client().context.dashboards.elements(DASH).list()
@@ -386,6 +386,14 @@ def test_update_layout():
     }
 
 
+@respx.mock
+def test_updates_tabs_without_positions():
+    route = respx.patch(LAYOUT_URL).mock(return_value=httpx.Response(200, json=DASHBOARD))
+    tabs = [{"id": "overview", "title": "Costs", "elementIds": ["tile-1"]}]
+    _client().context.dashboards.update_layout(DASH, expected_revision=3, elements=[], tabs=tabs)
+    assert json.loads(route.calls[0].request.read()) == {"expectedRevision": 3, "elements": [], "tabs": tabs}
+
+
 @pytest.mark.parametrize("bad", ["", "   "])
 def test_empty_document_ids_rejected_locally(bad):
     dashboards = _client().context.dashboards
@@ -434,7 +442,7 @@ def test_empty_ids_rejected_locally(bad):
 async def test_async_elements_list_and_get():
     respx.get(ELEMENTS_URL).mock(
         return_value=httpx.Response(
-            200, json={"dashboardId": DASH, "draftRevision": 3, "elements": [RANGE_SUMMARY]}
+            200, json={"dashboardId": DASH, "draftRevision": 3, "tabs": [{"id": "overview", "title": "Overview", "elementIds": []}], "elements": [RANGE_SUMMARY]}
         )
     )
     respx.get(f"{ELEMENTS_URL}/period").mock(

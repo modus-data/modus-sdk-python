@@ -19,6 +19,7 @@ from .._generated.models import (
     DashboardLayoutElementDto,
     DashboardSharedUserDto,
     DashboardSharePermission,
+    DashboardTabDto,
     DashboardVersionDto,
     DashboardVersionKind,
     DashboardView,
@@ -39,6 +40,7 @@ DashboardElementsList = DashboardElementsListResponseDto
 DashboardElementSummary = DashboardElementSummaryDto
 DashboardGroupPermission = DashboardGroupPermissionDto
 DashboardLayoutElement = DashboardLayoutElementDto
+DashboardTab = DashboardTabDto
 DashboardPublishResult = PublishDashboardResponseDto
 DashboardSharedUser = DashboardSharedUserDto
 DashboardVersion = DashboardVersionDto
@@ -58,6 +60,7 @@ __all__ = [
     "DashboardElementsList",
     "DashboardGroupPermission",
     "DashboardLayoutElement",
+    "DashboardTab",
     "DashboardPublishResult",
     "DashboardSharePermission",
     "DashboardSharedUser",

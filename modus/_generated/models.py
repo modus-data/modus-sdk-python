@@ -1499,17 +1499,6 @@ class DashboardElementSummaryDto(BaseModel):
     )
 
 
-class DashboardElementsListResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    dashboard_id: str = Field(..., alias='dashboardId')
-    draft_revision: int = Field(
-        ...,
-        alias='draftRevision',
-        description='Current draft revision; pass it as expectedRevision on the next write.',
-    )
-    elements: list[DashboardElementSummaryDto]
-
-
 class DashboardExecutionCancelledResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     cancelled: bool = Field(
@@ -1616,6 +1605,18 @@ class SunburstMode(str, Enum):
     __str__ = str.__str__
     asset_first = 'asset-first'
     context_first = 'context-first'
+
+
+class DashboardTabDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(..., max_length=100, min_length=1)
+    title: str = Field(..., max_length=80, min_length=1)
+    element_ids: list[str] = Field(
+        ...,
+        alias='elementIds',
+        description='Tile and filter ids belonging to this tab.',
+        max_length=300,
+    )
 
 
 class DashboardTileExecutionResponseDto(BaseModel):
@@ -4317,8 +4318,14 @@ class UpdateDashboardLayoutDto(BaseModel):
     )
     elements: list[DashboardLayoutElementDto] = Field(
         ...,
-        description='Every affected item with its final x, y, width, and height.',
+        description='Every affected item with its final x, y, width, and height. May be empty when updating tabs.',
         max_length=300,
+        min_length=0,
+    )
+    tabs: list[DashboardTabDto] | None = Field(
+        None,
+        description='Complete ordered tab list. Add, rename, reorder, remove tabs or move elements between them. Items from removed tabs move to the first remaining tab.',
+        max_length=100,
         min_length=1,
     )
 
@@ -5676,6 +5683,12 @@ class CreateDashboardElementDto(BaseModel):
         description='Draft revision the change is based on; a stale value is rejected with 409.',
         ge=1,
     )
+    tab_id: str | None = Field(
+        None,
+        alias='tabId',
+        description='Destination tab id. Defaults to the first tab.',
+        max_length=100,
+    )
     kind: DashboardElementKind = Field(
         ..., description='Element to create: a chart, KPI, table or markdown tile, or a filter.'
     )
@@ -5841,6 +5854,9 @@ class DashboardChartConfigDto(BaseModel):
 
 class DashboardElementDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    description: str | None = Field(
+        None, description='Plain-language explanation displayed below a tile.'
+    )
     id: str
     kind: DashboardElementKind
     title: str | None = None
@@ -5887,6 +5903,11 @@ class DashboardElementDto(BaseModel):
 
 class DashboardElementPatchDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    description: str | None = Field(
+        None,
+        description='Plain-language explanation displayed below the tile. An empty string clears it.',
+        max_length=10000,
+    )
     title: str | None = Field(
         None, description='Element title. Must contain a non-whitespace character.', max_length=500
     )
@@ -5945,6 +5966,20 @@ class DashboardElementResponseDto(BaseModel):
         description='Current draft revision; pass it as expectedRevision on the next write.',
     )
     element: DashboardElementDto
+
+
+class DashboardElementsListResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tabs: list[DashboardTabDto] | None = Field(
+        None, description='Ordered tabs with their tile and filter assignments.'
+    )
+    dashboard_id: str = Field(..., alias='dashboardId')
+    draft_revision: int = Field(
+        ...,
+        alias='draftRevision',
+        description='Current draft revision; pass it as expectedRevision on the next write.',
+    )
+    elements: list[DashboardElementSummaryDto]
 
 
 class DashboardFilterDto(BaseModel):

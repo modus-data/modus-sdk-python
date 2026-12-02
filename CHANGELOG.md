@@ -11,6 +11,8 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Added
 
+- Manage dashboard tabs through `update_layout(tabs=...)`, choose a destination with `tab_id` when creating elements, and read or update tile explanations through `description`. Element listings include tab names and assignments.
+
 - Run resumes accept an optional interrupt ID to answer one approval or connection request while leaving other requests pending.
 
 - `audit_events.list` and `audit_events.count` accept `outcome` to filter by `success` or `failure`, and `AuditEvent` exposes `outcome` and `reason`.
