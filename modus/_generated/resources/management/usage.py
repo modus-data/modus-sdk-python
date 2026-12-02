@@ -23,8 +23,8 @@ class _UsageResourceBase:
         """
         List usage users.
 
-        Returns the distinct acting-user emails that appear in your organization's LLM usage over
-        the ``[since, until)`` window. Feeds the usage page's user filter (includes non-Modus
+        Returns the distinct acting-user emails that appear in your organization's usage over the
+        ``[since, until)`` window. Feeds the usage page's user filter (includes non-Modus
         Slack/Teams users). Scoped to your organization.
 
         **Requires:** ``usage:read``
@@ -129,8 +129,8 @@ class _AsyncUsageResourceBase:
         """
         List usage users.
 
-        Returns the distinct acting-user emails that appear in your organization's LLM usage over
-        the ``[since, until)`` window. Feeds the usage page's user filter (includes non-Modus
+        Returns the distinct acting-user emails that appear in your organization's usage over the
+        ``[since, until)`` window. Feeds the usage page's user filter (includes non-Modus
         Slack/Teams users). Scoped to your organization.
 
         **Requires:** ``usage:read``

@@ -4514,7 +4514,8 @@ class UsageBucketDto(BaseModel):
         description='The grouped value: a scope or workflow id, an interface, a model, or a category (`modus`, `workflow`, `chat`, `scope`, `no_scope`). `workflow`: a workflow run (as an interface: one no client started). `chat`: the home chat with Modus. `no_scope`: your own request with no scope or workflow, e.g. via the API. `""`: the dimension does not apply.',
     )
     call_count: int = Field(
-        ..., description='Number of LLM_CALL events in this bucket for this model.'
+        ...,
+        description='Number of calls in this bucket: LLM calls, plus context compositions and tool calls when your organization is billed for them. Compositions and tool calls carry no tokens.',
     )
     input_tokens: int = Field(..., description='Sum of input (prompt) tokens.')
     output_tokens: int = Field(..., description='Sum of output (response) tokens.')
