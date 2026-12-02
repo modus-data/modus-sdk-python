@@ -4510,7 +4510,8 @@ class UsageBucketDto(BaseModel):
         description='Canonicalised LLM model name. Present only when grouping by model (where it equals `group_value`); omitted on scope/workflow/interface breakdowns, where the grouped value lives in `group_value`.',
     )
     group_value: str = Field(
-        ..., description='The grouped dimension value (scope/workflow id, interface, or model).'
+        ...,
+        description='The grouped value: a scope or workflow id, an interface, a model, or a category (`modus`, `workflow`, `chat`, `scope`, `no_scope`). `workflow`: a workflow run (as an interface: one no client started). `chat`: the home chat with Modus. `no_scope`: your own request with no scope or workflow, e.g. via the API. `""`: the dimension does not apply.',
     )
     call_count: int = Field(
         ..., description='Number of LLM_CALL events in this bucket for this model.'
@@ -7948,7 +7949,7 @@ class ListUsageResponseDto(BaseModel):
     totals: UsageTotalsDto
     entities: list[UsageEntityDto] | None = Field(
         None,
-        description='Present when grouping by scope or workflow. One entry per scope or workflow id in `buckets`, saying whether you can access it. Unattributed usage (`group_value` `""`) and the Super scope (`0`) are not scopes or workflows and have no entry. A restricted or deleted entry exposes only its id and owner.',
+        description='Present when grouping by scope or workflow. One entry per scope or workflow id in `buckets`, saying whether you can access it. Unattributed usage (`group_value` `""`) and Modus chat (`chat`) are not scopes or workflows and have no entry. A restricted or deleted entry exposes only its id and owner.',
     )
 
 

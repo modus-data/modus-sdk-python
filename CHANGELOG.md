@@ -34,6 +34,7 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Changed
 
+- Usage breakdowns return `workflow` as the interface of workflow runs that no client started, `chat` for the home chat with Modus in the scope and attribution breakdowns, and `no_scope` in the attribution breakdown for a request of your own with no scope or workflow, such as a context request through the API. `workflow` and `chat` also work as `interface` and `skill_id` filters. A `skill_id` filter of `0` no longer matches the home chat; filter by `chat` instead.
 - Connection access grants `use` and `manage` separately once separate grants are enabled for your organization: `connections.update_access()` with `{"use": True, "manage": False}` then grants Use only (until then it is stored as both), `{"use": False, "manage": True}` is stored as both, and the update returns 400 unless a group with members keeps `manage` and you keep it too. `connections.list_views()` items carry `canManage`; an item with `accessDenied: false`, no `error` and `canManage: false` returns `settings: {}`; denied and `error` items carry no `settings`.
 
 - **MAJOR:** `scopes.apply_selection_ops()` now calls `POST /scopes/{id}/apply-selection`. The server removed `POST /scopes/{id}/apply-selection-ops`, so every earlier SDK version gets a 404 on it until it upgrades. Release this SDK after the server.
