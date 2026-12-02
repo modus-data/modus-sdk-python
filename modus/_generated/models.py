@@ -2440,6 +2440,11 @@ class GroupBy(str, Enum):
     interface = 'interface'
     model = 'model'
     attribution = 'attribution'
+    activity = 'activity'
+    composition_mode = 'composition_mode'
+    tool_family = 'tool_family'
+    tool_name = 'tool_name'
+    tool_source = 'tool_source'
 
 
 class LlmProviderCatalogItemDto(BaseModel):
@@ -4511,7 +4516,7 @@ class UsageBucketDto(BaseModel):
     )
     group_value: str = Field(
         ...,
-        description='The grouped value: a scope or workflow id, an interface, a model, or a category (`modus`, `workflow`, `chat`, `scope`, `no_scope`). `workflow`: a workflow run (as an interface: one no client started). `chat`: the home chat with Modus. `no_scope`: your own request with no scope or workflow, e.g. via the API. `""`: the dimension does not apply.',
+        description='The grouped value: a scope or workflow id, an interface, a model, a kind of usage, a composition mode, a tool family or name, a tool source, or a category (`modus`, `workflow`, `chat`, `scope`, `no_scope`). `workflow`: a workflow run (as an interface: one no client started). `chat`: the home chat with Modus. `no_scope`: your own request with no scope or workflow, e.g. via the API. `""`: the dimension does not apply.',
     )
     call_count: int = Field(
         ...,

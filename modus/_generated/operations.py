@@ -3160,7 +3160,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
-        "query_params": ('since', 'until', 'rollup', 'model', 'group_by', 'skill_id', 'agent_id', 'user_id', 'interface', 'user_email'),
+        "query_params": ('since', 'until', 'rollup', 'model', 'group_by', 'skill_id', 'agent_id', 'user_id', 'interface', 'user_email', 'activity', 'tool_family', 'tool_source'),
         "request_schema": None,
         "response_schema": 'ListUsageResponseDto',
         "idempotent": False,
