@@ -7906,6 +7906,13 @@ class DashboardDefinitionDto(BaseModel):
         ge=0,
         le=604800,
     )
+    query_timeout_seconds: int | None = Field(
+        None,
+        alias='queryTimeoutSeconds',
+        description='Query timeout in seconds for tiles and query dropdowns. Defaults to 15 seconds. Publish the draft to apply to viewers.',
+        ge=1,
+        le=30,
+    )
     tiles: list[DashboardTileDto]
     filters: list[DashboardFilterDto]
     layout: dict[str, Any] | None = Field(
