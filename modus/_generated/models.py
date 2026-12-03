@@ -7870,6 +7870,13 @@ class CreatedDashboardElementResponseDto(BaseModel):
 
 class DashboardDefinitionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    cache_ttl_seconds: int | None = Field(
+        None,
+        alias='cacheTtlSeconds',
+        description='Cache duration in seconds for tiles and query dropdowns, overriding connection settings; defaults to 24 hours and 0 disables caching. Refresh fetches fresh data.',
+        ge=0,
+        le=604800,
+    )
     tiles: list[DashboardTileDto]
     filters: list[DashboardFilterDto]
     layout: dict[str, Any] | None = Field(

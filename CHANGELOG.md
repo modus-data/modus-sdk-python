@@ -70,6 +70,8 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Added
 
+- Dashboard definitions support `cacheTtlSeconds`: override connection caching for tiles and query dropdowns, default to 24 hours, or set `0` to disable caching.
+
 - **`gemini-4-neon` model.** Google's Gemini 4 Neon is an accepted chat model id.
 - **`quality_score` on a context item.** `ContextItem` reads include `quality_score`, from 0 to 1: `0` means answers do not use the item unless a user approved it (`user_feedback` is `positive`), `None` means it has no score and is used. Read-only; omitted by readers that do not return it.
 - **`entities` on a usage report.** `usage.list(...)` reports, which break usage down by scope, include `entities`, a list of `UsageEntity`: one per scope id in `buckets`, with `status` (`UsageEntityStatus`: `accessible`, `restricted` or `deleted`) and the owner's `owner_user_id` and `owner_email` when it has one, sync and async. A restricted or deleted entry exposes only its id and owner. `None` on responses from older servers.

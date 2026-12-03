@@ -115,6 +115,7 @@ DASHBOARD = {
     "description": "",
     "access": ACCESS,
     "definition": {
+        "cacheTtlSeconds": 300,
         "tiles": [
             {
                 "id": "tile-1",
@@ -598,6 +599,7 @@ def test_dashboards_update_draft_sends_revision_and_definition():
         DASH, expected_revision=3, definition=DEFINITION, title="Revenue v2"
     )
     assert result.draft_revision == 4
+    assert result.definition.cache_ttl_seconds == 300
     assert json.loads(route.calls[0].request.read()) == {
         "expectedRevision": 3,
         "definition": DEFINITION,

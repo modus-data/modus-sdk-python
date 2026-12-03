@@ -385,7 +385,9 @@ class DashboardsResource(_ContextDashboardsResourceBase):
             dashboard_id: Id of the dashboard.
             expected_revision: The ``draft_revision`` your change is based on.
             definition: The complete new definition, as a ``DashboardDefinition``
-                or a dict. Tiles and filters left out are removed.
+                or a dict. Tiles and filters left out are removed. ``cacheTtlSeconds``
+                overrides connection caching (default: 86400; 0 disables it;
+                maximum: 604800 seconds, or seven days).
             title: New title; unchanged when omitted.
             description: New description; unchanged when omitted.
 
@@ -401,6 +403,7 @@ class DashboardsResource(_ContextDashboardsResourceBase):
         Example:
             >>> draft = mgmt.context.dashboards.get("DASHBOARD_ID", view="draft")
             >>> definition = draft.definition.model_dump(by_alias=True, exclude_unset=True)
+            >>> definition["cacheTtlSeconds"] = 300
             >>> mgmt.context.dashboards.update_draft(
             ...     "DASHBOARD_ID", expected_revision=draft.draft_revision, definition=definition
             ... )
