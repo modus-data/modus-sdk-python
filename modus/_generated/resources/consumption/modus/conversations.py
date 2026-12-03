@@ -14,7 +14,7 @@ from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id
-from modus.types.conversations import Conversation
+from modus.types.conversations import Conversation, ForkConversationRequest, ForkConversationResult
 
 
 class _ModusConversationsResourceBase:
@@ -181,6 +181,37 @@ class _ModusConversationsResourceBase:
             self._config.max_retries,
         )
 
+    def fork(self, thread_id: str, request: ForkConversationRequest) -> ForkConversationResult:
+        """
+        Fork a conversation.
+
+        Creates a private copy of a readable conversation without changing the source. Assistant
+        fork points include the reply. User fork points return an unsent draft unless includeReply
+        is true, which copies the user message and following reply.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            thread_id: ID of a conversation the caller can read.
+            request: Request body; see :class:`ForkConversationRequest`.
+
+        Example:
+            >>> from modus.types.conversations import ForkConversationRequest
+            >>> fork = client.modus.conversations.fork(thread_id, ForkConversationRequest(message_id="message-id"))
+        """
+        validate_id(thread_id, name="thread_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConversationForkController_fork",
+                path_params={"threadId": thread_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ForkConversationResult.model_validate(raw)
+
 
 class _AsyncModusConversationsResourceBase:
     """Generated base for the consumption ``modus.conversations`` resource."""
@@ -333,3 +364,34 @@ class _AsyncModusConversationsResourceBase:
             ),
             self._config.max_retries,
         )
+
+    async def fork(
+        self,
+        thread_id: str,
+        request: ForkConversationRequest,
+    ) -> ForkConversationResult:
+        """
+        Fork a conversation.
+
+        Creates a private copy of a readable conversation without changing the source. Assistant
+        fork points include the reply. User fork points return an unsent draft unless includeReply
+        is true, which copies the user message and following reply.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            thread_id: ID of a conversation the caller can read.
+            request: Request body; see :class:`ForkConversationRequest`.
+        """
+        validate_id(thread_id, name="thread_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConversationForkController_fork",
+                path_params={"threadId": thread_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ForkConversationResult.model_validate(raw)

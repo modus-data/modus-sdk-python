@@ -1119,6 +1119,17 @@ OPERATIONS: dict[str, OperationSpec] = {
         "response_schema": 'UsageTopResponseDto',
         "idempotent": False,
     },
+    "ConversationForkController_fork": {
+        "method": "POST",
+        "path": '/api/v1/modus/conversations/{threadId}/fork',
+        "service": 'modus-api',
+        "server_url": 'https://api.getmodus.com',
+        "path_params": ('threadId',),
+        "query_params": (),
+        "request_schema": 'ForkConversationDto',
+        "response_schema": 'ForkConversationResponseDto',
+        "idempotent": False,
+    },
     "ConversationSharingController_received": {
         "method": "GET",
         "path": '/api/v1/conversation-shares',

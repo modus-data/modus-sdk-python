@@ -2116,6 +2116,34 @@ class FileUploadResourceStatus(str, Enum):
     failed = 'failed'
 
 
+class ForkConversationDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    message_id: str = Field(
+        ...,
+        alias='messageId',
+        description='Fork point. Assistant messages are included. User messages become an unsent draft unless includeReply is true.',
+    )
+    include_reply: bool | None = Field(
+        None,
+        alias='includeReply',
+        description='Include the complete reply following the selected user message. Defaults to false.',
+    )
+
+
+class ForkConversationResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    thread_id: str = Field(
+        ...,
+        alias='threadId',
+        description='ID of the new private conversation, which the caller can continue.',
+    )
+    draft_text: str | None = Field(
+        None,
+        alias='draftText',
+        description='Selected user message to edit and send. It is excluded from the new conversation history.',
+    )
+
+
 class ForwardingConfirmationDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     code: str | None = Field(..., description='Null when the code could not be read from the email.')

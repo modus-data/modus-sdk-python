@@ -68,6 +68,8 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     'SharedConversations': {'conversations': [{'threadId': 'thread', 'title': 'Report', 'sharedAt': '2026-01-01T00:00:00Z'}], 'nextPageToken': None},
     'ConversationRecipients': {'recipients': ['user_1'], 'nextPageToken': None},
     'ShareConversationRequest': {'title': 'Report'},
+    'ForkConversationRequest': {'messageId': 'selected', 'includeReply': True},
+    'ForkConversationResult': {'threadId': 'agent_3_fork'},
     'TestEnvironmentLoad': {'status': 'loading', 'connections': 2},
     'PersonalAssistant': {'id': '00000000-0000-4000-a000-000000000001', 'name': 'Research', 'personal': True, 'owned': True, 'canManage': True, 'privateOnly': True, 'memberIds': [], 'access': None, 'scope': None, 'threadId': None},
     'CreatePersonalAssistant': {'id': '00000000-0000-4000-a000-000000000001', 'name': 'Research', 'access': {'visibility': 'private', 'groupPermissions': {}, 'sharedWith': []}},
