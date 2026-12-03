@@ -146,6 +146,10 @@ class _ContextArtifactCommentsResourceBase:
         """
         Update an artifact comment thread.
 
+        Assign or resolve a thread, or edit your own message with its exact current text. Message
+        edits preserve the location, clear mention tags, and return 409 if the text changed. Send
+        message edits separately from assignment or resolution.
+
         **Requires:** ``context:write``
 
         Args:
@@ -157,7 +161,7 @@ class _ContextArtifactCommentsResourceBase:
             >>> from modus.management.types.context_operations import UpdateThread
 
         Example:
-            >>> mgmt.context.artifact_comments.update("dashboard", "ID", "THREAD_ID", UpdateThread.model_validate({}))
+            >>> mgmt.context.artifact_comments.update("dashboard", "ID", "THREAD_ID", UpdateThread.model_validate({"message": {"id": "MESSAGE_ID", "expectedBody": "Original note", "body": "Revised note"}}))
         """
         validate_id(kind, name="kind")
         validate_id(id, name="id")
@@ -282,6 +286,10 @@ class _AsyncContextArtifactCommentsResourceBase:
     async def update(self, kind: str, id: str, thread_id: str, input: UpdateThread) -> None:
         """
         Update an artifact comment thread.
+
+        Assign or resolve a thread, or edit your own message with its exact current text. Message
+        edits preserve the location, clear mention tags, and return 409 if the text changed. Send
+        message edits separately from assignment or resolution.
 
         **Requires:** ``context:write``
 

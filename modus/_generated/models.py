@@ -1815,6 +1815,24 @@ class DocumentArtifactKind(str, Enum):
     presentation = 'presentation'
 
 
+class EditCommentMessageDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: UUID = Field(..., description='Id of your message to edit, from the thread list.')
+    expected_body: str = Field(
+        ...,
+        alias='expectedBody',
+        description='The exact current message text. A concurrent edit returns 409.',
+        max_length=4000,
+        min_length=1,
+    )
+    body: str = Field(
+        ...,
+        description='Replacement text. Previous mention tags are cleared.',
+        max_length=4000,
+        min_length=1,
+    )
+
+
 class EditorCountDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     user_id: str
@@ -4434,6 +4452,10 @@ class UpdateScopeInterfaceDto(BaseModel):
 
 class UpdateThreadDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    message: EditCommentMessageDto | None = Field(
+        None,
+        description='Edit your own message. Send separately from assignment or resolution changes.',
+    )
     assignee: str | None = None
     resolved: bool | None = None
 
@@ -7870,6 +7892,11 @@ class CreatedDashboardElementResponseDto(BaseModel):
 
 class DashboardDefinitionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    allow_published_comments: bool | None = Field(
+        None,
+        alias='allowPublishedComments',
+        description='Enable comments in the published dashboard web UI and Ask AI; off when omitted. Does not restrict the shared comment API. Publish the draft to apply.',
+    )
     cache_ttl_seconds: int | None = Field(
         None,
         alias='cacheTtlSeconds',
