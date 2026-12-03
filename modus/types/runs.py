@@ -103,6 +103,15 @@ class ApprovalRequiredEvent:
 
 
 @dataclass
+class AuthorizationRequiredEvent:
+    """A read needs a fresh credential; resume with reauthorize and this interrupt ID."""
+
+    type: Literal["authorization_required"] = field(default="authorization_required", init=False)
+    interrupt_id: str = ""
+    id: Optional[str] = None
+
+
+@dataclass
 class BrowserDraftEvent:
     """A complete replacement draft awaiting the caller's review and application."""
 
@@ -122,5 +131,6 @@ RunEvent = Union[
     StreamTimeoutEvent,
     AssistantContentResetEvent,
     ApprovalRequiredEvent,
+    AuthorizationRequiredEvent,
     BrowserDraftEvent,
 ]

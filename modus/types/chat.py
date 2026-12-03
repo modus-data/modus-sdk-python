@@ -28,7 +28,7 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .runs import ApprovalRequiredEvent
+from .runs import ApprovalRequiredEvent, AuthorizationRequiredEvent
 
 
 class ChatResult(BaseModel):
@@ -40,6 +40,7 @@ class ChatResult(BaseModel):
     thread_id: str = Field(alias="threadId")
     run_id: str = Field(alias="runId")
     approval: Optional[ApprovalRequiredEvent] = None
+    authorization: Optional[AuthorizationRequiredEvent] = None
 
 
 __all__ = ["ChatResult"]

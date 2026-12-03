@@ -96,6 +96,23 @@ def test_buffered_era_thread_id_continues(client: Modus) -> None:
 
 
 @respx.mock
+def test_read_authorization_resume(client: Modus) -> None:
+    respx.post(f"{AGENT}/agent/v1/scopes/42/runs").mock(return_value=sse([
+        {"type": "authorization_required", "interruptId": "read-1"},
+        {"type": "done", "runId": "run-1", "threadId": "thread-1"},
+    ]))
+    resume = respx.post(f"{AGENT}/agent/v1/runs/run-1/resume").mock(return_value=sse([
+        {"type": "done", "runId": "run-2", "threadId": "thread-1", "content": "Read completed"},
+    ]))
+    chat = client.scopes.chat(42, "List conversations", model=MODEL)
+    first = chat.result()
+    assert first.authorization is not None and first.authorization.interrupt_id == "read-1"
+    assert first.approval is None
+    assert chat.resume(decision="reauthorize").result().content == "Read completed"
+    assert sent(resume) == {"sessionId": "thread-1", "decision": "reauthorize", "interruptId": "read-1", "streamProtocolVersion": 2}
+
+
+@respx.mock
 def test_approval_and_resume(client: Modus) -> None:
     respx.post(f"{AGENT}/agent/v1/modus/runs").mock(
         return_value=sse(

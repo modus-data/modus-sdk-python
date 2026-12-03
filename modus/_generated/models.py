@@ -4972,6 +4972,7 @@ class Decision(str, Enum):
     deny = 'deny'
     connected = 'connected'
     cancelled = 'cancelled'
+    reauthorize = 'reauthorize'
 
 
 class RunAdmissionResponseDto(BaseModel):
@@ -9164,11 +9165,14 @@ class ResumeRunDto(BaseModel):
         None,
         description='Omit it. A resume carries no new message; a non-empty message is rejected.',
     )
-    decision: Decision = Field(..., description='Decision that resumes the interrupted run.')
+    decision: Decision = Field(
+        ...,
+        description='Decision that resumes the interrupted run. Use reauthorize with the interruptId from authorization_required and a fresh credential to continue a read. It cannot approve a write.',
+    )
     interrupt_id: str | None = Field(
         None,
         alias='interruptId',
-        description='Id of the pending approval or connection request to answer. Other requests remain pending.',
+        description='Id of the pending request to answer. Required for reauthorize. Other requests remain pending.',
         min_length=1,
     )
     approval_target: ApprovalTargetDto | None = Field(
