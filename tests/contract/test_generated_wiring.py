@@ -160,7 +160,7 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     'MyMemberGroupIdsResponse': {'group_ids': []},
     'OrganizationModelSettings': {'disabledModelIds': ['gpt-5-mini']},
     'OrganizationProfile': {'description': None},
-    'OrganizationSettings': {'internal_domains': [], 'memory_enabled': True, 'context_suggestions_enabled': True},
+    'OrganizationSettings': {'internal_domains': [], 'memory_enabled': True, 'context_suggestions_enabled': True, 'directory_sync_map_step_dismissed': False},
     'ReplaceGroupAccess': {'entries': []},
     'ReplaceSensitivityOverrides': {'overrides': []},
     'ReportedIssueStreaksResponse': {'agentIds': [42]},

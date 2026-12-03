@@ -3013,6 +3013,7 @@ class OrganizationSettingsDto(BaseModel):
     internal_domains: list[InternalDomain]
     memory_enabled: bool
     context_suggestions_enabled: bool
+    directory_sync_map_step_dismissed: bool
 
 
 class PausedConnectionDto(BaseModel):
