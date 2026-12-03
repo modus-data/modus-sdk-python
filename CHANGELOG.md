@@ -62,6 +62,10 @@ release, including pre-1.0 (`0.x`) releases.
 - **MAJOR:** `selection_id` is removed from `ContextItem` and from the `ContextItemLookupRow` that `context.items.lookup()` returns; the API no longer sends it. `data_path` places the item (for custom context, `data_path[1]` is the source id).
 - **MAJOR:** `connections.list_selections()` and `connections.iter_selections()` and the `ConnectionSelection` and `ConnectionSelectionDto` types are removed; the endpoint behind them is gone. A scope's `connectionSet` entry names parts through `preferences`.
 
+### Fixed
+
+- Usage filtered on `skill_id`, `agent_id` or `interface` no longer includes Work by Modus usage, so it equals that group in the matching `group_by` breakdown. This mattered for an empty value (usage with no scope, no workflow or no interface), which used to count all Work by Modus usage.
+
 ### Added
 
 - **`gemini-4-neon` model.** Google's Gemini 4 Neon is an accepted chat model id.
