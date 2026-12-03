@@ -150,7 +150,7 @@ class _ContextDashboardAlertsResourceBase:
         """
         Delete a dashboard alert.
 
-        **Requires:** ``context:read``
+        **Requires:** ``context:read``, ``workflows:invoke``
 
         Args:
             dashboard_id: Dashboard ID.
@@ -288,7 +288,7 @@ class _AsyncContextDashboardAlertsResourceBase:
         """
         Delete a dashboard alert.
 
-        **Requires:** ``context:read``
+        **Requires:** ``context:read``, ``workflows:invoke``
 
         Args:
             dashboard_id: Dashboard ID.
