@@ -868,6 +868,48 @@ class ContextEntitySearchMode(str, Enum):
     picker = 'picker'
 
 
+class ContextGraphCypherRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    cypher: str = Field(
+        ...,
+        description='One read-only openCypher statement over your organization’s graph. Return nodes, relationships, or paths to visualize them; scalar and aggregation results are returned as rows. Use parameters separately. Writes are rejected.',
+        examples=['MATCH p=(a:DataAsset)-[:READS]->(b:DataAsset) WHERE a.name = $name RETURN p LIMIT 100'],
+        max_length=20000,
+        min_length=1,
+    )
+    parameters: dict[str, Any] | None = Field(
+        None,
+        description='JSON query parameters. Parameter and nested map keys must be Cypher identifiers.',
+        examples=[{'name': 'orders'}],
+    )
+    max_rows: int | None = Field(
+        200,
+        alias='maxRows',
+        description='Maximum result rows. The graph is also bounded to 1,000 nodes and 3,000 relationships; truncation is reported.',
+        ge=1,
+        le=500,
+    )
+
+
+class ContextGraphCypherResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    rows: list[dict[str, Any]] = Field(
+        ...,
+        description='Result rows keyed by column name, including scalar results and returned graph values.',
+    )
+    row_count: int = Field(
+        ..., alias='rowCount', description='Number of result rows returned.', examples=[12]
+    )
+    subgraph: dict[str, Any] = Field(
+        ...,
+        description='Visualization nodes and edges extracted from returned nodes, relationships, paths, lists, and maps. Relationship endpoints are included.',
+    )
+    meta: dict[str, Any] = Field(
+        ...,
+        description='Row and graph limits and truncation flags. These describe the query result, not the whole database.',
+    )
+
+
 class ContextGraphNodeRelationsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     node: dict[str, Any]

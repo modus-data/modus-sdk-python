@@ -10,6 +10,8 @@ from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._retry import async_with_retry, with_retry
 from modus.management.types.context_operations import (
+    ContextGraphCypherRequest,
+    ContextGraphCypherResponse,
     ContextGraphNodeRelationsResponse,
     ContextGraphViewResponse,
 )
@@ -93,6 +95,33 @@ class _ContextGraphResourceBase:
         )
         return ContextGraphViewResponse.model_validate(raw)
 
+    def query(self, query: ContextGraphCypherRequest) -> ContextGraphCypherResponse:
+        """
+        Query the Context graph with openCypher.
+
+        Runs a read-only query in your organization’s graph. Returns result rows and a graph
+        visualization. Queries are limited to 20 seconds and bounded result sizes. Invalid queries
+        and writes return 400; timeouts return 422.
+
+        **Requires:** ``context:read``
+
+        Args:
+            query: Request body; see :class:`ContextGraphCypherRequest`.
+
+        Example:
+            >>> mgmt.context.graph.query(ContextGraphCypherRequest(cypher="MATCH p=(:DataAsset)-[:READS]->(:DataAsset) RETURN p LIMIT 20"))
+        """
+        body = query.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ContextGraphController_queryGraph",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ContextGraphCypherResponse.model_validate(raw)
+
 
 class _AsyncContextGraphResourceBase:
     """Generated base for the management ``context.graph`` resource."""
@@ -165,3 +194,27 @@ class _AsyncContextGraphResourceBase:
             self._config.max_retries,
         )
         return ContextGraphViewResponse.model_validate(raw)
+
+    async def query(self, query: ContextGraphCypherRequest) -> ContextGraphCypherResponse:
+        """
+        Query the Context graph with openCypher.
+
+        Runs a read-only query in your organization’s graph. Returns result rows and a graph
+        visualization. Queries are limited to 20 seconds and bounded result sizes. Invalid queries
+        and writes return 400; timeouts return 422.
+
+        **Requires:** ``context:read``
+
+        Args:
+            query: Request body; see :class:`ContextGraphCypherRequest`.
+        """
+        body = query.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ContextGraphController_queryGraph",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ContextGraphCypherResponse.model_validate(raw)

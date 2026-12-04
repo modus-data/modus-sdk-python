@@ -219,6 +219,8 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     'ClearItemErrorsResponse': {'clearedCount': 3},
     'ContextGraphNodeRelationsResponse': {'node': {}, 'subgraph': {}, 'meta': {}},
     'ContextGraphViewResponse': {'subgraph': {}, 'meta': {}},
+    'ContextGraphCypherRequest': {'cypher': 'MATCH (n:DataAsset) WHERE n.name = $name RETURN n', 'parameters': {'name': 'orders'}, 'maxRows': 20},
+    'ContextGraphCypherResponse': {'rows': [{'count': 2}], 'rowCount': 1, 'subgraph': {'nodes': [], 'edges': []}, 'meta': {'truncated': False, 'rowsTruncated': False, 'graphTruncated': False, 'totalNodes': 0, 'nodeLimit': 1000, 'rowLimit': 20}},
     'CoverageNodeItemsResponse': {'success': True, 'items': [], 'totalCount': 1, 'hasMore': True, 'cursor': None},
     'CoverageRefreshResponse': {'success': True, 'workflowId': 'workflow-id', 'runId': 'run-id'},
     'CoverageReportsResponse': {'success': True, 'reports': []},

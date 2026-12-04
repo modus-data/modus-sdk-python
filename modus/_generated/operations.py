@@ -756,6 +756,17 @@ OPERATIONS: dict[str, OperationSpec] = {
         "response_schema": 'ContextGraphNodeRelationsResponseDto',
         "idempotent": False,
     },
+    "ContextGraphController_queryGraph": {
+        "method": "POST",
+        "path": '/api/v1/context/graph/query',
+        "service": 'modus-api',
+        "server_url": 'https://api.getmodus.com',
+        "path_params": (),
+        "query_params": (),
+        "request_schema": 'ContextGraphCypherRequestDto',
+        "response_schema": 'ContextGraphCypherResponseDto',
+        "idempotent": True,
+    },
     "ContextItemAccessController_updateAccess": {
         "method": "PATCH",
         "path": '/api/v1/context/items/{uid}/access',

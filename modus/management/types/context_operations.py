@@ -21,6 +21,8 @@ ClearConnectionErrors = _models.ClearConnectionErrorsDto
 ClearContextItemErrors = _models.ClearContextItemErrorsDto
 ClearItemErrorsResponse = _models.ClearItemErrorsResponseDto
 ContextGraphNodeRelationsResponse = _models.ContextGraphNodeRelationsResponseDto
+ContextGraphCypherRequest = _models.ContextGraphCypherRequestDto
+ContextGraphCypherResponse = _models.ContextGraphCypherResponseDto
 ContextGraphViewResponse = _models.ContextGraphViewResponseDto
 CoverageNodeItemsResponse = _models.CoverageNodeItemsResponseDto
 CoverageRefreshResponse = _models.CoverageRefreshResponseDto
@@ -94,6 +96,8 @@ __all__ = [
     'ClearItemErrorsResponse',
     'ContextGraphNodeRelationsResponse',
     'ContextGraphViewResponse',
+    'ContextGraphCypherRequest',
+    'ContextGraphCypherResponse',
     'CoverageNodeItemsResponse',
     'CoverageRefreshResponse',
     'CoverageReportsResponse',
