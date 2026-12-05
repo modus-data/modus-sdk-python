@@ -16,6 +16,8 @@ from .._generated.models import (
     CreateCustomContextItemDto,
     CreateCustomContextItemRelationDto,
     CreatedContextItemResponseDto,
+    CreateScopeCustomContentDto,
+    CreateScopeUserContentDto,
     CustomAttributeDto,
     CustomContextItemKind,
     DeleteContextItemResponseDto,
@@ -23,9 +25,17 @@ from .._generated.models import (
     MoveContextItemResponseDto,
     QueryContextItemsRequestDto,
     QueryContextItemsResponseDto,
+    ScopeContextItemDto,
+    ScopeContextItemMutationDto,
     UpdateCustomContextItemDto,
+    UpdateScopeContextItemDto,
 )
 
+ScopeContextItem = ScopeContextItemDto
+ScopeContextItemMutation = ScopeContextItemMutationDto
+CreateScopeUserContent = CreateScopeUserContentDto
+CreateScopeCustomContent = CreateScopeCustomContentDto
+UpdateScopeContextItem = UpdateScopeContextItemDto
 ContextItem = ContextItemDto
 ContextItemAncestor = ContextItemAncestorDto
 ContextItemLookupRow = LookupContextItemRowDto
@@ -64,6 +74,12 @@ class UpdatedCustomContextItem(TypedDict):
 ContextType = str
 
 __all__ = [
+    "ScopeContextItem",
+    "ScopeContextItemMutation",
+    "CreateScopeUserContent",
+    "CreateScopeCustomContent",
+    "UpdateScopeContextItem",
+
     "ContextItem",
     "ContextItemAccess",
     "ContextItemAccessUpdate",

@@ -23,6 +23,7 @@ from ..._openapi_invoke import invoke_operation, invoke_operation_async
 from ..._retry import async_with_retry, with_retry
 from ..._validation import validate_id
 from ...types.context_compose import SkillContextComposition
+from .context_items import AsyncScopeContextItemsResource, ScopeContextItemsResource
 from .conversations import (
     AsyncScopeConversationsResource,
     ScopeConversationsResource,
@@ -65,6 +66,17 @@ class ScopesResource(_ScopesResourceBase):
     ) -> None:
         super().__init__(http, config)
         self._agent_http = agent_http
+
+    def context_items(self, scope_id: Union[int, str]) -> ScopeContextItemsResource:
+        """Return enabled context actions for a scope.
+
+        Args:
+            scope_id: Numeric scope id.
+
+        Example:
+            >>> print(client.scopes.context_items(42).list(page_size=20).items)
+        """
+        return ScopeContextItemsResource(self._http, self._config, scope_id)
 
     def conversations(self, scope_id: Union[int, str]) -> ScopeConversationsResource:
         """
@@ -194,6 +206,18 @@ class AsyncScopesResource(_AsyncScopesResourceBase):
     ) -> None:
         super().__init__(http, config)
         self._agent_http = agent_http
+
+    def context_items(self, scope_id: Union[int, str]) -> AsyncScopeContextItemsResource:
+        """Return enabled context actions for a scope (async).
+
+        Args:
+            scope_id: Numeric scope id.
+
+        Example:
+            >>> page = await client.scopes.context_items(42).list(page_size=20)
+            >>> print(page.items)
+        """
+        return AsyncScopeContextItemsResource(self._http, self._config, scope_id)
 
     def conversations(self, scope_id: Union[int, str]) -> AsyncScopeConversationsResource:
         """Return the conversations sub-resource scoped to ``scope_id``."""

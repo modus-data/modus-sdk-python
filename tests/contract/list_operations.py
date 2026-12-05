@@ -224,6 +224,13 @@ SAMPLE_EVAL_RUN: Dict[str, Any] = {
 
 SDK_AIP_LIST_OPERATIONS: List[ListOperationSpec] = [
     ListOperationSpec(
+        operation_id="ScopeContextItemsController_list",
+        mock_url_suffix="/api/v1/scopes/42/context-items",
+        items_key="contextItems", wrong_items_key="scopes", sample_item=SAMPLE_CONTEXT_ITEM,
+        client_kind="modus",
+        invoke=lambda c: c.scopes.context_items(42).list(page_size=25, page_token="tok_abc"),
+    ),
+    ListOperationSpec(
         operation_id="ContextSuggestionsController_list",
         mock_url_suffix="/api/v1/context/suggestions",
         items_key="suggestions",

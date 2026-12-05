@@ -3509,6 +3509,18 @@ class ScopeAccessRequestVisibility(str, Enum):
     shared = 'shared'
 
 
+class ScopeContextItemMutationDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_item_id: str = Field(
+        ..., alias='contextItemId', description='UID of the created or updated context item.'
+    )
+    in_scope: bool = Field(
+        ...,
+        alias='inScope',
+        description='Whether the item is selected for composed context in this scope. Informational only: the caller can fetch, edit or delete it immediately according to their permissions, including when false. Creation does not change scope selection.',
+    )
+
+
 class ManageDenial(str, Enum):
     __str__ = str.__str__
     not_owner = 'not_owner'
@@ -3548,6 +3560,14 @@ class ScopeInterfaceDto(BaseModel):
 class ScopeMcpInterfaceType(str, Enum):
     __str__ = str.__str__
     mcp = 'mcp'
+
+
+class ScopeUserContentKind(str, Enum):
+    __str__ = str.__str__
+    note = 'note'
+    link = 'link'
+    saved_query = 'saved_query'
+    file_upload = 'file_upload'
 
 
 class SearchContextEntitiesRequestDto(BaseModel):
@@ -4510,6 +4530,33 @@ class UpdateOrganizationProfileDto(BaseModel):
 class UpdateOrganizationResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     success: bool
+
+
+class UpdateScopeContextItemDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    description: str | None = Field(
+        None,
+        description='Replacement description text. `null` clears it.',
+        examples=['Updated description after review'],
+    )
+    user_feedback: UserFeedback | None = Field(
+        None,
+        alias='userFeedback',
+        description='User-supplied verification verdict. `null` resets it to `neutral`.',
+        examples=['positive'],
+    )
+    topics: list[str] | None = Field(
+        None,
+        description='Replacement topic tags. Pass `[]` or `null` to clear all tags.',
+        examples=[['analytics', 'verified']],
+    )
+    content: dict[str, Any] | None = Field(
+        None,
+        description='Changed user-content fields only: note title/content, saved-query name/query/path, link title, or upload fileName. Other stored fields are preserved. For custom items use custom.',
+    )
+    custom: UpdateCustomContextItemDto | None = Field(
+        None, description='Typed edits for a custom context item.'
+    )
 
 
 class UpdateScopeInterfaceDto(BaseModel):
@@ -5947,6 +5994,116 @@ class CreateScopeAccessRequestDto(BaseModel):
     )
 
 
+class CreateScopeCustomContentDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    kind: CustomContextItemKind = Field(
+        ..., description='Shape of custom context item to create.', examples=['entity']
+    )
+    source_id: str = Field(
+        ...,
+        alias='sourceId',
+        description='Stable identifier for the customer-defined source.',
+        examples=['billing-db'],
+    )
+    source_name: str | None = Field(
+        None,
+        alias='sourceName',
+        description='Display name for the customer-defined source.',
+        examples=['Billing database'],
+    )
+    collection_id: str | None = Field(
+        None,
+        alias='collectionId',
+        description='Stable identifier for the collection inside the source.',
+        examples=['contracts'],
+    )
+    collection_name: str | None = Field(
+        None,
+        alias='collectionName',
+        description='Display name for the collection.',
+        examples=['Contracts'],
+    )
+    external_id: str | None = Field(
+        None,
+        alias='externalId',
+        description='Stable identifier for the entity inside the collection.',
+        examples=['contract-123'],
+    )
+    field_name: str | None = Field(
+        None,
+        alias='fieldName',
+        description='Field name for field-level custom context.',
+        examples=['renewalDate'],
+    )
+    name: str | None = Field(
+        None, description='Display name for the item.', examples=['Acme renewal contract']
+    )
+    entity_type: str | None = Field(
+        None,
+        alias='entityType',
+        description='Customer-defined entity or field type.',
+        examples=['contract'],
+    )
+    description: str | None = Field(
+        None,
+        description='Human-readable description. A non-blank description is kept, trimmed of surrounding whitespace; omit it or send a blank one and Modus generates one.',
+        examples=['Enterprise contract renewal metadata from the internal billing system.'],
+    )
+    content: dict[str, Any] | None = Field(
+        None,
+        description='Main textual or structured content for the custom item. Long text or structured bodies are also split into searchable excerpts asynchronously.',
+    )
+    url: str | None = Field(
+        None,
+        description='Customer-facing URL for the source object, when available.',
+        examples=['https://internal.example.com/contracts/contract-123'],
+    )
+    attributes: list[CustomAttributeDto] | None = Field(
+        None, description='Structured attributes for entity-level custom context.'
+    )
+    data_type: str | None = Field(
+        None,
+        alias='dataType',
+        description='Field data type for field-level custom context.',
+        examples=['timestamp'],
+    )
+    value: dict[str, Any] | None = Field(
+        None, description='Representative value for field-level custom context.'
+    )
+    samples: list[dict[str, Any]] | None = Field(
+        None, description='Representative samples for entity sample context.'
+    )
+    raw: dict[str, Any] | None = Field(
+        None,
+        description='Customer-specific fields that should be retained but are not part of the normalized contract.',
+    )
+    topics: list[str] | None = Field(
+        None, description='Topic tags for filtering.', examples=[['billing', 'renewals']]
+    )
+    access: AccessPolicyDto | None = None
+
+
+class CreateScopeUserContentDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    kind: ScopeUserContentKind = Field(
+        ..., description='Kind to create. Supply only the matching payload field.'
+    )
+    note: CreateNoteDto | None = Field(
+        None, description='Note title, markdown body and optional access.'
+    )
+    link: CreateLinkDto | None = Field(
+        None, description='Link URL, extraction options and optional access.'
+    )
+    saved_query: CreateSavedQueryDto | None = Field(
+        None, alias='savedQuery', description='Saved query and its authorized data connection.'
+    )
+    file_upload: UploadFromUrlDto | None = Field(
+        None,
+        alias='fileUpload',
+        description='File URL, destination folder and optional access. Processing continues asynchronously.',
+    )
+
+
 class DashboardAccessDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: DashboardVisibility = Field(
@@ -7128,6 +7285,100 @@ class ScopeAccessRequestStateDto(BaseModel):
     )
     visibility: ScopeAccessRequestVisibility
     request: ScopeAccessRequestDto | None
+
+
+class ScopeContextItemDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str = Field(
+        ...,
+        description='Stable UUID for the context item. Use this on PATCH / DELETE / values endpoints.',
+        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
+    )
+    org_id: str = Field(
+        ...,
+        alias='orgId',
+        description='Org UUID this item belongs to. Matches the caller’s principal.',
+        examples=['00000000-0000-0000-0000-000000000001'],
+    )
+    context_type: str = Field(
+        ...,
+        alias='contextType',
+        description='Per-row context type identifier — one of `note`, `link`, `saved_query`, plus the dozens of integration-driven types (e.g. `looker_dashboard_metadata`, `salesforce_object_field`).',
+        examples=['note'],
+    )
+    content: dict[str, Any] = Field(
+        ...,
+        description='Type-specific JSON content. Shape varies by `contextType`; treat as opaque unless you know the kind.',
+    )
+    description: str | None = Field(
+        None,
+        description='Human-readable description (separate from the type-specific `content` blob).',
+        examples=['Q3 churn analysis notes'],
+    )
+    user_feedback: UserFeedback = Field(
+        ...,
+        alias='userFeedback',
+        description='User-supplied verification verdict. `positive` ≈ approved/verified; `negative` ≈ rejected/dismissed; `neutral` is the default.',
+        examples=['neutral'],
+    )
+    topics: list[str] = Field(
+        ...,
+        description='Free-form topic tags. Used for sidebar filtering on the SPA.',
+        examples=[['analytics', 'q3']],
+    )
+    connection_id: str | None = Field(
+        None,
+        alias='connectionId',
+        description='Originating integration connection id, or a virtual connection id such as `custom` or `files` for org-owned context.',
+        examples=['00000000-0000-4000-a000-000000000111'],
+    )
+    data_path: list[str] = Field(
+        ...,
+        alias='dataPath',
+        description='Hierarchical path that places the item inside the data map (used for filtering by data asset).',
+        examples=[['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']],
+    )
+    ancestry: list[ContextItemAncestorDto] | None = Field(
+        None,
+        description='Ordered ancestors. Omitted on older responses that do not yet include the field. Null means stored ancestry is unknown. An empty array means the item has no ancestors. Each entry uses `uid`, `display_name`, and `type`.',
+    )
+    created_at: str = Field(
+        ...,
+        alias='createdAt',
+        description='Creation timestamp.',
+        examples=['2026-05-01T10:00:00.000Z'],
+    )
+    updated_at: str = Field(
+        ...,
+        alias='updatedAt',
+        description='Most recent update timestamp.',
+        examples=['2026-05-11T10:00:00.000Z'],
+    )
+    last_update_metadata: dict[str, Any] | None = Field(
+        None,
+        alias='lastUpdateMetadata',
+        description='Audit blob recording who/what last edited the item (`action`, `user_id`/`editedByName`/`editedByEmail`, `timestamp`). Used by the SPA to render the "Last Update" column.',
+        examples=[{'action': 'auto_analysis', 'timestamp': '2026-05-11T10:00:00.000Z'}],
+    )
+    quality_score: float | None = Field(
+        None,
+        alias='qualityScore',
+        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions unless `userFeedback` is `positive`; `null` means it has no score and is used.',
+        examples=[None],
+        ge=0.0,
+        le=1.0,
+    )
+    access: ContextItemAccessDto | None = Field(
+        None, description='Present for notes, saved queries, links and uploaded files.'
+    )
+    can_manage: bool | None = Field(
+        None,
+        alias='canManage',
+        description='Present for notes, saved queries, links and uploaded files.',
+    )
+    file: FileUploadResourceDto | None = Field(
+        None, description='Processing status and file metadata for an uploaded file.'
+    )
 
 
 class ScopeMcpInterfaceInputDto(BaseModel):
