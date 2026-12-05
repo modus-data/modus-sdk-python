@@ -608,7 +608,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
-        "query_params": ('limit', 'categories', 'operation', 'connectionIds', 'includeDisabled'),
+        "query_params": ('limit', 'categories', 'operation', 'connectionIds', 'includeDisabled', 'connectionType'),
         "request_schema": None,
         "response_schema": 'ConnectionViewsResponseDto',
         "idempotent": False,

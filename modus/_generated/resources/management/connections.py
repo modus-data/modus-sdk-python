@@ -146,6 +146,7 @@ class _ConnectionsResourceBase:
         operation: Optional[str] = None,
         connection_ids: Optional[_List[str]] = None,
         include_disabled: Optional[bool] = None,
+        connection_type: Optional[str] = None,
     ) -> ConnectionViewsResponseDto:
         """
         List connection views.
@@ -168,6 +169,8 @@ class _ConnectionsResourceBase:
             query["connectionIds"] = connection_ids
         if include_disabled is not None:
             query["includeDisabled"] = include_disabled
+        if connection_type is not None:
+            query["connectionType"] = connection_type
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -926,6 +929,7 @@ class _AsyncConnectionsResourceBase:
         operation: Optional[str] = None,
         connection_ids: Optional[_List[str]] = None,
         include_disabled: Optional[bool] = None,
+        connection_type: Optional[str] = None,
     ) -> ConnectionViewsResponseDto:
         """
         List connection views.
@@ -948,6 +952,8 @@ class _AsyncConnectionsResourceBase:
             query["connectionIds"] = connection_ids
         if include_disabled is not None:
             query["includeDisabled"] = include_disabled
+        if connection_type is not None:
+            query["connectionType"] = connection_type
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
