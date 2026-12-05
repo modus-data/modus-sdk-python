@@ -7663,6 +7663,20 @@ class AssistantDto(BaseModel):
     personal: bool
     owned: bool
     can_manage: bool = Field(..., alias='canManage')
+    owner_user_id: str | None = Field(
+        None, alias='ownerUserId', description='Current assistant owner.'
+    )
+    owner_email: str | None = Field(None, alias='ownerEmail', description='Current owner email.')
+    can_transfer_ownership: bool | None = Field(
+        None,
+        alias='canTransferOwnership',
+        description='Whether the caller can transfer the assistant and its connected scope.',
+    )
+    pending_ownership_transfer: (
+        PendingOwnershipTransferDto | None
+    ) = (
+        Field(None, alias='pendingOwnershipTransfer', description='Pending transfer of the assistant and its connected scope. Accepting transfers both together.')
+    )
     private_only: bool = Field(..., alias='privateOnly')
     member_ids: list[str] = Field(..., alias='memberIds')
     access: AccessConfigDto | None

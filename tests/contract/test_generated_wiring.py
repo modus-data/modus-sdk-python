@@ -74,6 +74,7 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     'PersonalAssistant': {'id': '00000000-0000-4000-a000-000000000001', 'name': 'Research', 'personal': True, 'owned': True, 'canManage': True, 'privateOnly': True, 'memberIds': [], 'access': None, 'scope': None, 'threadId': None},
     'CreatePersonalAssistant': {'id': '00000000-0000-4000-a000-000000000001', 'name': 'Research', 'access': {'visibility': 'private', 'groupPermissions': {}, 'sharedWith': []}},
     'UpdatePersonalAssistant': {'name': 'Research'},
+    'TransferAssistantOwnership': {'newOwnerUserId': 'user_recipient'},
     'PersonalAssistantId': {'id': '00000000-0000-4000-a000-000000000001'},
     'ModelRouting': {'mappings': []},
     'ReplaceModelRouting': {'mappings': []},

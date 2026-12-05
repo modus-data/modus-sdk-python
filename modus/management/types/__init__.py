@@ -70,6 +70,7 @@ UpdateConnectionSettings = _models.SaveConnectionSettingsDto
 UpdateMemberGroup = _models.UpdateMemberGroupDto
 UpdateOrganization = _models.UpdateOrganizationDto
 UpdateOrganizationProfile = _models.UpdateOrganizationProfileDto
+TransferAssistantOwnership = _models.TransferOwnershipDto
 UpdatePersonalAssistant = _models.AssistantSettingsDto
 UpdateWorkspaceAccess = _models.SaveWorkspaceAccessPreferencesDto
 UserPreferenceInput = _models.UserPreferenceInputDto
@@ -110,6 +111,7 @@ __all__ = [
     "UpdateMemberGroup",
     "UpdateOrganization",
     "UpdateOrganizationProfile",
+    "TransferAssistantOwnership",
     "UpdatePersonalAssistant",
     "UpdateWorkspaceAccess",
     "UserPreferenceInput",
