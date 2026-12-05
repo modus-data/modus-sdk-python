@@ -5939,6 +5939,11 @@ class DashboardAccessResponseDto(BaseModel):
 
 class DashboardChartConfigDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="allow")
+    bar_labels: dict[str, Any] | None = Field(
+        None,
+        alias='barLabels',
+        description='Bar labels: values and totals booleans, format (number/currency/percent), decimalPlaces (0–20), currency (three-letter code), notation (standard/compact), color (hex). Totals include visible series in each signed stack.',
+    )
     type: str = Field(
         ..., description='Any Chart.js chart type registered by the renderer.', min_length=1
     )
@@ -5955,6 +5960,10 @@ class DashboardChartConfigDto(BaseModel):
 
 class DashboardElementDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    display: dict[str, Any] | None = Field(
+        None,
+        description='KPI number formatting and secondary value, or markdown banner colors and alignment.',
+    )
     description: str | None = Field(
         None, description='Plain-language explanation displayed below a tile.'
     )
@@ -6004,6 +6013,10 @@ class DashboardElementDto(BaseModel):
 
 class DashboardElementPatchDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    display: dict[str, Any] | None = Field(
+        None,
+        description='KPI display: decimalPlaces (0–20), currency (three-letter code), notation (standard/compact), color (hex), secondaryValue (column, label, format and number settings). Markdown display: backgroundColor, textColor (hex), align (left/center/right). Replaces all display settings; null clears them.',
+    )
     description: str | None = Field(
         None,
         description='Plain-language explanation displayed below the tile. An empty string clears it.',
