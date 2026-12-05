@@ -3482,6 +3482,33 @@ class SavedReportLookupResponseDto(BaseModel):
     )
 
 
+class ScopeAccessPermission(str, Enum):
+    __str__ = str.__str__
+    use = 'use'
+    manage = 'manage'
+
+
+class ScopeAccessRequestResolution(str, Enum):
+    __str__ = str.__str__
+    granted = 'granted'
+    dismissed = 'dismissed'
+    withdrawn = 'withdrawn'
+
+
+class ScopeAccessRequestStatus(str, Enum):
+    __str__ = str.__str__
+    pending = 'pending'
+    granted = 'granted'
+    dismissed = 'dismissed'
+    withdrawn = 'withdrawn'
+
+
+class ScopeAccessRequestVisibility(str, Enum):
+    __str__ = str.__str__
+    private = 'private'
+    shared = 'shared'
+
+
 class ManageDenial(str, Enum):
     __str__ = str.__str__
     not_owner = 'not_owner'
@@ -5908,6 +5935,18 @@ class CreateSavedQueryDto(BaseModel):
     )
 
 
+class CreateScopeAccessRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    permission: ScopeAccessPermission = Field(
+        ..., description='Access requested from the scope owner.'
+    )
+    message: str | None = Field(
+        None,
+        description='Optional reason for the request, included in the owner’s email.',
+        max_length=1000,
+    )
+
+
 class DashboardAccessDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: DashboardVisibility = Field(
@@ -7022,6 +7061,23 @@ class ReplaceSensitivityOverridesDto(BaseModel):
     overrides: list[SensitivityOverrideItemDto] = Field(..., max_length=1000)
 
 
+class ResolveScopeAccessRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    status: ScopeAccessRequestResolution = Field(
+        ...,
+        description='Set the request outcome. Granting adds private access or verifies existing shared access; requesters may withdraw their own request.',
+    )
+    permission: ScopeAccessPermission | None = Field(
+        None,
+        description='Required when granting. The owner may choose a different level from the request.',
+    )
+    message: str | None = Field(
+        None,
+        description='Optional response included in the requester’s notification.',
+        max_length=1000,
+    )
+
+
 class SaveWorkspaceAccessPreferencesDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     integration_id: str = Field(..., alias='integrationId')
@@ -7030,6 +7086,48 @@ class SaveWorkspaceAccessPreferencesDto(BaseModel):
     exclude: list[dict[str, Any]]
     display_map: dict[str, Any] | None = Field(None, alias='displayMap')
     scan_options: dict[str, Any] | None = Field(None, alias='scanOptions')
+
+
+class ScopeAccessRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: UUID
+    scope_id: int = Field(..., alias='scopeId')
+    requester_user_id: str = Field(..., alias='requesterUserId')
+    requester_email: str = Field(
+        ...,
+        alias='requesterEmail',
+        description='The requester’s verified email when the request was submitted.',
+    )
+    requested_permission: ScopeAccessPermission = Field(..., alias='requestedPermission')
+    message: str
+    status: ScopeAccessRequestStatus
+    granted_permission: ScopeAccessPermission | None = Field(..., alias='grantedPermission')
+    response_message: str = Field(..., alias='responseMessage')
+    created_at: AwareDatetime = Field(..., alias='createdAt')
+    resolved_at: AwareDatetime | None = Field(..., alias='resolvedAt')
+    owner_notified: bool = Field(
+        ...,
+        alias='ownerNotified',
+        description='Whether the owner notification was queued. Repeat the same create request to retry when false.',
+    )
+    requester_notified: bool = Field(
+        ...,
+        alias='requesterNotified',
+        description='Whether the decision notification was queued. Repeat the same resolution to retry when false.',
+    )
+
+
+class ScopeAccessRequestStateDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    can_use: bool = Field(..., alias='canUse')
+    can_manage: bool = Field(..., alias='canManage')
+    can_request: bool = Field(
+        ...,
+        alias='canRequest',
+        description='Whether this scope has an owner other than you who can review a request.',
+    )
+    visibility: ScopeAccessRequestVisibility
+    request: ScopeAccessRequestDto | None
 
 
 class ScopeMcpInterfaceInputDto(BaseModel):
@@ -8077,6 +8175,12 @@ class ListMcpConnectionsResponseDto(BaseModel):
 class ListMemberGroupsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     groups: list[MemberGroupDto]
+
+
+class ListScopeAccessRequestsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    requests: list[ScopeAccessRequestDto]
+    next_page_token: str | None = Field(..., alias='nextPageToken')
 
 
 class ListSupportTicketsResponseDto(BaseModel):

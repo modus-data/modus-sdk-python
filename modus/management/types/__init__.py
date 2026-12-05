@@ -22,6 +22,12 @@ from .conversations import Conversation, ConversationListItem, Message
 from .json_blob import JsonObject
 from .memories import Memory, MemorySearchRequest, MemoryUpdate
 from .ownership import PendingOwnershipTransfer
+from .scope_access_requests import (
+    CreateScopeAccessRequest,
+    ResolveScopeAccessRequest,
+    ScopeAccessRequest,
+    ScopeAccessRequestState,
+)
 from .scopes import Scope, ScopeStatus, ScopeVariation
 from .skills import Skill, SkillStatus
 from .toolset import Toolset
@@ -140,6 +146,7 @@ __all__ = [
     "Conversation",
     "ConversationListItem",
     "CreatedContextItem",
+    "CreateScopeAccessRequest",
     "JsonObject",
     "ManualTrigger",
     "Memory",
@@ -148,8 +155,11 @@ __all__ = [
     "Message",
     "Page",
     "PendingOwnershipTransfer",
+    "ResolveScopeAccessRequest",
     "ScheduleTrigger",
     "Scope",
+    "ScopeAccessRequest",
+    "ScopeAccessRequestState",
     "ScopeStatus",
     "ScopeVariation",
     "Skill",

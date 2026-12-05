@@ -30,6 +30,7 @@ from .._access_config_write import (
     access_config_body_for_update,
 )
 from ._update_body import _ScopeCreateBody, _ScopeUpdateBody
+from .access_requests import AsyncScopeAccessRequestsResource, ScopeAccessRequestsResource
 from .conversations import (
     AsyncScopeConversationsResource,
     ScopeConversationsResource,
@@ -89,6 +90,17 @@ class ScopesResource(_ScopesResourceBase):
     def interfaces(self, scope_id: Union[int, str]) -> ScopeInterfacesResource:
         """Return the Slack/Teams interfaces sub-resource scoped to ``scope_id``."""
         return ScopeInterfacesResource(self._http, self._config, scope_id)
+
+    def access_requests(self, scope_id: Union[int, str]) -> ScopeAccessRequestsResource:
+        """Request access or review requests as the scope owner.
+
+        Args:
+            scope_id: Scope to request or review access to.
+
+        Examples:
+            >>> mgmt.scopes.access_requests(42).get()
+        """
+        return ScopeAccessRequestsResource(self._http, self._config, scope_id)
 
     def create(
         self,
@@ -441,6 +453,17 @@ class AsyncScopesResource(_AsyncScopesResourceBase):
     def interfaces(self, scope_id: Union[int, str]) -> AsyncScopeInterfacesResource:
         """Return the Slack/Teams interfaces sub-resource scoped to ``scope_id``."""
         return AsyncScopeInterfacesResource(self._http, self._config, scope_id)
+
+    def access_requests(self, scope_id: Union[int, str]) -> AsyncScopeAccessRequestsResource:
+        """Request access or review requests as the scope owner.
+
+        Args:
+            scope_id: Scope to request or review access to.
+
+        Examples:
+            >>> await mgmt.scopes.access_requests(42).get()
+        """
+        return AsyncScopeAccessRequestsResource(self._http, self._config, scope_id)
 
     async def create(
         self, name: str, *,
