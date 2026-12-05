@@ -102,6 +102,17 @@ class ApprovalRequiredEvent:
     """The SSE event id. Pass it as ``last_event_id`` to ``runs.stream`` to resume after this event."""
 
 
+@dataclass
+class BrowserDraftEvent:
+    """A complete replacement draft awaiting the caller's review and application."""
+
+    type: Literal["browser_draft"] = field(default="browser_draft", init=False)
+    target_id: str = ""
+    expected_value: str = ""
+    text: str = ""
+    id: Optional[str] = None
+
+
 # Union of all event types the _streaming.py parser can produce.
 RunEvent = Union[
     TokenEvent,
@@ -111,4 +122,5 @@ RunEvent = Union[
     StreamTimeoutEvent,
     AssistantContentResetEvent,
     ApprovalRequiredEvent,
+    BrowserDraftEvent,
 ]

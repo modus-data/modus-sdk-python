@@ -12,6 +12,7 @@ and ``verificationStatus`` (both rejected by the server).
 from __future__ import annotations
 
 import json
+from importlib import import_module
 from pathlib import Path
 from typing import Dict, Set, Type
 
@@ -22,15 +23,21 @@ from modus._generated.models import (
     BatchCreateCustomContextItemRelationsDto,
     BatchCreateCustomContextItemsDto,
     BatchDeleteCustomContextItemsDto,
+    BrowserDraftRunDto,
     CancelRunDto,
     ComposeSkillContextRequestDto,
+    CopilotRunDto,
     CreateCustomContextItemDto,
+    DashboardAssistantRunDto,
+    DashboardCopilotRunDto,
     EditQueuedRunDto,
+    ExportAuditEventsDto,
     InterruptRunDto,
     McpExposureCatalogRequestDto,
     ModusContextRequestDto,
     ModusRunDto,
     ResumeRunDto,
+    RunEnvelopeDto,
     SkillRunDto,
     UpdateCustomContextItemDto,
     UpdateEvaluationConfigDto,
@@ -134,6 +141,7 @@ SDK_REQUEST_BODY_FIELDS: Dict[str, Set[str]] = {
     "ScopeMemoriesController_update": _model_wire_fields(MemoryUpdate),
     "EvaluationsController_updateConfig": _model_wire_fields(UpdateEvaluationConfigDto),
     "ScopeRunsController_create": _model_wire_fields(SkillRunDto),
+    "ContextSuggestionsController_approve": {"optionIndex"},
     "ScopeSupervisionController_set": {"subordinateAgentIds"},
     "ScopeSupervisionController_setActive": {"subordinateAgentIds"},
     "ScopeInterfacesController_add": {"type", "name", "config"},
@@ -154,7 +162,44 @@ SDK_REQUEST_BODY_FIELDS: Dict[str, Set[str]] = {
     "WorkflowInterfacesController_update": {"name", "config"},
     "WorkflowsController_requestOwnershipTransfer": {"newOwnerUserId"},
     "WorkflowsController_deploy": set(),
+    "AuditEventsController_export": _model_wire_fields(ExportAuditEventsDto),
+    "BrowserDraftController_create": _model_wire_fields(BrowserDraftRunDto),
+    "ConnectionCapabilitiesController_preparePublicApprovalDelivery": {"approverEmail"},
+    "ConnectionCapabilitiesController_readConnection": {"input"},
+    "ContextSuggestionController_create": _model_wire_fields(RunEnvelopeDto),
+    "ContextSuggestionController_resume": _model_wire_fields(ResumeRunDto),
+    "DashboardAssistantController_create": _model_wire_fields(DashboardAssistantRunDto),
+    "DashboardAssistantController_createDashboard": _model_wire_fields(DashboardAssistantRunDto),
+    "DashboardCopilotController_create": _model_wire_fields(DashboardCopilotRunDto),
+    "DashboardCopilotController_createDashboard": _model_wire_fields(DashboardCopilotRunDto),
+    "PublicScopeBuilderController_create": {"message", "organizationId", "sessionId", "streamProtocolVersion"},
+    "PublicScopeBuilderController_resume": {"approvalTarget", "decision", "sessionId", "streamProtocolVersion"},
+    "PublicWorkflowCopilotController_create": _model_wire_fields(CopilotRunDto),
 }
+
+
+_SURFACE = json.loads((Path(__file__).resolve().parents[4] / "sdk-surface.json").read_text())
+
+
+def _generated_request_body_fields() -> Dict[str, Set[str]]:
+    fields: Dict[str, Set[str]] = {}
+    for operation_id, operation in _SURFACE["operations"].items():
+        if operation["mode"] != "generated":
+            continue
+        for exposure in operation["exposures"]:
+            if exposure.get("emptyBody"):
+                fields.setdefault(operation_id, set())
+            body = exposure.get("body")
+            if body:
+                type_name = body["type"]
+                hint = _SURFACE["types"][type_name]
+                model = getattr(import_module(hint["py"]), hint.get("pyName", type_name))
+                fields.setdefault(operation_id, set()).update(_model_wire_fields(model))
+    return fields
+
+
+for _operation_id, _fields in _generated_request_body_fields().items():
+    SDK_REQUEST_BODY_FIELDS.setdefault(_operation_id, set()).update(_fields)
 
 
 def _resolve(openapi: dict, node: dict) -> dict:
@@ -208,10 +253,9 @@ def test_sdk_request_body_is_subset_of_spec(openapi: dict, operation_id: str) ->
 
 def test_every_mapped_write_endpoint_has_a_body_contract(openapi: dict) -> None:
     # Keep this registry honest: if we map a new write endpoint, force a body check.
-    surface_path = Path(__file__).resolve().parents[4] / "sdk-surface.json"
     operations = {
         oid
-        for oid, row in json.loads(surface_path.read_text())["operations"].items()
+        for oid, row in _SURFACE["operations"].items()
         if row["mode"] != "excluded"
     }
 

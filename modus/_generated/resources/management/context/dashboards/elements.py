@@ -29,9 +29,9 @@ class _ContextDashboardsElementsResourceBase:
         """
         List dashboard elements.
 
-        Lists every tile and filter on the dashboard draft with id, kind, title and layout. Filters
-        also carry sqlReferences, the exact templates tile SQL must use to reference them. Returns
-        the current draftRevision.
+        Lists tabs and every tile and filter on the dashboard draft with id, kind, title and layout.
+        Filters also carry sqlReferences, the exact templates tile SQL must use to reference them.
+        Returns the current draftRevision.
 
         **Requires:** ``context:read``
 
@@ -94,9 +94,9 @@ class _AsyncContextDashboardsElementsResourceBase:
         """
         List dashboard elements.
 
-        Lists every tile and filter on the dashboard draft with id, kind, title and layout. Filters
-        also carry sqlReferences, the exact templates tile SQL must use to reference them. Returns
-        the current draftRevision.
+        Lists tabs and every tile and filter on the dashboard draft with id, kind, title and layout.
+        Filters also carry sqlReferences, the exact templates tile SQL must use to reference them.
+        Returns the current draftRevision.
 
         **Requires:** ``context:read``
         """

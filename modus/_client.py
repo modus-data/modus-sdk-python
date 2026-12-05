@@ -28,6 +28,7 @@ from ._config import (
 )
 from ._http import AsyncHttpClient, HttpClient
 from .resources import (
+    AsyncCompletionsResource,
     AsyncConnectionsResource,
     AsyncContextResource,
     AsyncIngestedDataResource,
@@ -35,6 +36,7 @@ from .resources import (
     AsyncScopesResource,
     AsyncSuggestionsResource,
     AsyncWorkflowsResource,
+    CompletionsResource,
     ConnectionsResource,
     ContextResource,
     IngestedDataResource,
@@ -124,6 +126,7 @@ class Modus:
         )
         self.context: ContextResource = ContextResource(self._http, self._config)
         self.connections: ConnectionsResource = ConnectionsResource(self._http, self._config)
+        self.completions: CompletionsResource = CompletionsResource(self._http, self._config)
         self.suggestions: SuggestionsResource = SuggestionsResource(self._http, self._config)
         self.ingested_data: IngestedDataResource = IngestedDataResource(
             self._http, self._config
@@ -223,6 +226,7 @@ class AsyncModus:
         self.connections: AsyncConnectionsResource = AsyncConnectionsResource(
             self._http, self._config
         )
+        self.completions: AsyncCompletionsResource = AsyncCompletionsResource(self._http, self._config)
         self.suggestions: AsyncSuggestionsResource = AsyncSuggestionsResource(
             self._http, self._config
         )

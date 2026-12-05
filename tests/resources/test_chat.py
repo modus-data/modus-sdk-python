@@ -40,6 +40,20 @@ def client() -> Modus:
 
 
 @respx.mock
+def test_scope_builder_resume_preserves_original_session_and_approval(client: Modus) -> None:
+    approval = {"toolName": "publish_scope", "args": {"scopeId": 17, "draftUpdatedAt": "v1", "requestedBy": "user_1"}}
+    respx.post(f"{AGENT}/agent/v1/scopes/17/builder/runs").mock(return_value=sse([
+        {"type": "approval_required", **approval},
+        {"type": "done", "runId": "run-1", "threadId": "agent_0_session", "content": ""},
+    ]))
+    resume = respx.post(f"{AGENT}/agent/v1/scopes/17/builder/runs/run-1/resume").mock(return_value=sse(ANSWER_FRAMES))
+    chat = client.scopes.build(17, "Build it", thread_id="session")
+    chat.result()
+    chat.resume(decision="approve").result()
+    assert sent(resume) == {"sessionId": "session", "decision": "approve", "approvalTarget": approval, "streamProtocolVersion": 2}
+
+
+@respx.mock
 def test_chat_result_is_server_final_answer(client: Modus) -> None:
     respx.post(f"{AGENT}/agent/v1/scopes/199/runs").mock(return_value=sse(ANSWER_FRAMES))
 

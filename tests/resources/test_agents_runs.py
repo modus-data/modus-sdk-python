@@ -19,7 +19,7 @@ from modus.types.agent_runs import (
     AgentRunListItem,
     RunAdmission,
 )
-from modus.types.runs import DoneEvent
+from modus.types.runs import AssistantContentResetEvent, BrowserDraftEvent, DoneEvent
 
 BASE = "https://api.modus.com"
 AGENT_BASE = "https://agent.modus.com"
@@ -396,6 +396,93 @@ async def test_async_run_stream_refused_raises_typed_error(
 
 _SSE_HEADERS = {"content-type": "text/event-stream"}
 _RESUMED_BODY = 'id: 7-1\ndata: {"type":"done","runId":"r1","threadId":"t1"}\n\n'
+
+
+@respx.mock
+def test_dashboard_assistant_and_copilot_stream_pinned_targets(client):
+    base = f"{BASE}/agent/v1/context/dashboards/dashboard"
+    paths = [
+        f"{base}/assistant/runs",
+        f"{base}/elements/tile/assistant/runs",
+        f"{base}/copilot/runs",
+        f"{base}/elements/tile/copilot/runs",
+    ]
+    routes = [
+        respx.post(path).mock(return_value=httpx.Response(200, headers=_SSE_HEADERS, text=_RESUMED_BODY))
+        for path in paths
+    ]
+    ask = {"message": "Explain revenue", "sessionId": "turn", "view": {"filters": {"region": "West"}}}
+    edit = {"message": "Move the tile", "sessionId": "turn"}
+    runs = client.workflows.runs
+    for events in (
+        runs.ask_dashboard("dashboard", ask),
+        runs.ask_dashboard_element("dashboard", "tile", ask),
+        runs.edit_dashboard("dashboard", edit),
+        runs.edit_dashboard_element("dashboard", "tile", edit),
+    ):
+        assert list(events)[0].type == "done"
+    assert [json.loads(route.calls.last.request.content) for route in routes] == [
+        {**body, "streamProtocolVersion": 2} for body in (ask, ask, edit, edit)
+    ]
+
+
+@respx.mock
+async def test_async_dashboard_requests_and_preserves_provider_retry_reset(async_client):
+    reset = json.dumps({
+        "type": "assistant_content_reset", "content": "replacement",
+        "attempt": 2, "reason": "provider_stream_failed",
+    })
+    route = respx.post(f"{BASE}/agent/v1/context/dashboards/dashboard/assistant/runs").mock(
+        return_value=httpx.Response(200, headers=_SSE_HEADERS, text=f"data: {reset}\n\n{_RESUMED_BODY}")
+    )
+    request = {"message": "Explain revenue", "sessionId": "turn", "view": {"filters": {}}}
+    events = [event async for event in async_client.workflows.runs.ask_dashboard("dashboard", request)]
+    assert events[0] == AssistantContentResetEvent(content="replacement", attempt=2)
+    assert json.loads(route.calls.last.request.content) == {**request, "streamProtocolVersion": 2}
+
+
+@respx.mock
+def test_browser_draft_stream_returns_typed_replacement(client):
+    proposal = {
+        "kind": "browser_edit", "status": "awaiting_user_application",
+        "targetId": "reply", "expectedValue": "Before", "text": "After",
+    }
+    tool = {"toolName": "propose_browser_edit", "success": True, "result": json.dumps(proposal)}
+    frame = json.dumps({"type": "tool_end", "tool": tool})
+    route = respx.post(f"{BASE}/agent/v1/browser/drafts/runs").mock(
+        return_value=httpx.Response(200, headers=_SSE_HEADERS, text=f"id: 7-0\ndata: {frame}\n\n{_RESUMED_BODY}")
+    )
+    request = {
+        "message": "Draft this", "sessionId": "session", "subordinateSkillIds": [42],
+        "target": {"id": "reply", "value": "Before"},
+    }
+    events = list(client.workflows.runs.create_browser_draft(request))
+    assert events[0] == BrowserDraftEvent(target_id="reply", expected_value="Before", text="After", id="7-0")
+    assert json.loads(route.calls.last.request.content) == {**request, "streamProtocolVersion": 2}
+
+
+@respx.mock
+def test_context_suggestion_discuss_and_resume_share_the_session(client):
+    base = f"{BASE}/agent/v1/context/suggestions/example-id/runs"
+    response = httpx.Response(200, headers=_SSE_HEADERS, text=_RESUMED_BODY)
+    start = respx.post(base).mock(return_value=response)
+    resume = respx.post(f"{base}/r1/resume").mock(
+        return_value=httpx.Response(200, headers=_SSE_HEADERS, text=_RESUMED_BODY)
+    )
+    session_id = "suggestion-discussion"
+    events = list(client.workflows.runs.create_suggestion(
+        "example-id", {"message": "Explain the change", "sessionId": session_id}
+    ))
+    continuation = list(client.workflows.runs.resume_suggestion(
+        "example-id", events[0].run_id, {"decision": "deny", "sessionId": session_id}
+    ))
+    assert start.called
+    assert isinstance(continuation[0], DoneEvent)
+    body = json.loads(resume.calls.last.request.content)
+    assert body["decision"] == "deny"
+    assert body["sessionId"] == session_id
+    assert body["streamProtocolVersion"] == 2
+    assert json.loads(start.calls.last.request.content)["streamProtocolVersion"] == 2
 
 
 @respx.mock

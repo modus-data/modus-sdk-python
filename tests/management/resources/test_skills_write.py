@@ -285,7 +285,7 @@ def test_skills_update_evaluations_supervision_and_mask():
 
 @respx.mock
 def test_skills_apply_selection_ops_omits_catalog_and_false_validate_only():
-    route = respx.post(f"{BASE}/api/v1/scopes/1/applySelectionOps").mock(
+    route = respx.post(f"{BASE}/api/v1/scopes/1/apply-selection").mock(
         return_value=httpx.Response(200, json=SKILL_RESP)
     )
     ops = [{
@@ -303,7 +303,7 @@ def test_skills_apply_selection_ops_omits_catalog_and_false_validate_only():
 
 @respx.mock
 def test_skills_apply_selection_ops_preview_sends_validate_only():
-    route = respx.post(f"{BASE}/api/v1/scopes/1/applySelectionOps").mock(
+    route = respx.post(f"{BASE}/api/v1/scopes/1/apply-selection").mock(
         return_value=httpx.Response(200, json=SKILL_RESP)
     )
     _client().scopes.apply_selection_ops(1, [{"op": "setConnectionPreferences"}], validate_only=True, toolset={})

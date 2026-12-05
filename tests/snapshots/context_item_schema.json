@@ -276,22 +276,6 @@
       ],
       "title": "Connectionid"
     },
-    "selectionId": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "description": "Datamap selection id. For custom context, this is the customer-defined source id.",
-      "examples": [
-        "00000000-0000-4000-a000-000000000222"
-      ],
-      "title": "Selectionid"
-    },
     "dataPath": {
       "description": "Hierarchical path that places the item inside the data map (used for filtering by data asset).",
       "examples": [

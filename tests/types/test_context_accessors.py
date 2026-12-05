@@ -27,7 +27,6 @@ def _item(context_type: str, content: dict, **kwargs) -> ContextItemDto:
             "userFeedback": kwargs.get("user_feedback", "neutral"),
             "topics": kwargs.get("topics", []),
             "connectionId": None,
-            "selectionId": None,
             "dataPath": [],
             "createdAt": "2026-01-01T00:00:00.000Z",
             "updatedAt": "2026-01-01T00:00:00.000Z",
@@ -64,7 +63,7 @@ def test_context_item_label_reads_a_lookup_row() -> None:
     def row(content: dict) -> LookupContextItemRowDto:
         return LookupContextItemRowDto.model_validate({
             "uid": "uid-001", "contextType": "note", "dataPath": ["finance"], "content": content,
-            "connectionId": None, "selectionId": None,
+            "connectionId": None, 
         })
 
     assert context_item_label(row(NOTE_CONTENT)) == "Fiscal Year"

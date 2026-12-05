@@ -316,6 +316,8 @@ class ScopesResource(_ScopesResourceBase):
         Preview with ``validate_only=True``: the same checks run and the scope that
         would be saved is returned, and nothing is written. Set a connection with
         ``setConnectionPreferences`` and remove it with ``removeConnection``.
+        To add a built-in tool action, pass an op such as
+        ``{"op": "enableToolAction", "tool": "visualization_creator", "action": "report_generation"}``.
 
         Args:
             scope_id: Scope to edit.

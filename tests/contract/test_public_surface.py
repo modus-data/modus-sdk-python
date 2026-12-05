@@ -44,7 +44,8 @@ def test_reaches_bound_and_async_resources():
     keys = set(emit_public_surface().keys())
     assert "ScopeMemoriesResource.update" in keys
     assert "AsyncScopeMemoriesResource.update" in keys
-    assert "ConnectionsResource.find" in keys
+    assert "modus.resources.connections.connections.ConnectionsResource.find" in keys
+    assert "modus.resources.connections.connections.AsyncConnectionsResource.find" in keys
 
 
 def test_no_leaked_absolute_paths_or_addresses():

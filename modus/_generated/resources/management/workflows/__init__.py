@@ -5,11 +5,19 @@ from __future__ import annotations
 from typing import Optional, Protocol, Union
 
 from modus._config import ModusConfig
+from modus._generated.models import (
+    ApproveAutomationRunStepResponseDto,
+    EmailAddressDto,
+    ListAutomationRunsResponseDto,
+    ListInboundEmailsResponseDto,
+    ReportedIssueStreaksResponseDto,
+)
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._pagination import aip_list_params, build_aip_page_mapped, build_async_aip_page_mapped
 from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id, validate_page_size
+from modus.management.types import ApproveAutomationRunStep
 from modus.types.agents import Agent, AgentType
 from modus.types.pagination import AsyncPage, Page
 from modus.types.views import VariationView
@@ -212,6 +220,295 @@ class _WorkflowsResourceBase:
         )
         return Agent.model_validate(raw)
 
+    def get_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Get workflow email address.
+
+        Get the inbound address of a workflow you manage.
+
+        **Requires:** ``workflows:read``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Example:
+            management.workflows.get_email_address(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowEmailAddressController_get",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    def rotate_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Rotate workflow email address.
+
+        Replace the inbound address of a workflow you manage. The previous address accepts mail for
+        seven days.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Example:
+            management.workflows.rotate_email_address(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowEmailAddressController_rotate",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    def disable_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Disable workflow email address.
+
+        Disable a workflow email address so incoming mail is dropped.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Example:
+            management.workflows.disable_email_address(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowEmailAddressController_disable",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    def enable_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Enable workflow email address.
+
+        Enable the existing address of a deployed email-triggered workflow.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Example:
+            management.workflows.enable_email_address(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowEmailAddressController_enable",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    def revoke_previous_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Revoke previous workflow email address.
+
+        Stop accepting mail at the previous address before its grace period ends.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Example:
+            management.workflows.revoke_previous_email_address(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowEmailAddressController_revokePrevious",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    def list_inbound_emails(
+        self,
+        workflow_id: Union[int, str],
+        *,
+        page_token: Optional[str] = None,
+        page_size: Optional[int] = None,
+    ) -> ListInboundEmailsResponseDto:
+        """
+        List the emails a workflow's email trigger received.
+
+        Newest first, with what became of each email. Requires manage permission on the workflow:
+        returns 403 if you can only use it, and 404 if you cannot access it.
+
+        **Requires:** ``workflows:read``
+
+        Args:
+            workflow_id: Numeric workflow id.
+            page_token: Opaque page token from a previous response's ``next_page_token``. Omit for
+                the first page.
+            page_size: Max emails per page. Defaults to 10.
+
+        Example:
+            >>> mgmt.workflows.list_inbound_emails(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        query: dict = {}
+        if page_token is not None:
+            query["pageToken"] = page_token
+        if page_size is not None:
+            query["pageSize"] = page_size
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowInboundEmailsController_list",
+                path_params={"id": workflow_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ListInboundEmailsResponseDto.model_validate(raw)
+
+    def approve_run_step(
+        self,
+        workflow_id: Union[int, str],
+        run_id: str,
+        step_id: str,
+        input: ApproveAutomationRunStep,
+    ) -> ApproveAutomationRunStepResponseDto:
+        """
+        Approve a pending workflow step.
+
+        Sends the chosen option for a workflow run step that is waiting for a person. A step
+        assigned to a person needs a person: a service account token gets 403. Returns 404 when the
+        caller cannot use the workflow. A step assigned to someone else is refused unless the caller
+        can manage that workflow.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+            run_id: Workflow run identifier.
+            step_id: Workflow node id awaiting approval.
+            input: Request body; see :class:`ApproveAutomationRunStep`.
+
+        Example:
+            >>> from modus._generated.models import ApproveAutomationRunStepDto
+
+        Example:
+            >>> mgmt.workflows.approve_run_step(42, "RUN_ID", "STEP_ID", ApproveAutomationRunStepDto.model_validate({"optionId": "approve"}))
+        """
+        validate_id(workflow_id, name="workflow_id")
+        validate_id(run_id, name="run_id")
+        validate_id(step_id, name="step_id")
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowRunsController_approveStep",
+                path_params={"id": workflow_id, "runId": run_id, "stepId": step_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ApproveAutomationRunStepResponseDto.model_validate(raw)
+
+    def list_all_runs(
+        self,
+        *,
+        status: Optional[str] = None,
+        timeframe: Optional[str] = None,
+        approval_scope: Optional[str] = None,
+        search: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+    ) -> ListAutomationRunsResponseDto:
+        """
+        List recent runs across the workflows the caller may use.
+
+        Returns run history across workflows the caller may use. Supports status, timeframe,
+        approval scope, search and pagination filters. Inaccessible workflows contribute no runs or
+        counts.
+
+        **Requires:** ``workflows:read``
+
+        Args:
+            status: Filter by run status (running / awaiting_human / completed / error / cancelled /
+                all_executions).
+            timeframe: Filter by run timeframe (e.g. last_hour / last_day / last_week).
+            approval_scope: Approval scope filter (mine / all). Only meaningful with
+                ``status=awaiting_human``.
+            search: Case-insensitive substring filter on the parent workflow name.
+            page_size: Max items per page. Defaults to 25. Must be between 1 and 100.
+            page_token: Opaque page token from a previous response's ``next_page_token``. Omit for
+                the first page.
+
+        Example:
+            >>> mgmt.workflows.list_all_runs()
+        """
+        query: dict = {}
+        if status is not None:
+            query["status"] = status
+        if timeframe is not None:
+            query["timeframe"] = timeframe
+        if approval_scope is not None:
+            query["approvalScope"] = approval_scope
+        if search is not None:
+            query["search"] = search
+        if page_size is not None:
+            query["pageSize"] = page_size
+        if page_token is not None:
+            query["pageToken"] = page_token
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AllRunsController_listAll",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ListAutomationRunsResponseDto.model_validate(raw)
+
+    def list_reported_issue_streaks(self) -> ReportedIssueStreaksResponseDto:
+        """
+        List workflows whose last 3 runs reported an issue.
+
+        Returns the ids of the workflows the caller may use whose last 3 finished runs all completed
+        with an issue reported by one of their steps. Only workflows with such a run in the last 30
+        days are checked, at most 25.
+
+        **Requires:** ``workflows:read``
+
+        Example:
+            >>> mgmt.workflows.list_reported_issue_streaks()
+        """
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AllRunsController_listReportedIssueStreaks",
+            ),
+            self._config.max_retries,
+        )
+        return ReportedIssueStreaksResponseDto.model_validate(raw)
+
 
 class _AsyncWorkflowsResourceBase:
     """Generated base for the management ``workflows`` resource."""
@@ -383,3 +680,262 @@ class _AsyncWorkflowsResourceBase:
             self._config.max_retries,
         )
         return Agent.model_validate(raw)
+
+    async def get_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Get workflow email address.
+
+        Get the inbound address of a workflow you manage.
+
+        **Requires:** ``workflows:read``
+
+        Args:
+            workflow_id: Numeric workflow id.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowEmailAddressController_get",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    async def rotate_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Rotate workflow email address.
+
+        Replace the inbound address of a workflow you manage. The previous address accepts mail for
+        seven days.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowEmailAddressController_rotate",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    async def disable_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Disable workflow email address.
+
+        Disable a workflow email address so incoming mail is dropped.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowEmailAddressController_disable",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    async def enable_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Enable workflow email address.
+
+        Enable the existing address of a deployed email-triggered workflow.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowEmailAddressController_enable",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    async def revoke_previous_email_address(self, workflow_id: Union[int, str]) -> EmailAddressDto:
+        """
+        Revoke previous workflow email address.
+
+        Stop accepting mail at the previous address before its grace period ends.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowEmailAddressController_revokePrevious",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return EmailAddressDto.model_validate(raw)
+
+    async def list_inbound_emails(
+        self,
+        workflow_id: Union[int, str],
+        *,
+        page_token: Optional[str] = None,
+        page_size: Optional[int] = None,
+    ) -> ListInboundEmailsResponseDto:
+        """
+        List the emails a workflow's email trigger received.
+
+        Newest first, with what became of each email. Requires manage permission on the workflow:
+        returns 403 if you can only use it, and 404 if you cannot access it.
+
+        **Requires:** ``workflows:read``
+
+        Args:
+            workflow_id: Numeric workflow id.
+            page_token: Opaque page token from a previous response's ``next_page_token``. Omit for
+                the first page.
+            page_size: Max emails per page. Defaults to 10.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        query: dict = {}
+        if page_token is not None:
+            query["pageToken"] = page_token
+        if page_size is not None:
+            query["pageSize"] = page_size
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowInboundEmailsController_list",
+                path_params={"id": workflow_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ListInboundEmailsResponseDto.model_validate(raw)
+
+    async def approve_run_step(
+        self,
+        workflow_id: Union[int, str],
+        run_id: str,
+        step_id: str,
+        input: ApproveAutomationRunStep,
+    ) -> ApproveAutomationRunStepResponseDto:
+        """
+        Approve a pending workflow step.
+
+        Sends the chosen option for a workflow run step that is waiting for a person. A step
+        assigned to a person needs a person: a service account token gets 403. Returns 404 when the
+        caller cannot use the workflow. A step assigned to someone else is refused unless the caller
+        can manage that workflow.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+            run_id: Workflow run identifier.
+            step_id: Workflow node id awaiting approval.
+            input: Request body; see :class:`ApproveAutomationRunStep`.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        validate_id(run_id, name="run_id")
+        validate_id(step_id, name="step_id")
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowRunsController_approveStep",
+                path_params={"id": workflow_id, "runId": run_id, "stepId": step_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ApproveAutomationRunStepResponseDto.model_validate(raw)
+
+    async def list_all_runs(
+        self,
+        *,
+        status: Optional[str] = None,
+        timeframe: Optional[str] = None,
+        approval_scope: Optional[str] = None,
+        search: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+    ) -> ListAutomationRunsResponseDto:
+        """
+        List recent runs across the workflows the caller may use.
+
+        Returns run history across workflows the caller may use. Supports status, timeframe,
+        approval scope, search and pagination filters. Inaccessible workflows contribute no runs or
+        counts.
+
+        **Requires:** ``workflows:read``
+
+        Args:
+            status: Filter by run status (running / awaiting_human / completed / error / cancelled /
+                all_executions).
+            timeframe: Filter by run timeframe (e.g. last_hour / last_day / last_week).
+            approval_scope: Approval scope filter (mine / all). Only meaningful with
+                ``status=awaiting_human``.
+            search: Case-insensitive substring filter on the parent workflow name.
+            page_size: Max items per page. Defaults to 25. Must be between 1 and 100.
+            page_token: Opaque page token from a previous response's ``next_page_token``. Omit for
+                the first page.
+        """
+        query: dict = {}
+        if status is not None:
+            query["status"] = status
+        if timeframe is not None:
+            query["timeframe"] = timeframe
+        if approval_scope is not None:
+            query["approvalScope"] = approval_scope
+        if search is not None:
+            query["search"] = search
+        if page_size is not None:
+            query["pageSize"] = page_size
+        if page_token is not None:
+            query["pageToken"] = page_token
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AllRunsController_listAll",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ListAutomationRunsResponseDto.model_validate(raw)
+
+    async def list_reported_issue_streaks(self) -> ReportedIssueStreaksResponseDto:
+        """
+        List workflows whose last 3 runs reported an issue.
+
+        Returns the ids of the workflows the caller may use whose last 3 finished runs all completed
+        with an issue reported by one of their steps. Only workflows with such a run in the last 30
+        days are checked, at most 25.
+
+        **Requires:** ``workflows:read``
+        """
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AllRunsController_listReportedIssueStreaks",
+            ),
+            self._config.max_retries,
+        )
+        return ReportedIssueStreaksResponseDto.model_validate(raw)

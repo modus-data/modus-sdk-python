@@ -27,13 +27,21 @@ REJECTED_LIST_RESPONSE_BODY: Dict[str, Any] = {
     "nextCursor": None,
 }
 
-# OpenAPI GET operations with pageSize not yet exposed on the Python SDK.
-# Thin envelopes today: SDK returns unwrapped arrays and always receives nextPageToken=null.
+# Public GET operations with pageSize and a documented exception to SDK list coverage.
 SDK_LIST_OPS_EXCLUDED: frozenset[str] = frozenset()
 
 FORBIDDEN_RESPONSE_KEYS = frozenset({"items", "data", "results"})
 
 SAMPLE_VALUE_ENTRY: Dict[str, Any] = {"index": 0, "value": 123}
+SAMPLE_AUDIT_EVENT: Dict[str, Any] = {
+    "id": "0192f3a4-7c1e-7a55-9d3e-2f1b6c8a9d10",
+    "occurredAt": "2026-11-20T09:15:30.123Z",
+    "action": "scopes.deploy",
+    "resource": "/v1/scopes/sk_12/deploy",
+    "actor": {"type": "user", "id": "user_1", "name": "ada@example.com"},
+    "outcome": "success",
+    "context": {"ip": "203.0.113.7"},
+}
 
 SAMPLE_MEMORY: Dict[str, Any] = {
     "id": "mem_01",
@@ -128,6 +136,10 @@ def _custom_context_items_invoke(client: Client) -> Any:
     return client.context.custom_items.list(page_size=25, page_token="tok_abc")
 
 
+def _audit_events_invoke(client: Any) -> Any:
+    return client.audit_events.list(page_size=25, page_token="tok_abc")
+
+
 def _context_list_values_invoke(client: Client) -> Any:
     return client.context.items.list_values(
         "7a3f9d2c-1111-4000-a000-000000000abc",
@@ -186,6 +198,7 @@ SAMPLE_TOOL_CATALOG_ENTRY: Dict[str, Any] = {
 }
 
 SAMPLE_FILE_UPLOAD: Dict[str, Any] = {
+    "id": "7a3f9d2c-1111-4000-a000-000000000abc",
     "uploadId": "7a3f9d2c-1111-4000-a000-000000000abc",
     "status": "ready",
 }
@@ -210,6 +223,15 @@ SAMPLE_EVAL_RUN: Dict[str, Any] = {
 
 
 SDK_AIP_LIST_OPERATIONS: List[ListOperationSpec] = [
+    ListOperationSpec(
+        operation_id="ContextSuggestionsController_list",
+        mock_url_suffix="/api/v1/context/suggestions",
+        items_key="suggestions",
+        wrong_items_key="skills",
+        sample_item={'id': 'suggestion_1', 'fingerprint': 's-1', 'status': 'open', 'title': 'Sales', 'problem': 'Missing description', 'priority': 1, 'recommendedResolution': 'Add a description', 'alternativeResolutions': []},
+        client_kind="management",
+        invoke=lambda client: client.context.suggestions.list(page_size=25, page_token="tok_abc"),
+    ),
     ListOperationSpec(
         operation_id="ConnectionsController_list",
         mock_url_suffix="/api/v1/connections",
@@ -275,6 +297,15 @@ SDK_AIP_LIST_OPERATIONS: List[ListOperationSpec] = [
         invoke=_modus_conversations_invoke,
     ),
     # --- Scopes / Workflows (canonical public surface) ---
+    ListOperationSpec(
+        operation_id="AuditEventsController_list",
+        mock_url_suffix="/api/v1/audit-events",
+        items_key="auditEvents",
+        wrong_items_key="skills",
+        sample_item=SAMPLE_AUDIT_EVENT,
+        client_kind="management",
+        invoke=_audit_events_invoke,
+    ),
     ListOperationSpec(
         operation_id="ScopesController_list",
         mock_url_suffix="/api/v1/scopes",

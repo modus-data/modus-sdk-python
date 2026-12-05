@@ -242,7 +242,7 @@ def test_staging_journey() -> None:
 
 @pytest.mark.skipif(not _has_live, reason="MODUS_API_KEY not set")
 def test_staging_context_files_upload(tmp_path) -> None:
-    """Presign → PUT → finalize via mgmt.context.files.upload (Moonactive path)."""
+    """Presign → PUT → finalize via mgmt.context.files.upload."""
     from pathlib import Path
 
     mgmt = _mgmt()

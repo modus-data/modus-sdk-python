@@ -1,7 +1,11 @@
 """Nullable enum RootModels stay ``Enum | None`` after generator postprocessing."""
 
 import importlib.util
+import json
 from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
 
 _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "generate-sdk-from-openapi.py"
 
@@ -54,13 +58,17 @@ class WorkflowDto(BaseModel):
 """
 
 
-def _collapse(text: str) -> str:
+def _generator():
     spec = importlib.util.spec_from_file_location("generate_sdk_from_openapi", _SCRIPT)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot load {_SCRIPT}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module._collapse_nullable_enum_root_models(text)
+    return module
+
+
+def _collapse(text: str) -> str:
+    return _generator()._collapse_nullable_enum_root_models(text)
 
 
 def _load(source: str, class_name: str):
@@ -96,3 +104,24 @@ def test_collapse_reuses_canonical_enum_name() -> None:
     workflow = _load(_CANONICAL, "WorkflowDto")
     assert workflow.model_validate({"manage_denial": None}).manage_denial is None
     assert workflow.model_validate({"manage_denial": "not_owner"}).manage_denial == "not_owner"
+
+
+def test_null_in_one_union_branch_keeps_a_required_field_nullable(tmp_path: Path) -> None:
+    spec = tmp_path / "openapi.json"
+    spec.write_text(json.dumps({"components": {"schemas": {"Payload": {
+        "type": "object",
+        "required": ["before"],
+        "properties": {"before": {"oneOf": [
+            {"type": "string", "nullable": True}, {"type": "array", "items": {"type": "string"}},
+        ]}},
+    }}}}))
+    generated = tmp_path / "models.py"
+    generated.write_text("from pydantic import BaseModel\n\nclass Payload(BaseModel):\n    before: str | list[str]\n")
+    _generator()._apply_nullable_fields(spec, generated)
+    namespace: dict[str, object] = {}
+    exec(generated.read_text(), namespace)  # noqa: S102 — fixture is the generator output under test
+    payload = namespace["Payload"]
+    assert payload.model_validate({"before": None}).before is None
+    assert payload.model_validate({"before": ["original"]}).before == ["original"]
+    with pytest.raises(ValidationError):
+        payload.model_validate({})

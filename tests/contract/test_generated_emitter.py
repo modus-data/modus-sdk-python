@@ -289,6 +289,20 @@ def test_ordinary_filters_are_keyword_only_and_omitted_when_none() -> None:
     ) in source
 
 
+def test_a_filter_named_like_a_python_keyword_gets_a_trailing_underscore() -> None:
+    source = _render(["from"])
+    assert "*, from_: Optional[str] = None" in source
+    assert '            query["from"] = from_\n' in source
+
+
+def test_a_camel_case_resource_lands_in_a_snake_case_module() -> None:
+    hints = _hints(["search"])
+    exposure = hints["operations"]["ProbeController_update"]["exposures"][0]
+    exposure["resource"] = ["probeRuns"]
+    paths = dict(emit_resource_files(hints, _spec("patch", _query_parameters("search")))).keys()
+    assert "_generated/resources/consumption/probe_runs.py" in paths
+
+
 @pytest.mark.parametrize("paginated", [False, True])
 def test_docs_omit_unexposed_query_parameters_from_all_prose(paginated: bool) -> None:
     parameters = _query_parameters("source", "hiddenFilter")
@@ -461,10 +475,11 @@ def test_a_query_parameter_absent_from_the_spec_is_refused() -> None:
         emit_resource_files(_hints(["ghost"]), _spec("patch", []))
 
 
-def test_query_parameters_are_refused_where_the_request_would_drop_them() -> None:
-    # invoke_operation forwards `query` for GET, PATCH and PUT only.
-    with pytest.raises(ValueError, match="POST requests cannot carry query parameters"):
-        _render(["search"], method="post")
+@pytest.mark.parametrize("method", ["post", "delete"])
+def test_body_methods_can_forward_query_parameters(method: str) -> None:
+    source = _render(["search"], method=method)
+    assert source.count("search: Optional[str] = None") == 2
+    assert source.count("query=query") == 2
 
 
 def test_nothing_emitted_runs_no_formatter(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -601,7 +616,7 @@ def test_unwrap_validates_the_response_envelope_and_returns_its_array() -> None:
     hints["operations"]["ProbeController_update"]["exposures"][0]["unwrap"] = "probes"
     source = emit_resource_files(hints, _envelope_spec())[0][1]
     assert "from modus._generated.models import Envelope" in source
-    assert source.count("-> list[Probe]:") == 2
+    assert source.count("-> _List[Probe]:") == 2
     assert source.count("return Envelope.model_validate(raw).probes") == 2
 
 
@@ -615,16 +630,24 @@ def test_unwrap_refuses_an_invalid_envelope_field(shape: str) -> None:
         emit_resource_files(hints, _envelope_spec({"type": "string"}) if shape == "non-array" else _envelope_spec())
 
 
-@pytest.mark.parametrize("exclude_none", [True, False])
-def test_body_keeps_python_argument_and_dumps_wire_names(exclude_none: bool) -> None:
+@pytest.mark.parametrize(
+    ("dump", "expected"),
+    [
+        ({"excludeNone": True}, "exclude_none=True"),
+        ({"excludeNone": False}, "exclude_none=False, exclude_unset=True"),
+        ({"excludeNone": True, "excludeUnset": True}, "exclude_none=True, exclude_unset=True"),
+        ({"excludeNone": False, "excludeUnset": False}, "exclude_none=False"),
+    ],
+)
+def test_body_keeps_python_argument_and_dumps_wire_names(dump: dict[str, bool], expected: str) -> None:
     hints = _hints([])
     hints["operations"]["ProbeController_update"]["exposures"][0]["body"] = {
         "arg": "request", "pyArg": "replacement", "type": "Probe",
-        "pyDump": {"excludeNone": exclude_none},
+        "pyDump": dump,
     }
     source = emit_resource_files(hints, _spec("patch", []))[0][1]
     assert source.count("replacement: Probe") == 2
-    assert source.count(f"body = replacement.model_dump(by_alias=True, exclude_none={exclude_none})") == 2
+    assert source.count(f'body = replacement.model_dump(mode="json", by_alias=True, {expected})') == 2
 
 
 @pytest.mark.parametrize("paginated", [False, True])

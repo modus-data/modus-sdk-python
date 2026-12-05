@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import List as _List
 from typing import Union
 
 from modus._config import ModusConfig
@@ -20,7 +21,7 @@ class _ScopesInterfacesResourceBase:
         self._config = config
         self._scope_id = scope_id
 
-    def list(self) -> list[ScopeInterfaceDto]:
+    def list(self) -> _List[ScopeInterfaceDto]:
         """
         List the chat interfaces of a scope.
 
@@ -77,7 +78,7 @@ class _AsyncScopesInterfacesResourceBase:
         self._config = config
         self._scope_id = scope_id
 
-    async def list(self) -> list[ScopeInterfaceDto]:
+    async def list(self) -> _List[ScopeInterfaceDto]:
         """
         List the chat interfaces of a scope.
 

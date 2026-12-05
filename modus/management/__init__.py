@@ -18,6 +18,9 @@ from .types import (
     AgentTriggerValue,
     AgentType,
     AsyncPage,
+    AuditActor,
+    AuditContext,
+    AuditEvent,
     ContextItem,
     ContextItemAccess,
     ContextItemAccessUpdate,
@@ -55,6 +58,9 @@ from .types import (
 )
 
 __all__ = [
+    "AuditActor",
+    "AuditContext",
+    "AuditEvent",
     "Agent",
     "AgentSelection",
     "AgentSelectionEntry",

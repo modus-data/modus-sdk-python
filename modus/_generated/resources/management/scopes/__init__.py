@@ -2,15 +2,37 @@
 
 from __future__ import annotations
 
+from typing import List as _List
 from typing import Optional, Union
 
 from modus._config import ModusConfig
-from modus._generated.models import McpExposureCatalogRequestDto, McpExposureCatalogResponseDto
+from modus._generated.models import (
+    AssistantDto,
+    AssistantIdDto,
+    CachedDescriptionDto,
+    DiscoverResponseDto,
+    GeneratedDescriptionDto,
+    ListMcpConnectionsResponseDto,
+    ListSkillVariationsResponseDto,
+    McpConnectionDetailDto,
+    McpConnectionDto,
+    McpExposureCatalogRequestDto,
+    McpExposureCatalogResponseDto,
+    ScopeGoalOptionsDto,
+    SelectableCallTargetDto,
+)
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._pagination import aip_list_params, build_aip_page_mapped, build_async_aip_page_mapped
 from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id, validate_page_size
+from modus.management.types import (
+    CreatePersonalAssistant,
+    ScopeGenerateDescriptionRequest,
+    ScopeMcpCreateRequest,
+    ScopeMcpDiscoverRequest,
+    UpdatePersonalAssistant,
+)
 from modus.types.pagination import AsyncPage, Page
 from modus.types.scopes import Skill
 from modus.types.views import VariationView
@@ -173,7 +195,7 @@ class _ScopesResourceBase:
             >>> catalog.discovery_allowed
         """
         validate_id(scope_id, name="scope_id")
-        body = request.model_dump(by_alias=True, exclude_none=True)
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -254,6 +276,345 @@ class _ScopesResourceBase:
             self._config.max_retries,
         )
         return Skill.model_validate(raw)
+
+    def list_variations(
+        self,
+        scope_id: Union[int, str],
+        *,
+        limit: Optional[int] = None,
+    ) -> ListSkillVariationsResponseDto:
+        """
+        List scope versions.
+
+        Lists a scope's versions, newest first. Returns 404 if you cannot access the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+            limit: Max versions to return. Defaults to 100 and is capped there.
+        """
+        validate_id(scope_id, name="scope_id")
+        query: dict = {}
+        if limit is not None:
+            query["limit"] = limit
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopesController_listVariations",
+                path_params={"id": scope_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ListSkillVariationsResponseDto.model_validate(raw)
+
+    def discover_mcp_connections(self, request: ScopeMcpDiscoverRequest) -> DiscoverResponseDto:
+        """
+        List the tools an MCP server advertises.
+
+        Stateless discovery — connects to the supplied MCP URL with the supplied auth config and
+        returns the advertised tool definitions. No connection row is persisted.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            request: Request body; see :class:`ScopeMcpDiscoverRequest`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeMcpConnectionsController_discover",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return DiscoverResponseDto.model_validate(raw)
+
+    def create_mcp_connection(
+        self,
+        scope_id: Union[int, str],
+        request: ScopeMcpCreateRequest,
+    ) -> McpConnectionDto:
+        """
+        Test + save an MCP connection on a scope.
+
+        Three-step saga: validate the MCP URL (SSRF/shape check), list tools, persist auth
+        credentials in AWS Secrets Manager, then write the snapshot row. On snapshot-insert failure
+        the secret is rolled back. Returns the persisted connection summary.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            scope_id: Numeric scope id.
+            request: Request body; see :class:`ScopeMcpCreateRequest`.
+        """
+        validate_id(scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeMcpConnectionsController_create",
+                path_params={"id": scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return McpConnectionDto.model_validate(raw)
+
+    def list_mcp_connections(self, scope_id: Union[int, str]) -> ListMcpConnectionsResponseDto:
+        """
+        List MCP connections attached to a scope.
+
+        Returns the scope’s MCP connections, newest first. The caller must be able to use the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeMcpConnectionsController_list",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return ListMcpConnectionsResponseDto.model_validate(raw)
+
+    def get_mcp_connection(
+        self,
+        scope_id: Union[int, str],
+        connection_id: Union[int, str],
+    ) -> McpConnectionDetailDto:
+        """
+        Read a single MCP connection.
+
+        Returns the full snapshot (including the rich tool definitions with input schemas) for one
+        MCP connection on a scope. Caller must at least ``use`` the scope. Requires ``scopes:read``.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+            connection_id: MCP connection UUID.
+        """
+        validate_id(scope_id, name="scope_id")
+        validate_id(connection_id, name="connection_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeMcpConnectionsController_get",
+                path_params={"id": scope_id, "connId": connection_id},
+            ),
+            self._config.max_retries,
+        )
+        return McpConnectionDetailDto.model_validate(raw)
+
+    def get_generated_description(
+        self,
+        scope_id: Union[int, str],
+        *,
+        variation_id: Optional[str] = None,
+    ) -> CachedDescriptionDto:
+        """
+        Fetch the cached generated description for a scope.
+
+        Returns the latest generated description for the requested variation, or the active
+        variation if omitted. Returns null when no description exists. Requires access to the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+            variation_id: Variation UUID. When omitted, the scope's active variation is used.
+        """
+        validate_id(scope_id, name="scope_id")
+        query: dict = {}
+        if variation_id is not None:
+            query["variationId"] = variation_id
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeDescriptionController_getGenerated",
+                path_params={"id": scope_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return CachedDescriptionDto.model_validate(raw)
+
+    def generate_description(
+        self,
+        scope_id: Union[int, str],
+        request: ScopeGenerateDescriptionRequest,
+    ) -> GeneratedDescriptionDto:
+        """
+        Generate a scope description.
+
+        Synchronously generates an AI description for the scope's configuration via the LLM gateway.
+        If a description already exists for the target variation and ``force=false``, the cached
+        value is returned without invoking the LLM (``cached: true``). Requires manage permission on
+        the scope.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            scope_id: Numeric scope id.
+            request: Request body; see :class:`ScopeGenerateDescriptionRequest`.
+        """
+        validate_id(scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeDescriptionController_generate",
+                path_params={"id": scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return GeneratedDescriptionDto.model_validate(raw)
+
+    def list_selectable_call_targets(
+        self,
+        scope_id: Union[int, str],
+    ) -> _List[SelectableCallTargetDto]:
+        """
+        List selectable call targets.
+
+        Lists scopes that the given scope may call.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopesController_selectableCallTargets",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return [SelectableCallTargetDto.model_validate(item) for item in raw]
+
+    def get_goal_options(self, scope_id: Union[int, str]) -> ScopeGoalOptionsDto:
+        """
+        Suggest scope goals.
+
+        Drafts example goals from the connections the caller can use and the scope purpose. The
+        caller must be able to manage the scope.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            scope_id: Numeric scope id.
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeGoalOptionsController_get",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return ScopeGoalOptionsDto.model_validate(raw)
+
+    def list_assistants(self) -> _List[AssistantDto]:
+        """
+        List assistants.
+
+        Lists assistants the caller can use or manage, including their conversation identifiers.
+
+        **Requires:** ``scopes:read``
+        """
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AssistantsController_list",
+            ),
+            self._config.max_retries,
+        )
+        return [AssistantDto.model_validate(item) for item in raw]
+
+    def create_assistant(self, request: CreatePersonalAssistant) -> AssistantIdDto:
+        """
+        Create an assistant.
+
+        Creates an assistant owned by the authenticated person and publishes its scope.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            request: Request body; see :class:`CreatePersonalAssistant`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AssistantsController_create",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    def update_assistant(
+        self,
+        assistant_id: Union[int, str],
+        request: UpdatePersonalAssistant,
+    ) -> AssistantIdDto:
+        """
+        Update an assistant.
+
+        Updates an assistant the authenticated person is allowed to manage.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+            request: Request body; see :class:`UpdatePersonalAssistant`.
+        """
+        validate_id(assistant_id, name="assistant_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AssistantsController_update",
+                path_params={"id": assistant_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    def delete_assistant(self, assistant_id: Union[int, str]) -> None:
+        """
+        Delete an assistant.
+
+        Deletes an assistant owned or managed by the authenticated person.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+        """
+        validate_id(assistant_id, name="assistant_id")
+        with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AssistantsController_remove",
+                path_params={"id": assistant_id},
+            ),
+            self._config.max_retries,
+        )
 
 
 class _AsyncScopesResourceBase:
@@ -402,7 +763,7 @@ class _AsyncScopesResourceBase:
             request: Request body; see :class:`McpExposureCatalogRequestDto`.
         """
         validate_id(scope_id, name="scope_id")
-        body = request.model_dump(by_alias=True, exclude_none=True)
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -483,3 +844,348 @@ class _AsyncScopesResourceBase:
             self._config.max_retries,
         )
         return Skill.model_validate(raw)
+
+    async def list_variations(
+        self,
+        scope_id: Union[int, str],
+        *,
+        limit: Optional[int] = None,
+    ) -> ListSkillVariationsResponseDto:
+        """
+        List scope versions.
+
+        Lists a scope's versions, newest first. Returns 404 if you cannot access the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+            limit: Max versions to return. Defaults to 100 and is capped there.
+        """
+        validate_id(scope_id, name="scope_id")
+        query: dict = {}
+        if limit is not None:
+            query["limit"] = limit
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopesController_listVariations",
+                path_params={"id": scope_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ListSkillVariationsResponseDto.model_validate(raw)
+
+    async def discover_mcp_connections(
+        self,
+        request: ScopeMcpDiscoverRequest,
+    ) -> DiscoverResponseDto:
+        """
+        List the tools an MCP server advertises.
+
+        Stateless discovery — connects to the supplied MCP URL with the supplied auth config and
+        returns the advertised tool definitions. No connection row is persisted.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            request: Request body; see :class:`ScopeMcpDiscoverRequest`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeMcpConnectionsController_discover",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return DiscoverResponseDto.model_validate(raw)
+
+    async def create_mcp_connection(
+        self,
+        scope_id: Union[int, str],
+        request: ScopeMcpCreateRequest,
+    ) -> McpConnectionDto:
+        """
+        Test + save an MCP connection on a scope.
+
+        Three-step saga: validate the MCP URL (SSRF/shape check), list tools, persist auth
+        credentials in AWS Secrets Manager, then write the snapshot row. On snapshot-insert failure
+        the secret is rolled back. Returns the persisted connection summary.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            scope_id: Numeric scope id.
+            request: Request body; see :class:`ScopeMcpCreateRequest`.
+        """
+        validate_id(scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeMcpConnectionsController_create",
+                path_params={"id": scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return McpConnectionDto.model_validate(raw)
+
+    async def list_mcp_connections(
+        self,
+        scope_id: Union[int, str],
+    ) -> ListMcpConnectionsResponseDto:
+        """
+        List MCP connections attached to a scope.
+
+        Returns the scope’s MCP connections, newest first. The caller must be able to use the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeMcpConnectionsController_list",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return ListMcpConnectionsResponseDto.model_validate(raw)
+
+    async def get_mcp_connection(
+        self,
+        scope_id: Union[int, str],
+        connection_id: Union[int, str],
+    ) -> McpConnectionDetailDto:
+        """
+        Read a single MCP connection.
+
+        Returns the full snapshot (including the rich tool definitions with input schemas) for one
+        MCP connection on a scope. Caller must at least ``use`` the scope. Requires ``scopes:read``.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+            connection_id: MCP connection UUID.
+        """
+        validate_id(scope_id, name="scope_id")
+        validate_id(connection_id, name="connection_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeMcpConnectionsController_get",
+                path_params={"id": scope_id, "connId": connection_id},
+            ),
+            self._config.max_retries,
+        )
+        return McpConnectionDetailDto.model_validate(raw)
+
+    async def get_generated_description(
+        self,
+        scope_id: Union[int, str],
+        *,
+        variation_id: Optional[str] = None,
+    ) -> CachedDescriptionDto:
+        """
+        Fetch the cached generated description for a scope.
+
+        Returns the latest generated description for the requested variation, or the active
+        variation if omitted. Returns null when no description exists. Requires access to the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+            variation_id: Variation UUID. When omitted, the scope's active variation is used.
+        """
+        validate_id(scope_id, name="scope_id")
+        query: dict = {}
+        if variation_id is not None:
+            query["variationId"] = variation_id
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeDescriptionController_getGenerated",
+                path_params={"id": scope_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return CachedDescriptionDto.model_validate(raw)
+
+    async def generate_description(
+        self,
+        scope_id: Union[int, str],
+        request: ScopeGenerateDescriptionRequest,
+    ) -> GeneratedDescriptionDto:
+        """
+        Generate a scope description.
+
+        Synchronously generates an AI description for the scope's configuration via the LLM gateway.
+        If a description already exists for the target variation and ``force=false``, the cached
+        value is returned without invoking the LLM (``cached: true``). Requires manage permission on
+        the scope.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            scope_id: Numeric scope id.
+            request: Request body; see :class:`ScopeGenerateDescriptionRequest`.
+        """
+        validate_id(scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeDescriptionController_generate",
+                path_params={"id": scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return GeneratedDescriptionDto.model_validate(raw)
+
+    async def list_selectable_call_targets(
+        self,
+        scope_id: Union[int, str],
+    ) -> _List[SelectableCallTargetDto]:
+        """
+        List selectable call targets.
+
+        Lists scopes that the given scope may call.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopesController_selectableCallTargets",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return [SelectableCallTargetDto.model_validate(item) for item in raw]
+
+    async def get_goal_options(self, scope_id: Union[int, str]) -> ScopeGoalOptionsDto:
+        """
+        Suggest scope goals.
+
+        Drafts example goals from the connections the caller can use and the scope purpose. The
+        caller must be able to manage the scope.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            scope_id: Numeric scope id.
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeGoalOptionsController_get",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return ScopeGoalOptionsDto.model_validate(raw)
+
+    async def list_assistants(self) -> _List[AssistantDto]:
+        """
+        List assistants.
+
+        Lists assistants the caller can use or manage, including their conversation identifiers.
+
+        **Requires:** ``scopes:read``
+        """
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AssistantsController_list",
+            ),
+            self._config.max_retries,
+        )
+        return [AssistantDto.model_validate(item) for item in raw]
+
+    async def create_assistant(self, request: CreatePersonalAssistant) -> AssistantIdDto:
+        """
+        Create an assistant.
+
+        Creates an assistant owned by the authenticated person and publishes its scope.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            request: Request body; see :class:`CreatePersonalAssistant`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AssistantsController_create",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    async def update_assistant(
+        self,
+        assistant_id: Union[int, str],
+        request: UpdatePersonalAssistant,
+    ) -> AssistantIdDto:
+        """
+        Update an assistant.
+
+        Updates an assistant the authenticated person is allowed to manage.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+            request: Request body; see :class:`UpdatePersonalAssistant`.
+        """
+        validate_id(assistant_id, name="assistant_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AssistantsController_update",
+                path_params={"id": assistant_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    async def delete_assistant(self, assistant_id: Union[int, str]) -> None:
+        """
+        Delete an assistant.
+
+        Deletes an assistant owned or managed by the authenticated person.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+        """
+        validate_id(assistant_id, name="assistant_id")
+        await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AssistantsController_remove",
+                path_params={"id": assistant_id},
+            ),
+            self._config.max_retries,
+        )

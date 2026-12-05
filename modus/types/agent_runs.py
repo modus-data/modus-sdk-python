@@ -9,7 +9,11 @@ from .._generated.models import (
     ActiveRunsResponseDto,
     AgentRunDto,
     AutomationRunListItemDto,
+    BrowserDraftRunDto,
     CancelRunDto,
+    CopilotRunDto,
+    DashboardAssistantRunDto,
+    DashboardCopilotRunDto,
     EditQueuedRunDto,
     FollowUpRunDto,
     GetAutomationRunResponseDto,
@@ -18,6 +22,7 @@ from .._generated.models import (
     ModusRunDto,
     ResumeRunDto,
     RunAdmissionResponseDto,
+    RunEnvelopeDto,
     RunEventsPollEventDto,
     RunEventsPollResponseDto,
     RunEventsPollStatus,
@@ -35,7 +40,12 @@ ActiveRunsBySessionResponse = ActiveRunsBySessionResponseDto
 AgentRunCreateRequest = AgentRunDto
 SkillRunCreateRequest = SkillRunDto
 ModusRunCreateRequest = ModusRunDto
+ContextSuggestionRunCreateRequest = RunEnvelopeDto
 ResumeRunRequest = ResumeRunDto
+WorkflowCopilotRunCreateRequest = CopilotRunDto
+BrowserDraftRunCreateRequest = BrowserDraftRunDto
+DashboardAssistantRunCreateRequest = DashboardAssistantRunDto
+DashboardCopilotRunCreateRequest = DashboardCopilotRunDto
 CancelRunRequest = CancelRunDto
 InterruptRunRequest = InterruptRunDto
 EditQueuedRunRequest = EditQueuedRunDto
@@ -58,11 +68,16 @@ __all__ = [
     "AgentRunCreateRequest",
     "AgentRunListItem",
     "AgentRunListPage",
+    "BrowserDraftRunCreateRequest",
+    "WorkflowCopilotRunCreateRequest",
+    "DashboardAssistantRunCreateRequest",
+    "DashboardCopilotRunCreateRequest",
     "CancelRunRequest",
     "EditQueuedRunRequest",
     "FollowUpRunRequest",
     "InterruptRunRequest",
     "ModusRunCreateRequest",
+    "ContextSuggestionRunCreateRequest",
     "ResumeRunRequest",
     "RunAdmission",
     "RunEventsPoll",

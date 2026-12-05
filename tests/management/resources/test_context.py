@@ -33,7 +33,6 @@ def _context_item_wire(uid: str, context_type: str, content: dict) -> dict:
         "userFeedback": "neutral",
         "topics": [],
         "connectionId": None,
-        "selectionId": None,
         "dataPath": [],
         "createdAt": "2026-01-01T00:00:00.000Z",
         "updatedAt": "2026-01-01T00:00:00.000Z",
@@ -41,6 +40,7 @@ def _context_item_wire(uid: str, context_type: str, content: dict) -> dict:
 
 
 CREATED_RESP = {
+    "uid": "uid-abc-123",
     "contextItemId": "uid-abc-123",
     "kind": "note",
     "title": "Fiscal Year",
@@ -59,7 +59,7 @@ def test_context_create_note():
     )
     result = _client().context.create_note("Fiscal Year", "Feb 1 – Jan 31.")
     assert isinstance(result, CreatedContextItem)
-    assert result.context_item_id == "uid-abc-123"
+    assert result.uid == "uid-abc-123"
     assert result.kind == "note"
     body = json.loads(route.calls[0].request.read())
     assert body["title"] == "Fiscal Year"
@@ -309,8 +309,8 @@ def test_custom_context_items_create(client):
 
 @respx.mock
 def test_custom_context_item_relations_create(client):
-    route = respx.post(f"{BASE}/api/v1/context/custom-items/relations").mock(
-        return_value=httpx.Response(201, json={"upsertedCount": 1})
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/relations/batch").mock(
+        return_value=httpx.Response(201, json={"upsertedCount": 1, "relations": []})
     )
 
     count = client.context.custom_items.create_relations(
@@ -340,8 +340,8 @@ def test_custom_context_item_relations_create(client):
 @pytest.mark.asyncio
 @respx.mock
 async def test_custom_context_item_relations_create_async(async_client):
-    respx.post(f"{BASE}/api/v1/context/custom-items/relations").mock(
-        return_value=httpx.Response(201, json={"upsertedCount": 1})
+    respx.post(f"{BASE}/api/v1/context/custom-items/relations/batch").mock(
+        return_value=httpx.Response(201, json={"upsertedCount": 1, "relations": []})
     )
 
     count = await async_client.context.custom_items.create_relations(
@@ -387,7 +387,7 @@ def test_custom_context_items_update_and_delete(client):
 
 @respx.mock
 def test_custom_context_items_batch_delete(client):
-    route = respx.post(f"{BASE}/api/v1/context/custom-items/batchDelete").mock(
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/sources/billing-db/delete").mock(
         return_value=httpx.Response(
             200, json={"deletedCount": 3, "truncated": True, "nextCursor": "uid-9"}
         )
@@ -401,7 +401,6 @@ def test_custom_context_items_batch_delete(client):
     assert result.truncated is True
     assert result.next_cursor == "uid-9"
     assert json.loads(route.calls[0].request.read()) == {
-        "sourceId": "billing-db",
         "collectionId": "contracts",
         "externalId": "c-1",
         "kind": "entity_samples",

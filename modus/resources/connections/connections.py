@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from ..._generated.resources.consumption.connections import (
     _AsyncConnectionsResourceBase,
     _ConnectionsResourceBase,
 )
+from ..._openapi_invoke import invoke_operation, invoke_operation_async
+from ..._retry import async_with_retry, with_retry
 from ...types.connections import Connection
 
 
@@ -18,6 +20,29 @@ class ConnectionsResource(_ConnectionsResourceBase):
     client.connections.list()                          → Page[Connection]
     client.connections.find(name=\"...\")              → Connection | None
     """
+
+    def read(
+        self, connection_id: str, operation: str, input: Optional[dict[str, Any]] = None
+    ) -> dict[str, Any]:
+        """Read from a connection using a platform operation.
+
+        Args:
+            connection_id: Connection identifier.
+            operation: Platform read operation.
+            input: Operation-specific input.
+
+        Returns:
+            The operation-specific response.
+        """
+        return with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionCapabilitiesController_readConnection",
+                path_params={"connectionId": connection_id, "operationName": operation},
+                json_body={"input": input if input is not None else {}},
+            ),
+            self._config.max_retries,
+        )["result"]
 
     def find(
         self,
@@ -45,6 +70,21 @@ class ConnectionsResource(_ConnectionsResourceBase):
 
 class AsyncConnectionsResource(_AsyncConnectionsResourceBase):
     """Async read access to integration connections."""
+
+    async def read(
+        self, connection_id: str, operation: str, input: Optional[dict[str, Any]] = None
+    ) -> dict[str, Any]:
+        """Read from a connection using a platform operation."""
+        result = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionCapabilitiesController_readConnection",
+                path_params={"connectionId": connection_id, "operationName": operation},
+                json_body={"input": input if input is not None else {}},
+            ),
+            self._config.max_retries,
+        )
+        return result["result"]
 
     async def find(
         self,

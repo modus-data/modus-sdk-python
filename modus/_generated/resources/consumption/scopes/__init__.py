@@ -5,11 +5,19 @@ from __future__ import annotations
 from typing import Optional, Union
 
 from modus._config import ModusConfig
+from modus._generated.models import (
+    RouteScopeResponseDto,
+    ThreadUploadContentUrlDto,
+    ThreadUploadResultDto,
+    ThreadUploadUrlResponseDto,
+)
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._pagination import aip_list_params, build_aip_page_mapped, build_async_aip_page_mapped
 from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id, validate_page_size
+from modus.types import ScopeRouteRequest, ThreadUploadFileName, ThreadUploadRequest
+from modus.types.conversations import Conversation
 from modus.types.pagination import AsyncPage, Page
 from modus.types.scopes import Skill
 from modus.types.views import VariationView
@@ -124,6 +132,154 @@ class _ScopesResourceBase:
         )
         return Skill.model_validate(raw)
 
+    def route(self, request: ScopeRouteRequest) -> RouteScopeResponseDto:
+        """
+        Pick the scope for a chat message.
+
+        Picks which of the published scopes the caller may use fits a chat message, or the scopes to
+        offer the caller when it cannot pick one.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            request: Request body; see :class:`ScopeRouteRequest`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeRoutingController_route",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return RouteScopeResponseDto.model_validate(raw)
+
+    def create_upload_url(
+        self,
+        thread_id: Union[int, str],
+        request: ThreadUploadRequest,
+    ) -> ThreadUploadUrlResponseDto:
+        """
+        Create a conversation upload URL.
+
+        Creates a short-lived URL for uploading a file to a conversation.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            thread_id: Conversation thread identifier.
+            request: Request body; see :class:`ThreadUploadRequest`.
+        """
+        validate_id(thread_id, name="thread_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ThreadUploadsController_uploadUrl",
+                path_params={"threadId": thread_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ThreadUploadUrlResponseDto.model_validate(raw)
+
+    def finalize_upload(
+        self,
+        thread_id: Union[int, str],
+        upload_id: Union[int, str],
+        request: ThreadUploadFileName,
+    ) -> ThreadUploadResultDto:
+        """
+        Finalize a conversation upload.
+
+        Finalizes an uploaded file so it can be used in a conversation.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            thread_id: Conversation thread identifier.
+            upload_id: Upload identifier.
+            request: Request body; see :class:`ThreadUploadFileName`.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(upload_id, name="upload_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ThreadUploadsController_finalize",
+                path_params={"threadId": thread_id, "uploadId": upload_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ThreadUploadResultDto.model_validate(raw)
+
+    def get_upload_content_url(
+        self,
+        thread_id: Union[int, str],
+        upload_id: Union[int, str],
+        request: ThreadUploadFileName,
+    ) -> ThreadUploadContentUrlDto:
+        """
+        Get conversation upload content URL.
+
+        Returns a short-lived URL for the parsed content of an uploaded file.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            thread_id: Conversation thread identifier.
+            upload_id: Upload identifier.
+            request: Request body; see :class:`ThreadUploadFileName`.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(upload_id, name="upload_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ThreadUploadsController_content",
+                path_params={"threadId": thread_id, "uploadId": upload_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ThreadUploadContentUrlDto.model_validate(raw)
+
+    def get_assistant_history(
+        self,
+        thread_id: Union[int, str],
+        *,
+        before_message_index: Optional[int] = None,
+    ) -> Conversation:
+        """
+        Get assistant conversation history.
+
+        Returns the caller’s assistant conversation, with an optional earlier message window.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            thread_id: Assistant conversation thread id.
+            before_message_index: Read messages before this index.
+        """
+        validate_id(thread_id, name="thread_id")
+        query: dict = {}
+        if before_message_index is not None:
+            query["beforeMessageIndex"] = before_message_index
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AssistantsController_history",
+                path_params={"threadId": thread_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return Conversation.model_validate(raw)
+
 
 class _AsyncScopesResourceBase:
     """Generated base for the consumption ``scopes`` resource."""
@@ -229,3 +385,151 @@ class _AsyncScopesResourceBase:
             self._config.max_retries,
         )
         return Skill.model_validate(raw)
+
+    async def route(self, request: ScopeRouteRequest) -> RouteScopeResponseDto:
+        """
+        Pick the scope for a chat message.
+
+        Picks which of the published scopes the caller may use fits a chat message, or the scopes to
+        offer the caller when it cannot pick one.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            request: Request body; see :class:`ScopeRouteRequest`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeRoutingController_route",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return RouteScopeResponseDto.model_validate(raw)
+
+    async def create_upload_url(
+        self,
+        thread_id: Union[int, str],
+        request: ThreadUploadRequest,
+    ) -> ThreadUploadUrlResponseDto:
+        """
+        Create a conversation upload URL.
+
+        Creates a short-lived URL for uploading a file to a conversation.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            thread_id: Conversation thread identifier.
+            request: Request body; see :class:`ThreadUploadRequest`.
+        """
+        validate_id(thread_id, name="thread_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ThreadUploadsController_uploadUrl",
+                path_params={"threadId": thread_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ThreadUploadUrlResponseDto.model_validate(raw)
+
+    async def finalize_upload(
+        self,
+        thread_id: Union[int, str],
+        upload_id: Union[int, str],
+        request: ThreadUploadFileName,
+    ) -> ThreadUploadResultDto:
+        """
+        Finalize a conversation upload.
+
+        Finalizes an uploaded file so it can be used in a conversation.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            thread_id: Conversation thread identifier.
+            upload_id: Upload identifier.
+            request: Request body; see :class:`ThreadUploadFileName`.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(upload_id, name="upload_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ThreadUploadsController_finalize",
+                path_params={"threadId": thread_id, "uploadId": upload_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ThreadUploadResultDto.model_validate(raw)
+
+    async def get_upload_content_url(
+        self,
+        thread_id: Union[int, str],
+        upload_id: Union[int, str],
+        request: ThreadUploadFileName,
+    ) -> ThreadUploadContentUrlDto:
+        """
+        Get conversation upload content URL.
+
+        Returns a short-lived URL for the parsed content of an uploaded file.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            thread_id: Conversation thread identifier.
+            upload_id: Upload identifier.
+            request: Request body; see :class:`ThreadUploadFileName`.
+        """
+        validate_id(thread_id, name="thread_id")
+        validate_id(upload_id, name="upload_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ThreadUploadsController_content",
+                path_params={"threadId": thread_id, "uploadId": upload_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ThreadUploadContentUrlDto.model_validate(raw)
+
+    async def get_assistant_history(
+        self,
+        thread_id: Union[int, str],
+        *,
+        before_message_index: Optional[int] = None,
+    ) -> Conversation:
+        """
+        Get assistant conversation history.
+
+        Returns the caller’s assistant conversation, with an optional earlier message window.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            thread_id: Assistant conversation thread id.
+            before_message_index: Read messages before this index.
+        """
+        validate_id(thread_id, name="thread_id")
+        query: dict = {}
+        if before_message_index is not None:
+            query["beforeMessageIndex"] = before_message_index
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AssistantsController_history",
+                path_params={"threadId": thread_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return Conversation.model_validate(raw)

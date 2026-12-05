@@ -45,13 +45,18 @@ from ...types.agent_runs import (
     AgentRun,
     AgentRunCreateRequest,
     AgentRunListItem,
+    BrowserDraftRunCreateRequest,
     CancelRunRequest,
+    ContextSuggestionRunCreateRequest,
+    DashboardAssistantRunCreateRequest,
+    DashboardCopilotRunCreateRequest,
     FollowUpRunRequest,
     ModusRunCreateRequest,
     ResumeRunRequest,
     RunAdmission,
     RunEventsPoll,
     SkillRunCreateRequest,
+    WorkflowCopilotRunCreateRequest,
 )
 from ...types.pagination import AsyncPage, Page
 from ...types.runs import RunEvent
@@ -136,6 +141,11 @@ def _runs_list_params(
 def _request_body(body: Union[BaseModel, Mapping[str, Any]]) -> Dict[str, Any]:
     """Copy body and mint sessionId when omitted (parity with chat)."""
     return with_agent_run_session_id(body)
+
+
+def _stream_request_body(body: Union[BaseModel, Mapping[str, Any]]) -> Dict[str, Any]:
+    """Request assistant reset frames when a provider retries after emitting partial text."""
+    return {**_request_body(body), "streamProtocolVersion": 2}
 
 
 def _optional_body(body: Union[CancelRunRequest, Mapping[str, Any], None]) -> Dict[str, Any]:
@@ -496,6 +506,142 @@ class WorkflowRunsResource:
                 self._http,
                 "ModusRunsController_create",
                 json_body=_request_body(body),
+            )
+        )
+
+    def ask_dashboard(
+        self, dashboard_id: str, body: Union[DashboardAssistantRunCreateRequest, Mapping[str, Any]]
+    ) -> Iterator[RunEvent]:
+        """Ask about an authorized dashboard."""
+        validate_id(dashboard_id, name="dashboard_id")
+        return _parse_events(
+            invoke_operation_stream(
+                self._http, "DashboardAssistantController_createDashboard",
+                path_params={"dashboardId": dashboard_id}, json_body=_stream_request_body(body),
+            )
+        )
+
+    def ask_dashboard_element(
+        self, dashboard_id: str, element_id: str, body: Union[DashboardAssistantRunCreateRequest, Mapping[str, Any]]
+    ) -> Iterator[RunEvent]:
+        """Ask about a selected dashboard element."""
+        validate_id(dashboard_id, name="dashboard_id")
+        validate_id(element_id, name="element_id")
+        return _parse_events(
+            invoke_operation_stream(
+                self._http, "DashboardAssistantController_create",
+                path_params={"dashboardId": dashboard_id, "elementId": element_id}, json_body=_stream_request_body(body),
+            )
+        )
+
+    def edit_dashboard(
+        self, dashboard_id: str, body: Union[DashboardCopilotRunCreateRequest, Mapping[str, Any]]
+    ) -> Iterator[RunEvent]:
+        """Edit with the copilot on an authorized dashboard."""
+        validate_id(dashboard_id, name="dashboard_id")
+        return _parse_events(
+            invoke_operation_stream(
+                self._http, "DashboardCopilotController_createDashboard",
+                path_params={"dashboardId": dashboard_id}, json_body=_stream_request_body(body),
+            )
+        )
+
+    def edit_dashboard_element(
+        self, dashboard_id: str, element_id: str, body: Union[DashboardCopilotRunCreateRequest, Mapping[str, Any]]
+    ) -> Iterator[RunEvent]:
+        """Edit with the copilot on a selected dashboard element."""
+        validate_id(dashboard_id, name="dashboard_id")
+        validate_id(element_id, name="element_id")
+        return _parse_events(
+            invoke_operation_stream(
+                self._http, "DashboardCopilotController_create",
+                path_params={"dashboardId": dashboard_id, "elementId": element_id}, json_body=_stream_request_body(body),
+            )
+        )
+
+    def create_copilot(
+        self, workflow_id: Union[int, str], body: Union[WorkflowCopilotRunCreateRequest, Mapping[str, Any]]
+    ) -> Iterator[RunEvent]:
+        """Edit the requested workflow draft with the workflow builder.
+
+        Example:
+            >>> events = client.workflows.runs.create_copilot(42, {"message": "Explain this draft."})
+        """
+        validate_id(workflow_id, name="workflow_id")
+        return _parse_events(
+            invoke_operation_stream(
+                self._http, "PublicWorkflowCopilotController_create",
+                path_params={"workflowId": workflow_id}, json_body=_stream_request_body(body),
+            )
+        )
+
+    def create_browser_draft(
+        self, body: Union[BrowserDraftRunCreateRequest, Mapping[str, Any]]
+    ) -> Iterator[RunEvent]:
+        """Stream a replacement text proposal using the selected published scopes.
+
+        Example:
+            >>> events = client.workflows.runs.create_browser_draft({
+            ...     "message": "Rewrite this as a short reply.",
+            ...     "subordinateSkillIds": [42],
+            ...     "target": {"id": "reply", "value": "Thanks for sharing these notes."},
+            ... })
+        """
+        return _parse_events(
+            invoke_operation_stream(
+                self._http, "BrowserDraftController_create", json_body=_stream_request_body(body)
+            )
+        )
+
+    def create_suggestion(
+        self, suggestion_id: str, body: Union[ContextSuggestionRunCreateRequest, Mapping[str, Any]]
+    ) -> Iterator[RunEvent]:
+        """Start or continue an assistant discussion for a Context suggestion.
+
+        Args:
+            suggestion_id: ID of the suggestion to discuss.
+            body: Message and optional ``sessionId`` to reuse for follow-up turns.
+
+        Example:
+            >>> events = client.workflows.runs.create_suggestion("SUGGESTION_ID", {
+            ...     "message": "Explain the proposed change.",
+            ...     "sessionId": "suggestion-discussion",
+            ... })
+        """
+        validate_id(suggestion_id, name="suggestion_id")
+        return _parse_events(
+            invoke_operation_stream(
+                self._http,
+                "ContextSuggestionController_create",
+                path_params={"suggestionId": suggestion_id},
+                json_body=_stream_request_body(body),
+            )
+        )
+
+    def resume_suggestion(
+        self, suggestion_id: str, run_id: str, body: Union[ResumeRunRequest, Mapping[str, Any]]
+    ) -> Iterator[RunEvent]:
+        """Answer a change that is awaiting approval in a Context suggestion discussion.
+
+        Args:
+            suggestion_id: The suggestion discussed on the interrupted run.
+            run_id: ID of the interrupted run.
+            body: Decision and discussion session ID. An approval requires the exact
+                ``approvalTarget`` from the pending event.
+
+        Example:
+            >>> events = client.workflows.runs.resume_suggestion("SUGGESTION_ID", "RUN_ID", {
+            ...     "decision": "deny", "sessionId": "suggestion-discussion",
+            ... })
+        """
+        validate_id(suggestion_id, name="suggestion_id")
+        validate_id(run_id, name="run_id")
+        return _parse_events(
+            invoke_operation_stream(
+                self._http,
+                "ContextSuggestionController_resume",
+                path_params={"suggestionId": suggestion_id, "runId": run_id},
+                json_body={**_resume_body(body), "streamProtocolVersion": 2},
             )
         )
 
@@ -950,6 +1096,138 @@ class AsyncWorkflowRunsResource:
                 self._http,
                 "ModusRunsController_create",
                 json_body=_request_body(body),
+            )
+        ):
+            yield event
+
+    async def ask_dashboard(
+        self, dashboard_id: str, body: Union[DashboardAssistantRunCreateRequest, Mapping[str, Any]]
+    ) -> AsyncIterator[RunEvent]:
+        """Ask about an authorized dashboard."""
+        validate_id(dashboard_id, name="dashboard_id")
+        async for event in _parse_events_async(
+            invoke_operation_stream_async(
+                self._http, "DashboardAssistantController_createDashboard",
+                path_params={"dashboardId": dashboard_id}, json_body=_stream_request_body(body),
+            )
+        ):
+            yield event
+
+    async def ask_dashboard_element(
+        self, dashboard_id: str, element_id: str, body: Union[DashboardAssistantRunCreateRequest, Mapping[str, Any]]
+    ) -> AsyncIterator[RunEvent]:
+        """Ask about a selected dashboard element."""
+        validate_id(dashboard_id, name="dashboard_id")
+        validate_id(element_id, name="element_id")
+        async for event in _parse_events_async(
+            invoke_operation_stream_async(
+                self._http, "DashboardAssistantController_create",
+                path_params={"dashboardId": dashboard_id, "elementId": element_id}, json_body=_stream_request_body(body),
+            )
+        ):
+            yield event
+
+    async def edit_dashboard(
+        self, dashboard_id: str, body: Union[DashboardCopilotRunCreateRequest, Mapping[str, Any]]
+    ) -> AsyncIterator[RunEvent]:
+        """Edit with the copilot on an authorized dashboard."""
+        validate_id(dashboard_id, name="dashboard_id")
+        async for event in _parse_events_async(
+            invoke_operation_stream_async(
+                self._http, "DashboardCopilotController_createDashboard",
+                path_params={"dashboardId": dashboard_id}, json_body=_stream_request_body(body),
+            )
+        ):
+            yield event
+
+    async def edit_dashboard_element(
+        self, dashboard_id: str, element_id: str, body: Union[DashboardCopilotRunCreateRequest, Mapping[str, Any]]
+    ) -> AsyncIterator[RunEvent]:
+        """Edit with the copilot on a selected dashboard element."""
+        validate_id(dashboard_id, name="dashboard_id")
+        validate_id(element_id, name="element_id")
+        async for event in _parse_events_async(
+            invoke_operation_stream_async(
+                self._http, "DashboardCopilotController_create",
+                path_params={"dashboardId": dashboard_id, "elementId": element_id}, json_body=_stream_request_body(body),
+            )
+        ):
+            yield event
+
+    async def create_copilot(
+        self, workflow_id: Union[int, str], body: Union[WorkflowCopilotRunCreateRequest, Mapping[str, Any]]
+    ) -> AsyncIterator[RunEvent]:
+        """Stream the requested workflow's builder turn."""
+        validate_id(workflow_id, name="workflow_id")
+        async for event in _parse_events_async(
+            invoke_operation_stream_async(
+                self._http, "PublicWorkflowCopilotController_create",
+                path_params={"workflowId": workflow_id}, json_body=_stream_request_body(body),
+            )
+        ):
+            yield event
+
+    async def create_browser_draft(
+        self, body: Union[BrowserDraftRunCreateRequest, Mapping[str, Any]]
+    ) -> AsyncIterator[RunEvent]:
+        """Stream a replacement text proposal using the selected published scopes."""
+        async for event in _parse_events_async(
+            invoke_operation_stream_async(
+                self._http, "BrowserDraftController_create", json_body=_stream_request_body(body)
+            )
+        ):
+            yield event
+
+    async def create_suggestion(
+        self, suggestion_id: str, body: Union[ContextSuggestionRunCreateRequest, Mapping[str, Any]]
+    ) -> AsyncIterator[RunEvent]:
+        """Start or continue an assistant discussion for a Context suggestion.
+
+        Args:
+            suggestion_id: ID of the suggestion to discuss.
+            body: Message and optional ``sessionId`` to reuse for follow-up turns.
+
+        Example:
+            >>> events = client.workflows.runs.create_suggestion("SUGGESTION_ID", {
+            ...     "message": "Explain the proposed change.",
+            ...     "sessionId": "suggestion-discussion",
+            ... })
+        """
+        validate_id(suggestion_id, name="suggestion_id")
+        async for event in _parse_events_async(
+            invoke_operation_stream_async(
+                self._http,
+                "ContextSuggestionController_create",
+                path_params={"suggestionId": suggestion_id},
+                json_body=_stream_request_body(body),
+            )
+        ):
+            yield event
+
+    async def resume_suggestion(
+        self, suggestion_id: str, run_id: str, body: Union[ResumeRunRequest, Mapping[str, Any]]
+    ) -> AsyncIterator[RunEvent]:
+        """Answer a change that is awaiting approval in a Context suggestion discussion.
+
+        Args:
+            suggestion_id: The suggestion discussed on the interrupted run.
+            run_id: ID of the interrupted run.
+            body: Decision and discussion session ID. An approval requires the exact
+                ``approvalTarget`` from the pending event.
+
+        Example:
+            >>> events = client.workflows.runs.resume_suggestion("SUGGESTION_ID", "RUN_ID", {
+            ...     "decision": "deny", "sessionId": "suggestion-discussion",
+            ... })
+        """
+        validate_id(suggestion_id, name="suggestion_id")
+        validate_id(run_id, name="run_id")
+        async for event in _parse_events_async(
+            invoke_operation_stream_async(
+                self._http,
+                "ContextSuggestionController_resume",
+                path_params={"suggestionId": suggestion_id, "runId": run_id},
+                json_body={**_resume_body(body), "streamProtocolVersion": 2},
             )
         ):
             yield event

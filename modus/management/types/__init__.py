@@ -1,7 +1,9 @@
+from modus._generated import models as _models
 from modus.types.pagination import AsyncPage, Page
 
 from .agent_selection import AgentSelection, AgentSelectionEntry
 from .agents import Agent, AgentStatus, AgentType
+from .audit_events import AuditActor, AuditContext, AuditEvent
 from .context import (
     ContextItem,
     ContextItemAccess,
@@ -33,7 +35,87 @@ from .triggers import (
 from .workflow import WorkflowGraph
 from .workflows import Workflow, WorkflowStatus, WorkflowType, WorkflowVariation
 
+ActivateDirectorySync = _models.ActivateDirectorySyncDto
+ApproveAutomationRunStep = _models.ApproveAutomationRunStepDto
+ApproveSuggestion = _models.ApproveSuggestionDto
+AuditExportRequest = _models.ExportAuditEventsDto
+ConnectGitFork = _models.ConnectGitForkDto
+ConnectionSuggestionRequest = _models.ConnectionSuggestionRequestDto
+ContextSuggestion = _models.ContextSuggestionDto
+ContextSuggestionResolution = _models.SuggestionResolvedResponseDto
+ContextSuggestionUndo = _models.SuggestionUndoResponseDto
+CreateMemberGroup = _models.CreateMemberGroupDto
+CreatePersonalAssistant = _models.CreateAssistantDto
+CreateSupportTicket = _models.CreateSupportTicketDto
+MapDirectorySyncGroup = _models.DirectoryMappingTargetDto
+MapDirectorySyncGroups = _models.DirectoryMappingsDto
+McpServerProbeRequest = _models.ProbeMcpServerDto
+McpServerUnsavedTest = _models.TestUnsavedMcpServerDto
+MutateMembers = _models.MutateMembersDto
+OrganizationModelSettings = _models.OrganizationModelSettingsDto
+RenameConnection = _models.RenameConnectionDto
+ReplaceGroupAccess = _models.ReplaceGroupAccessDto
+ReplaceModelRouting = _models.ReplaceMappingsDto
+ReplaceSensitivityOverrides = _models.ReplaceSensitivityOverridesDto
+ResolveWorkspaceTreeDisplays = _models.ResolveWorkspaceTreeDisplaysDto
+ScopeGenerateDescriptionRequest = _models.GenerateDescriptionRequestDto
+ScopeMcpCreateRequest = _models.TestSaveRequestDto
+ScopeMcpDiscoverRequest = _models.DiscoverRequestDto
+SetOrgSetting = _models.SetOrgSettingDto
+StartConnectionDiscovery = _models.TriggerOrchestratorDto
+UpdateConnectionCachePolicy = _models.SaveCacheSettingsDto
+UpdateConnectionGroupAccess = _models.SaveConnectionGroupAccessDto
+UpdateConnectionProfiles = _models.SaveConnectionProfilesDto
+UpdateConnectionSettings = _models.SaveConnectionSettingsDto
+UpdateMemberGroup = _models.UpdateMemberGroupDto
+UpdateOrganization = _models.UpdateOrganizationDto
+UpdateOrganizationProfile = _models.UpdateOrganizationProfileDto
+UpdatePersonalAssistant = _models.AssistantSettingsDto
+UpdateWorkspaceAccess = _models.SaveWorkspaceAccessPreferencesDto
+UserPreferenceInput = _models.UserPreferenceInputDto
+
 __all__ = [
+    "ActivateDirectorySync",
+    "ApproveAutomationRunStep",
+    "ApproveSuggestion",
+    "AuditExportRequest",
+    "ConnectGitFork",
+    "ConnectionSuggestionRequest",
+    "ContextSuggestion",
+    "ContextSuggestionResolution",
+    "ContextSuggestionUndo",
+    "CreateMemberGroup",
+    "CreatePersonalAssistant",
+    "CreateSupportTicket",
+    "MapDirectorySyncGroup",
+    "MapDirectorySyncGroups",
+    "McpServerProbeRequest",
+    "McpServerUnsavedTest",
+    "MutateMembers",
+    "OrganizationModelSettings",
+    "RenameConnection",
+    "ReplaceGroupAccess",
+    "ReplaceModelRouting",
+    "ReplaceSensitivityOverrides",
+    "ResolveWorkspaceTreeDisplays",
+    "ScopeGenerateDescriptionRequest",
+    "ScopeMcpCreateRequest",
+    "ScopeMcpDiscoverRequest",
+    "SetOrgSetting",
+    "StartConnectionDiscovery",
+    "UpdateConnectionCachePolicy",
+    "UpdateConnectionGroupAccess",
+    "UpdateConnectionProfiles",
+    "UpdateConnectionSettings",
+    "UpdateMemberGroup",
+    "UpdateOrganization",
+    "UpdateOrganizationProfile",
+    "UpdatePersonalAssistant",
+    "UpdateWorkspaceAccess",
+    "UserPreferenceInput",
+    "AuditActor",
+    "AuditContext",
+    "AuditEvent",
     "Agent",
     "AgentSelection",
     "AgentSelectionEntry",

@@ -1,0 +1,132 @@
+# Auto-generated from the Modus API schema. Do not edit by hand.
+
+from __future__ import annotations
+
+from modus._config import ModusConfig
+from modus._generated.models import LlmProviderCatalogResponseDto, MappingsResponseDto
+from modus._http import AsyncHttpClient, HttpClient
+from modus._openapi_invoke import invoke_operation, invoke_operation_async
+from modus._retry import async_with_retry, with_retry
+from modus.management.types import ReplaceModelRouting
+
+
+class _LlmResourceBase:
+    """Generated base for the management ``llm`` resource."""
+
+    def __init__(self, http: HttpClient, config: ModusConfig) -> None:
+        self._http = http
+        self._config = config
+
+    def list_providers(self) -> LlmProviderCatalogResponseDto:
+        """
+        List LLM provider metadata.
+
+        Lists provider identifiers, aliases, types, and health without credential or configuration
+        details.
+
+        **Requires:** ``users:write``
+        """
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "LlmController_listProviderCatalog",
+            ),
+            self._config.max_retries,
+        )
+        return LlmProviderCatalogResponseDto.model_validate(raw)
+
+    def get_model_routing(self) -> MappingsResponseDto:
+        """
+        Get model routing configuration.
+
+        **Requires:** ``llm-routing:manage``
+        """
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "LlmController_getModelRouting",
+            ),
+            self._config.max_retries,
+        )
+        return MappingsResponseDto.model_validate(raw)
+
+    def replace_model_routing(self, request: ReplaceModelRouting) -> MappingsResponseDto:
+        """
+        Replace model routing configuration.
+
+        **Requires:** ``llm-routing:manage``
+
+        Args:
+            request: Request body; see :class:`ReplaceModelRouting`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "LlmController_replaceModelRouting",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return MappingsResponseDto.model_validate(raw)
+
+
+class _AsyncLlmResourceBase:
+    """Generated base for the management ``llm`` resource."""
+
+    def __init__(self, http: AsyncHttpClient, config: ModusConfig) -> None:
+        self._http = http
+        self._config = config
+
+    async def list_providers(self) -> LlmProviderCatalogResponseDto:
+        """
+        List LLM provider metadata.
+
+        Lists provider identifiers, aliases, types, and health without credential or configuration
+        details.
+
+        **Requires:** ``users:write``
+        """
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "LlmController_listProviderCatalog",
+            ),
+            self._config.max_retries,
+        )
+        return LlmProviderCatalogResponseDto.model_validate(raw)
+
+    async def get_model_routing(self) -> MappingsResponseDto:
+        """
+        Get model routing configuration.
+
+        **Requires:** ``llm-routing:manage``
+        """
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "LlmController_getModelRouting",
+            ),
+            self._config.max_retries,
+        )
+        return MappingsResponseDto.model_validate(raw)
+
+    async def replace_model_routing(self, request: ReplaceModelRouting) -> MappingsResponseDto:
+        """
+        Replace model routing configuration.
+
+        **Requires:** ``llm-routing:manage``
+
+        Args:
+            request: Request body; see :class:`ReplaceModelRouting`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "LlmController_replaceModelRouting",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return MappingsResponseDto.model_validate(raw)

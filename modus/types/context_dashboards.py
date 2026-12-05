@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .._generated.models import (
+    CreatedDashboardElementResponseDto,
     DashboardAccessDto,
     DashboardDefinitionDto,
     DashboardDraftSnapshotDto,
@@ -18,6 +19,7 @@ from .._generated.models import (
     DashboardLayoutElementDto,
     DashboardSharedUserDto,
     DashboardSharePermission,
+    DashboardTabDto,
     DashboardVersionDto,
     DashboardVersionKind,
     DashboardView,
@@ -33,10 +35,12 @@ DashboardElement = DashboardElementDto
 DashboardElementLayout = DashboardElementLayoutDto
 DashboardElementPatch = DashboardElementPatchDto
 DashboardElementResult = DashboardElementResponseDto
+CreatedDashboardElement = CreatedDashboardElementResponseDto
 DashboardElementsList = DashboardElementsListResponseDto
 DashboardElementSummary = DashboardElementSummaryDto
 DashboardGroupPermission = DashboardGroupPermissionDto
 DashboardLayoutElement = DashboardLayoutElementDto
+DashboardTab = DashboardTabDto
 DashboardPublishResult = PublishDashboardResponseDto
 DashboardSharedUser = DashboardSharedUserDto
 DashboardVersion = DashboardVersionDto
@@ -51,10 +55,12 @@ __all__ = [
     "DashboardElementLayout",
     "DashboardElementPatch",
     "DashboardElementResult",
+    "CreatedDashboardElement",
     "DashboardElementSummary",
     "DashboardElementsList",
     "DashboardGroupPermission",
     "DashboardLayoutElement",
+    "DashboardTab",
     "DashboardPublishResult",
     "DashboardSharePermission",
     "DashboardSharedUser",

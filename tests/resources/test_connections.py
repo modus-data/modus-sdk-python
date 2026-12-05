@@ -66,3 +66,31 @@ def test_connections_find_missing():
     )
     client = Modus(api_key="modus_test", base_url="https://api.test")
     assert client.connections.find(name="nonexistent") is None
+
+
+@respx.mock
+def test_connection_read_forwards_operation_and_input():
+    import json
+
+    connection_id = SAMPLE_CONNECTION['id']
+    route = respx.post(f'https://api.test/api/v1/connections/{connection_id}/reads/query/invoke').mock(
+        return_value=httpx.Response(200, json={'result': {'rows': [{'value': 1}]}})
+    )
+    client = Modus(api_key='modus_test', base_url='https://api.test')
+    assert client.connections.read(connection_id, 'query', {'sql': 'SELECT 1'}) == {'rows': [{'value': 1}]}
+    assert json.loads(route.calls[0].request.content) == {'input': {'sql': 'SELECT 1'}}
+
+
+@respx.mock
+def test_prepare_approval_delivery_forwards_recipient():
+    import json
+
+    from modus.management import ModusManagement
+
+    connection_id = SAMPLE_CONNECTION['id']
+    route = respx.post(f'https://api.test/api/v1/connections/{connection_id}/approval-delivery/prepare').mock(
+        return_value=httpx.Response(200, json={'result': {'id': 'recipient'}})
+    )
+    client = ModusManagement(api_key='modus_test', base_url='https://api.test')
+    assert client.connections.prepare_approval_delivery(connection_id, 'approver@example.test') == {'id': 'recipient'}
+    assert json.loads(route.calls[0].request.content) == {'approverEmail': 'approver@example.test'}

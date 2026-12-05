@@ -53,9 +53,10 @@ class _ScopesSupervisionResourceBase:
         """
         Replace draft subordinate supervision list.
 
-        Writes the supplied subordinate id list into the draft variation. Replaces the previous list
-        fully — supply an empty array to clear all subordinates. Requires manage permission on the
-        supervisor; the change is not visible to runners until the scope is deployed.
+        Replaces the draft subordinate list; an empty array clears it. Each scope you add must exist
+        and be one you can use; scopes already listed can be kept or removed. Requires manage
+        permission on the supervisor. A deployed scope picks it up at the next deploy; a
+        never-deployed one shows it at once.
 
         **Requires:** ``scopes:write``
 
@@ -63,7 +64,9 @@ class _ScopesSupervisionResourceBase:
             supervision: Request body; see :class:`SetSupervisionRequestDto`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = supervision.model_dump(by_alias=True, exclude_none=False)
+        body = supervision.model_dump(
+            mode="json", by_alias=True, exclude_none=False, exclude_unset=True
+        )
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -79,9 +82,9 @@ class _ScopesSupervisionResourceBase:
         """
         Replace active subordinate supervision list.
 
-        Writes directly into the active variation supervision set, bypassing the draft deploy cycle.
-        Requires ``scopes:write`` plus manage permission on the supervisor. Use to correct a live
-        supervision graph without going through the builder.
+        Replaces the active subordinate list without a deploy; an empty array clears it. Each scope
+        you add must exist and be one you can use; scopes already in the list can be kept or
+        removed. Requires manage permission on the supervisor.
 
         **Requires:** ``scopes:write``
 
@@ -89,7 +92,9 @@ class _ScopesSupervisionResourceBase:
             supervision: Request body; see :class:`SetSupervisionRequestDto`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = supervision.model_dump(by_alias=True, exclude_none=False)
+        body = supervision.model_dump(
+            mode="json", by_alias=True, exclude_none=False, exclude_unset=True
+        )
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -147,9 +152,10 @@ class _AsyncScopesSupervisionResourceBase:
         """
         Replace draft subordinate supervision list.
 
-        Writes the supplied subordinate id list into the draft variation. Replaces the previous list
-        fully — supply an empty array to clear all subordinates. Requires manage permission on the
-        supervisor; the change is not visible to runners until the scope is deployed.
+        Replaces the draft subordinate list; an empty array clears it. Each scope you add must exist
+        and be one you can use; scopes already listed can be kept or removed. Requires manage
+        permission on the supervisor. A deployed scope picks it up at the next deploy; a
+        never-deployed one shows it at once.
 
         **Requires:** ``scopes:write``
 
@@ -157,7 +163,9 @@ class _AsyncScopesSupervisionResourceBase:
             supervision: Request body; see :class:`SetSupervisionRequestDto`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = supervision.model_dump(by_alias=True, exclude_none=False)
+        body = supervision.model_dump(
+            mode="json", by_alias=True, exclude_none=False, exclude_unset=True
+        )
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -173,9 +181,9 @@ class _AsyncScopesSupervisionResourceBase:
         """
         Replace active subordinate supervision list.
 
-        Writes directly into the active variation supervision set, bypassing the draft deploy cycle.
-        Requires ``scopes:write`` plus manage permission on the supervisor. Use to correct a live
-        supervision graph without going through the builder.
+        Replaces the active subordinate list without a deploy; an empty array clears it. Each scope
+        you add must exist and be one you can use; scopes already in the list can be kept or
+        removed. Requires manage permission on the supervisor.
 
         **Requires:** ``scopes:write``
 
@@ -183,7 +191,9 @@ class _AsyncScopesSupervisionResourceBase:
             supervision: Request body; see :class:`SetSupervisionRequestDto`.
         """
         validate_id(self._scope_id, name="scope_id")
-        body = supervision.model_dump(by_alias=True, exclude_none=False)
+        body = supervision.model_dump(
+            mode="json", by_alias=True, exclude_none=False, exclude_unset=True
+        )
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,

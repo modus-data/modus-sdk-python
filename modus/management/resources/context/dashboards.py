@@ -22,17 +22,18 @@ from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id
 
 from ...types.context_dashboards import (
+    CreatedDashboardElement,
     Dashboard,
     DashboardAccess,
     DashboardDefinition,
     DashboardElementKind,
     DashboardElementLayout,
     DashboardElementPatch,
-    DashboardElementResult,
     DashboardGroupPermission,
     DashboardLayoutElement,
     DashboardPublishResult,
     DashboardSharedUser,
+    DashboardTab,
     DashboardView,
     DashboardVisibility,
 )
@@ -41,6 +42,7 @@ ElementKindInput = Union[DashboardElementKind, str]
 LayoutInput = Union[DashboardElementLayout, Mapping[str, int]]
 PatchInput = Union[DashboardElementPatch, Mapping[str, Any]]
 LayoutElementInput = Union[DashboardLayoutElement, Mapping[str, Any]]
+TabInput = Union[DashboardTab, Mapping[str, Any]]
 ViewInput = Union[DashboardView, str]
 DefinitionInput = Union[DashboardDefinition, Mapping[str, Any]]
 AccessInput = Union[DashboardAccess, Mapping[str, Any]]
@@ -68,13 +70,14 @@ def _omit_none(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _create_body(
-    expected_revision: int, kind: ElementKindInput, title: str, layout: LayoutInput
+    expected_revision: int, kind: ElementKindInput, title: str, layout: LayoutInput, tab_id: Optional[str]
 ) -> Dict[str, Any]:
     return {
         "expectedRevision": expected_revision,
         "kind": _enum_value(kind),
         "title": title,
         "layout": _wire(layout),
+        **({"tabId": tab_id} if tab_id is not None else {}),
     }
 
 
@@ -83,11 +86,12 @@ def _update_body(expected_revision: int, patch: PatchInput) -> Dict[str, Any]:
 
 
 def _layout_body(
-    expected_revision: int, elements: Sequence[LayoutElementInput]
+    expected_revision: int, elements: Sequence[LayoutElementInput], tabs: Optional[Sequence[TabInput]]
 ) -> Dict[str, Any]:
     return {
         "expectedRevision": expected_revision,
         "elements": [_wire(element) for element in elements],
+        **({"tabs": [_wire(tab) for tab in tabs]} if tabs is not None else {}),
     }
 
 
@@ -149,7 +153,7 @@ class DashboardElementsResource(_ContextDashboardsElementsResourceBase):
 
     mgmt.context.dashboards.elements(dashboard_id).list()                → DashboardElementsList
     mgmt.context.dashboards.elements(dashboard_id).get(element_id)       → DashboardElementResult
-    mgmt.context.dashboards.elements(dashboard_id).create(...)           → DashboardElementResult
+    mgmt.context.dashboards.elements(dashboard_id).create(...)           → CreatedDashboardElement
     mgmt.context.dashboards.elements(dashboard_id).update(element_id, ...) → Dashboard
     """
 
@@ -163,7 +167,8 @@ class DashboardElementsResource(_ContextDashboardsElementsResourceBase):
         kind: ElementKindInput,
         title: str,
         layout: LayoutInput,
-    ) -> DashboardElementResult:
+        tab_id: Optional[str] = None,
+    ) -> CreatedDashboardElement:
         """Add a blank tile or filter to the dashboard draft.
 
         The new element gets its id from Modus; configure it afterwards with
@@ -173,6 +178,7 @@ class DashboardElementsResource(_ContextDashboardsElementsResourceBase):
             expected_revision: The ``draft_revision`` your change is based on.
             kind: ``chart``, ``kpi``, ``table``, ``markdown`` or ``filter``.
             title: Title shown on the element.
+            tab_id: Destination tab id; defaults to the first tab.
             layout: Grid position with ``x`` (0-11), ``y``, ``w`` (1-12) and ``h``,
                 as a ``DashboardElementLayout`` or a dict.
 
@@ -193,7 +199,7 @@ class DashboardElementsResource(_ContextDashboardsElementsResourceBase):
             ... )
             >>> created.element.id
         """
-        body = _create_body(expected_revision, kind, title, layout)
+        body = _create_body(expected_revision, kind, title, layout, tab_id)
         data = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -203,7 +209,7 @@ class DashboardElementsResource(_ContextDashboardsElementsResourceBase):
             ),
             self._config.max_retries,
         )
-        return DashboardElementResult.model_validate(data)
+        return CreatedDashboardElement.model_validate(data)
 
     def update(
         self, element_id: str, *, expected_revision: int, patch: PatchInput
@@ -545,12 +551,15 @@ class DashboardsResource(_ContextDashboardsResourceBase):
         *,
         expected_revision: int,
         elements: Sequence[LayoutElementInput],
+        tabs: Optional[Sequence[TabInput]] = None,
     ) -> Dashboard:
         """Move or resize several tiles and filters in one change.
 
         Args:
             dashboard_id: Id of the dashboard.
             expected_revision: The ``draft_revision`` your change is based on.
+            tabs: Complete ordered tab list, including names and element ids.
+                Use an empty elements list for tab-only changes.
             elements: Every element to place, each with ``element_id`` and its
                 final ``layout``, as ``DashboardLayoutElement`` values or dicts
                 such as ``{"elementId": "...", "layout": {"x": 0, "y": 0, "w": 6, "h": 4}}``.
@@ -570,7 +579,7 @@ class DashboardsResource(_ContextDashboardsResourceBase):
             ... )
         """
         validate_id(dashboard_id, name="dashboard_id")
-        body = _layout_body(expected_revision, elements)
+        body = _layout_body(expected_revision, elements, tabs)
         data = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -596,9 +605,10 @@ class AsyncDashboardElementsResource(_AsyncContextDashboardsElementsResourceBase
         kind: ElementKindInput,
         title: str,
         layout: LayoutInput,
-    ) -> DashboardElementResult:
+        tab_id: Optional[str] = None,
+    ) -> CreatedDashboardElement:
         """Add a blank tile or filter to the dashboard draft. See the sync ``create``."""
-        body = _create_body(expected_revision, kind, title, layout)
+        body = _create_body(expected_revision, kind, title, layout, tab_id)
         data = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -608,7 +618,7 @@ class AsyncDashboardElementsResource(_AsyncContextDashboardsElementsResourceBase
             ),
             self._config.max_retries,
         )
-        return DashboardElementResult.model_validate(data)
+        return CreatedDashboardElement.model_validate(data)
 
     async def update(
         self, element_id: str, *, expected_revision: int, patch: PatchInput
@@ -767,10 +777,11 @@ class AsyncDashboardsResource(_AsyncContextDashboardsResourceBase):
         *,
         expected_revision: int,
         elements: Sequence[LayoutElementInput],
+        tabs: Optional[Sequence[TabInput]] = None,
     ) -> Dashboard:
         """Move or resize several tiles and filters in one change. See the sync ``update_layout``."""
         validate_id(dashboard_id, name="dashboard_id")
-        body = _layout_body(expected_revision, elements)
+        body = _layout_body(expected_revision, elements, tabs)
         data = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,

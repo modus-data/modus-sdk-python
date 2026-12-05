@@ -7,6 +7,7 @@ import pytest
 import respx
 from modus.management import AsyncModusManagement, ModusManagement
 from modus.management.types.context_dashboards import (
+    CreatedDashboardElement,
     Dashboard,
     DashboardDraftSnapshot,
     DashboardElement,
@@ -172,7 +173,7 @@ def _element_result(element: dict, revision: int = 3) -> dict:
 
 def test_models_validate_service_payloads():
     listed = DashboardElementsList.model_validate(
-        {"dashboardId": DASH, "draftRevision": 3, "elements": [TILE_SUMMARY, FILTER_SUMMARY, RANGE_SUMMARY]}
+        {"dashboardId": DASH, "draftRevision": 3, "tabs": [{"id": "overview", "title": "Overview", "elementIds": []}], "elements": [TILE_SUMMARY, FILTER_SUMMARY, RANGE_SUMMARY]}
     )
     assert listed.elements[1].layout is None
     assert listed.elements[0].sql_references is None
@@ -196,7 +197,7 @@ def test_elements_list():
     respx.get(ELEMENTS_URL).mock(
         return_value=httpx.Response(
             200,
-            json={"dashboardId": DASH, "draftRevision": 3, "elements": [TILE_SUMMARY, FILTER_SUMMARY]},
+            json={"dashboardId": DASH, "draftRevision": 3, "tabs": [{"id": "overview", "title": "Overview", "elementIds": []}], "elements": [TILE_SUMMARY, FILTER_SUMMARY]},
         )
     )
     result = _client().context.dashboards.elements(DASH).list()
@@ -250,7 +251,7 @@ def test_elements_get_url_encodes_element_id():
 @respx.mock
 def test_elements_create_sends_body_from_plain_values():
     route = respx.post(ELEMENTS_URL).mock(
-        return_value=httpx.Response(201, json=_element_result({**CHART_ELEMENT, "id": "new"}, 4))
+        return_value=httpx.Response(201, json={**_element_result({**CHART_ELEMENT, "id": "new"}, 4), "id": "new"})
     )
     result = _client().context.dashboards.elements(DASH).create(
         expected_revision=3,
@@ -259,6 +260,7 @@ def test_elements_create_sends_body_from_plain_values():
         layout={"x": 0, "y": 2, "w": 6, "h": 4},
     )
     assert result.element.id == "new"
+    assert result.id == "new"
     assert result.draft_revision == 4
     body = json.loads(route.calls[0].request.read())
     assert body == {
@@ -272,7 +274,7 @@ def test_elements_create_sends_body_from_plain_values():
 @respx.mock
 def test_elements_create_accepts_typed_values():
     route = respx.post(ELEMENTS_URL).mock(
-        return_value=httpx.Response(201, json=_element_result(RAW_FILTER_ELEMENT, 4))
+        return_value=httpx.Response(201, json={**_element_result(RAW_FILTER_ELEMENT, 4), "id": RAW_FILTER_ELEMENT["id"]})
     )
     _client().context.dashboards.elements(DASH).create(
         expected_revision=3,
@@ -384,6 +386,14 @@ def test_update_layout():
     }
 
 
+@respx.mock
+def test_updates_tabs_without_positions():
+    route = respx.patch(LAYOUT_URL).mock(return_value=httpx.Response(200, json=DASHBOARD))
+    tabs = [{"id": "overview", "title": "Costs", "elementIds": ["tile-1"]}]
+    _client().context.dashboards.update_layout(DASH, expected_revision=3, elements=[], tabs=tabs)
+    assert json.loads(route.calls[0].request.read()) == {"expectedRevision": 3, "elements": [], "tabs": tabs}
+
+
 @pytest.mark.parametrize("bad", ["", "   "])
 def test_empty_document_ids_rejected_locally(bad):
     dashboards = _client().context.dashboards
@@ -432,7 +442,7 @@ def test_empty_ids_rejected_locally(bad):
 async def test_async_elements_list_and_get():
     respx.get(ELEMENTS_URL).mock(
         return_value=httpx.Response(
-            200, json={"dashboardId": DASH, "draftRevision": 3, "elements": [RANGE_SUMMARY]}
+            200, json={"dashboardId": DASH, "draftRevision": 3, "tabs": [{"id": "overview", "title": "Overview", "elementIds": []}], "elements": [RANGE_SUMMARY]}
         )
     )
     respx.get(f"{ELEMENTS_URL}/period").mock(
@@ -451,7 +461,7 @@ async def test_async_elements_list_and_get():
 @respx.mock
 async def test_async_writes_send_bodies():
     create = respx.post(ELEMENTS_URL).mock(
-        return_value=httpx.Response(201, json=_element_result(KPI_ELEMENT, 4))
+        return_value=httpx.Response(201, json={**_element_result(KPI_ELEMENT, 4), "id": KPI_ELEMENT["id"]})
     )
     update = respx.patch(f"{ELEMENTS_URL}/tile-1").mock(
         return_value=httpx.Response(200, json=DASHBOARD)
@@ -472,7 +482,7 @@ async def test_async_writes_send_bodies():
             expected_revision=4,
             elements=[{"elementId": "tile-1", "layout": {"x": 2, "y": 0, "w": 4, "h": 2}}],
         )
-    assert isinstance(created, DashboardElementResult)
+    assert isinstance(created, CreatedDashboardElement)
     assert isinstance(updated, Dashboard)
     assert isinstance(laid_out, Dashboard)
     assert json.loads(create.calls[0].request.read()) == {

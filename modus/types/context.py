@@ -40,12 +40,7 @@ ContextItemSharedUser = ContextItemSharedUserDto
 
 
 class CreatedContextItem(CreatedContextItemResponseDto):
-    """Create response with ``uid`` aliased to ``context_item_id`` for list/get parity."""
-
-    @property
-    def uid(self) -> str:
-        """Context item UUID — same value as ``context_item_id`` on create responses."""
-        return self.context_item_id
+    """Create response; ``uid`` names the created item, as on list and get."""
 
 
 class CreatedCustomContextItem(TypedDict):

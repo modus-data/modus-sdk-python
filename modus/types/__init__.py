@@ -1,5 +1,7 @@
 """Public types exported by the Modus SDK."""
 
+from modus._generated import models as _models
+
 from .agent_runs import (
     ActiveConversationRun,
     ActiveConversationRunListPage,
@@ -8,7 +10,11 @@ from .agent_runs import (
     AgentRun,
     AgentRunCreateRequest,
     AgentRunListItem,
+    BrowserDraftRunCreateRequest,
     CancelRunRequest,
+    ContextSuggestionRunCreateRequest,
+    DashboardAssistantRunCreateRequest,
+    DashboardCopilotRunCreateRequest,
     EditQueuedRunRequest,
     FollowUpRunRequest,
     InterruptRunRequest,
@@ -63,7 +69,22 @@ from .skills import Skill, SkillStatus
 from .suggestions import SuggestionEventSource, SuggestionEventType, SuggestionQuestion
 from .workflows import Workflow, WorkflowStatus, WorkflowType, WorkflowVariation
 
+CategorizeIntegrationActions = _models.CategorizePipedreamActionsDto
+CompletionRequest = _models.CompletionRequestDto
+ConversationRenameRequest = _models.RenameConversationRequestDto
+InvokeConnectionAction = _models.InvokeConnectionActionDto
+ScopeRouteRequest = _models.RouteScopeRequestDto
+ThreadUploadFileName = _models.ThreadUploadFileNameDto
+ThreadUploadRequest = _models.ThreadUploadUrlDto
+
 __all__ = [
+    "CategorizeIntegrationActions",
+    "CompletionRequest",
+    "ConversationRenameRequest",
+    "InvokeConnectionAction",
+    "ScopeRouteRequest",
+    "ThreadUploadFileName",
+    "ThreadUploadRequest",
     "ActiveConversationRun",
     "ActiveConversationRunListPage",
     "ActiveRunsBySessionRequest",
@@ -72,6 +93,10 @@ __all__ = [
     "AgentRun",
     "AgentRunCreateRequest",
     "AgentRunListItem",
+    "BrowserDraftRunCreateRequest",
+    "DashboardAssistantRunCreateRequest",
+    "DashboardCopilotRunCreateRequest",
+    "ContextSuggestionRunCreateRequest",
     "AgentStatus",
     "AgentType",
     "AsyncPage",

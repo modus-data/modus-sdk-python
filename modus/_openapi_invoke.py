@@ -82,13 +82,13 @@ def invoke_operation(
     if method == "GET":
         return http.get(path, params=params, base_url=base_url)
     if method == "POST":
-        return http.post(path, json=json_body, base_url=base_url, idempotent=op["idempotent"])
+        return http.post(path, json=json_body, params=params, base_url=base_url, idempotent=op["idempotent"])
     if method == "PATCH":
         return http.patch(path, json=json_body, params=params, base_url=base_url)
     if method == "PUT":
         return http.put(path, json=json_body, params=params, base_url=base_url)
     if method == "DELETE":
-        return http.delete(path, base_url=base_url)
+        return http.delete(path, json=json_body, params=params, base_url=base_url)
     raise ValueError(f"Unsupported HTTP method {method!r}")
 
 
@@ -127,14 +127,14 @@ async def invoke_operation_async(
         return await http.get(path, params=params, base_url=base_url)
     if method == "POST":
         return await http.post(
-            path, json=json_body, base_url=base_url, idempotent=op["idempotent"]
+            path, json=json_body, params=params, base_url=base_url, idempotent=op["idempotent"]
         )
     if method == "PATCH":
         return await http.patch(path, json=json_body, params=params, base_url=base_url)
     if method == "PUT":
         return await http.put(path, json=json_body, params=params, base_url=base_url)
     if method == "DELETE":
-        return await http.delete(path, base_url=base_url)
+        return await http.delete(path, json=json_body, params=params, base_url=base_url)
     raise ValueError(f"Unsupported HTTP method {method!r}")
 
 
