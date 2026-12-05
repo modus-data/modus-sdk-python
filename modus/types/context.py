@@ -10,6 +10,7 @@ from .._generated.models import (
     ContextItemAncestorDto,
     ContextItemDto,
     ContextItemGroupPermissionDto,
+    ContextItemMutationDto,
     ContextItemSharedUserDto,
     ContextItemSharePermission,
     ContextItemVisibility,
@@ -31,6 +32,7 @@ from .._generated.models import (
     UpdateScopeContextItemDto,
 )
 
+ContextItemMutation = ContextItemMutationDto
 ScopeContextItem = ScopeContextItemDto
 ScopeContextItemMutation = ScopeContextItemMutationDto
 CreateScopeUserContent = CreateScopeUserContentDto
@@ -90,6 +92,7 @@ __all__ = [
     "ContextItemAncestor",
     "ContextItemAncestorDto",
     "ContextItemDeletion",
+    "ContextItemMutation",
     "ContextItemMove",
     "ContextItemDto",
     "ContextItemLookupRow",

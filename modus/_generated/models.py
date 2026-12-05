@@ -969,6 +969,11 @@ class ContextItemKind(str, Enum):
     link = 'link'
 
 
+class ContextItemMutationDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str = Field(..., description='UID of the created or updated context item.')
+
+
 class ContextItemSharePermission(str, Enum):
     __str__ = str.__str__
     use = 'use'

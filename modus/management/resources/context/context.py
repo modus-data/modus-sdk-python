@@ -26,6 +26,10 @@ from modus._generated.resources.management.context.graph import (
     _AsyncContextGraphResourceBase,
     _ContextGraphResourceBase,
 )
+from modus._generated.resources.management.context.item_actions import (
+    _AsyncContextItemActionsResourceBase,
+    _ContextItemActionsResourceBase,
+)
 from modus._generated.resources.management.context.org_learnings import (
     _AsyncContextOrgLearningsResourceBase,
     _ContextOrgLearningsResourceBase,
@@ -57,6 +61,14 @@ from .custom_items import AsyncCustomContextItemsResource, CustomContextItemsRes
 from .dashboards import AsyncDashboardsResource, DashboardsResource
 from .files import AsyncContextFilesResource, ContextFilesResource
 from .items import AsyncContextItemsResource, ContextItemsResource
+
+
+class ContextItemActionsResource(_ContextItemActionsResourceBase):
+    """Create and patch typed context content, or delete an authorized context tree."""
+
+
+class AsyncContextItemActionsResource(_AsyncContextItemActionsResourceBase):
+    """Manage typed context content asynchronously."""
 
 
 class ContextSuggestionsResource(_ContextSuggestionsResourceBase):
@@ -140,6 +152,7 @@ class ContextResource:
     def __init__(self, http: HttpClient, config: ModusConfig) -> None:
         self._http = http
         self._config = config
+        self.item_actions = ContextItemActionsResource(http, config)
         self.items = ContextItemsResource(http, config)
         self.custom_items = CustomContextItemsResource(http, config)
         self.files = ContextFilesResource(http, config)
@@ -430,6 +443,7 @@ class AsyncContextResource:
     def __init__(self, http: AsyncHttpClient, config: ModusConfig) -> None:
         self._http = http
         self._config = config
+        self.item_actions = AsyncContextItemActionsResource(http, config)
         self.items = AsyncContextItemsResource(http, config)
         self.custom_items = AsyncCustomContextItemsResource(http, config)
         self.files = AsyncContextFilesResource(http, config)

@@ -30,3 +30,18 @@ Create and update context items (``mgmt.context``).
 .. autoclass:: modus.management.resources.context.files.AsyncContextFilesResource
    :members:
    :exclude-members: __init__
+
+Typed item actions
+------------------
+
+Use ``mgmt.context.item_actions`` for validated content patches and confirmed tree deletion.
+
+.. autoclass:: modus.management.resources.context.context.ContextItemActionsResource
+   :members:
+   :inherited-members:
+   :exclude-members: __init__
+
+.. autoclass:: modus.management.resources.context.context.AsyncContextItemActionsResource
+   :members:
+   :inherited-members:
+   :exclude-members: __init__
