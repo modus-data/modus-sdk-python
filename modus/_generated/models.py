@@ -8893,6 +8893,12 @@ class SkillVariationDto(BaseModel):
         description='Ordered list of instruction blocks. Each entry is a free-form string the builder rendered into the system prompt.',
         examples=[['Be concise.', 'Always justify the score.']],
     )
+    cite_sources: bool | None = Field(
+        None,
+        alias='citeSources',
+        description="Whether the scope cites its sources inline: each statement that relies on retrieved context is followed by a link to the item it came from, or by the item's name where the item has no URL. It has no effect while citations are not available to the organization, or in a workflow step that runs unattended. Off unless set.",
+        examples=[False],
+    )
     model: str = Field(
         ...,
         description='Provider-prefixed model id. The orchestrator routes by prefix.',
@@ -9033,6 +9039,12 @@ class UpdateSkillDto(BaseModel):
         None,
         description='Updated instruction fragments. Replaces the prior list when present; `null` clears it.',
         examples=[['You are a senior data analyst.']],
+    )
+    cite_sources: bool | None = Field(
+        None,
+        alias='citeSources',
+        description="Whether the scope cites its sources inline: each statement that relies on retrieved context is followed by a link to the item it came from, or by the item's name where the item has no URL. It has no effect while citations are not available to the organization, or in a workflow step that runs unattended. Off unless set; `null` turns it off.",
+        examples=[True],
     )
     toolset: dict[str, Any] | None = Field(
         None,
