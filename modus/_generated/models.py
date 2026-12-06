@@ -13,6 +13,7 @@ class Visibility(str, Enum):
     __str__ = str.__str__
     shared = 'shared'
     private = 'private'
+    custom = 'custom'
 
 
 class Scope(str, Enum):
@@ -150,33 +151,6 @@ class AgentSelectionEntryDto(BaseModel):
     )
     tool_restrictions: list[str] | None = Field(
         None, description='Optional allowlist of tools the step may call.'
-    )
-
-
-class AgentSharedUserDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    email: str = Field(
-        ...,
-        description='Lowercased email of a user explicitly granted access to a private workflow.',
-        examples=['alice@example.com'],
-    )
-    added_at: str | None = Field(
-        None,
-        alias='addedAt',
-        description='ISO-8601 timestamp at which this user was added to the share list.',
-        examples=['2026-05-01T10:00:00Z'],
-    )
-    added_by: str | None = Field(
-        None,
-        alias='addedBy',
-        description='Clerk user id of the principal that added this share entry.',
-        examples=['user_2abc'],
-    )
-    user_id: str | None = Field(
-        None,
-        alias='userId',
-        description='Clerk user id of the invited principal (optional — email is the primary key).',
-        examples=['user_2xyz'],
     )
 
 
@@ -994,6 +968,7 @@ class ContextItemVisibility(str, Enum):
     __str__ = str.__str__
     shared = 'shared'
     private = 'private'
+    custom = 'custom'
 
 
 class ContextSuggestionStatus(str, Enum):
@@ -1711,6 +1686,7 @@ class DashboardVisibility(str, Enum):
     __str__ = str.__str__
     shared = 'shared'
     private = 'private'
+    custom = 'custom'
 
 
 class DataAssetFilterDto(BaseModel):
@@ -3512,6 +3488,7 @@ class ScopeAccessRequestVisibility(str, Enum):
     __str__ = str.__str__
     private = 'private'
     shared = 'shared'
+    custom = 'custom'
 
 
 class ScopeContextItemMutationDto(BaseModel):
@@ -4337,17 +4314,17 @@ class UpdateContextItemAccessDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: ContextItemVisibility = Field(
         ...,
-        description='shared: the owner and the groups granted in groupPermissions; private: the owner and the users in sharedWith.',
+        description='custom: owner, groups and individuals together; shared: owner and groups; private: owner and individuals.',
     )
     group_permissions: dict[str, ContextItemGroupPermissionDto] = Field(
         ...,
         alias='groupPermissions',
-        description='Group id to permissions. Used only when visibility is shared; ignored when private.',
+        description='Group id to permissions. Applies in custom and shared modes.',
     )
     shared_with: list[ContextItemSharedUserDto] = Field(
         ...,
         alias='sharedWith',
-        description='Users granted access. Used only when visibility is private; ignored when shared.',
+        description='Individual grants. Applies in custom and private modes.',
     )
 
 
@@ -4431,17 +4408,17 @@ class UpdateDashboardAccessDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: DashboardVisibility = Field(
         ...,
-        description='shared: the owner and the groups granted in groupPermissions; private: the owner and the users in sharedWith.',
+        description='custom: owner, groups and individuals together; shared: owner and groups; private: owner and individuals.',
     )
     group_permissions: dict[str, DashboardGroupPermissionDto] = Field(
         ...,
         alias='groupPermissions',
-        description='Group id to permissions. Used only when visibility is shared; ignored when private.',
+        description='Group id to permissions. Applies in custom and shared modes.',
     )
     shared_with: list[DashboardSharedUserDto] = Field(
         ...,
         alias='sharedWith',
-        description='Users granted access. Used only when visibility is private; ignored when shared.',
+        description='Individual grants. Applies in custom and private modes.',
     )
 
 
@@ -5222,39 +5199,6 @@ class AddScopeInterfaceDto(BaseModel):
     config: ChatInterfaceConfigDto | None = None
 
 
-class AgentAccessConfigDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    visibility: Visibility = Field(
-        ...,
-        description='Visibility tier. `shared` applies the group-permission map; `private` ignores groups and uses owner + sharedWith for access.',
-        examples=['shared'],
-    )
-    group_permissions: dict[str, AgentGroupPermissionDto] = Field(
-        ...,
-        alias='groupPermissions',
-        description='Map of group UUID -> { use, manage } booleans. Empty object when visibility is `private`.',
-        examples=[{'group_eng_uuid': {'use': True, 'manage': False}}],
-    )
-    shared_with: list[AgentSharedUserDto] = Field(
-        ...,
-        alias='sharedWith',
-        description='Per-user share entries used for private-visibility workflows.',
-        examples=[[]],
-    )
-    owner_user_id: str | None = Field(
-        None,
-        alias='ownerUserId',
-        description='Clerk user id of the workflow owner. Set on first write for private workflows.',
-        examples=['user_2abc'],
-    )
-    owner_email: str | None = Field(
-        None,
-        alias='ownerEmail',
-        description='Lowercased email of the workflow owner. Used by private-workflow ACL when owner email matches.',
-        examples=['alice@example.com'],
-    )
-
-
 class AgentInterfaceDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: str = Field(
@@ -5289,6 +5233,36 @@ class AgentInterfaceDto(BaseModel):
         alias='updatedAt',
         description='Most recent update timestamp.',
         examples=['2026-05-11T10:00:00.000Z'],
+    )
+
+
+class AgentSharedUserDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    email: str = Field(
+        ...,
+        description='Lowercased email of a user explicitly granted access to a workflow.',
+        examples=['alice@example.com'],
+    )
+    added_at: str | None = Field(
+        None,
+        alias='addedAt',
+        description='ISO-8601 timestamp at which this user was added to the share list.',
+        examples=['2026-05-01T10:00:00Z'],
+    )
+    added_by: str | None = Field(
+        None,
+        alias='addedBy',
+        description='Clerk user id of the principal that added this share entry.',
+        examples=['user_2abc'],
+    )
+    user_id: str | None = Field(
+        None,
+        alias='userId',
+        description='Clerk user id of the invited principal (optional — email is the primary key).',
+        examples=['user_2xyz'],
+    )
+    permission: SharedUserPermission | None = Field(
+        None, description='Individual access level. Manage includes use; omitted means use.'
     )
 
 
@@ -6113,17 +6087,17 @@ class DashboardAccessDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: DashboardVisibility = Field(
         ...,
-        description='shared: the owner and the groups granted in groupPermissions; private: the owner and the users in sharedWith.',
+        description='custom: owner, groups and individuals together; shared: owner and groups; private: owner and individuals.',
     )
     group_permissions: dict[str, DashboardGroupPermissionDto] = Field(
         ...,
         alias='groupPermissions',
-        description='Group id to permissions. Used only when visibility is shared; ignored when private.',
+        description='Group id to permissions. Applies in custom and shared modes.',
     )
     shared_with: list[DashboardSharedUserDto] = Field(
         ...,
         alias='sharedWith',
-        description='Users granted access. Used only when visibility is private; ignored when shared.',
+        description='Individual grants. Applies in custom and private modes.',
     )
 
 
@@ -7508,12 +7482,12 @@ class SharedUserDto(BaseModel):
     user_id: str | None = Field(
         None,
         alias='userId',
-        description='Clerk user id of the invited user. Stored for display; access checks use email.',
+        description='Clerk user id of the invited user. Access checks match the user id or verified email.',
         examples=['user_2xyz'],
     )
     permission: SharedUserPermission | None = Field(
         None,
-        description='Per-invitee access level for private scopes. `manage` grants edit / deploy / delete (implies use); `use` (default) grants run-only.',
+        description='Per-invitee access level. `manage` grants edit / deploy / delete (implies use); `use` (default) grants run-only.',
         examples=['use'],
     )
 
@@ -7922,13 +7896,13 @@ class AccessConfigDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: Visibility = Field(
         ...,
-        description='Visibility tier. `shared` applies the group-permission map; `private` ignores groups and uses owner + sharedWith for access.',
+        description='custom combines group and individual grants. Legacy shared uses groups only; private uses individuals only.',
         examples=['shared'],
     )
     group_permissions: dict[str, GroupPermissionDto] = Field(
         ...,
         alias='groupPermissions',
-        description='Map of group UUID -> { use, manage } booleans. Empty object when visibility is `private`.',
+        description='Map of group UUID to use and manage permissions. Applies in custom and shared modes.',
         examples=[{'group_eng_uuid': {'use': True, 'manage': False}}],
     )
     guardrails: list[str] = Field(
@@ -7939,7 +7913,7 @@ class AccessConfigDto(BaseModel):
     shared_with: list[SharedUserDto] = Field(
         ...,
         alias='sharedWith',
-        description='Per-user share entries used for private-visibility scopes.',
+        description='Individual grants. Applies in custom and private modes.',
         examples=[[]],
     )
     owner_user_id: str | None = Field(
@@ -7952,6 +7926,39 @@ class AccessConfigDto(BaseModel):
         None,
         alias='ownerEmail',
         description='Lowercased email of the scope owner. Used by private-scope ACL when owner email matches.',
+        examples=['alice@example.com'],
+    )
+
+
+class AgentAccessConfigDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    visibility: Visibility = Field(
+        ...,
+        description='custom combines group and individual grants. Legacy shared uses groups only; private uses individuals only.',
+        examples=['shared'],
+    )
+    group_permissions: dict[str, AgentGroupPermissionDto] = Field(
+        ...,
+        alias='groupPermissions',
+        description='Map of group UUID to use and manage permissions. Applies in custom and shared modes.',
+        examples=[{'group_eng_uuid': {'use': True, 'manage': False}}],
+    )
+    shared_with: list[AgentSharedUserDto] = Field(
+        ...,
+        alias='sharedWith',
+        description='Individual grants. Applies in custom and private modes.',
+        examples=[[]],
+    )
+    owner_user_id: str | None = Field(
+        None,
+        alias='ownerUserId',
+        description='Clerk user id of the workflow owner. Set on first write for private workflows.',
+        examples=['user_2abc'],
+    )
+    owner_email: str | None = Field(
+        None,
+        alias='ownerEmail',
+        description='Lowercased email of the workflow owner. Used by private-workflow ACL when owner email matches.',
         examples=['alice@example.com'],
     )
 
@@ -8006,19 +8013,19 @@ class AssistantAccessDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: Visibility = Field(
         ...,
-        description='Visibility tier. `shared` applies the group-permission map; `private` ignores groups and uses owner + sharedWith for access.',
+        description='custom combines group and individual grants. Legacy shared uses groups only; private uses individuals only.',
         examples=['shared'],
     )
     group_permissions: dict[str, GroupPermissionDto] = Field(
         ...,
         alias='groupPermissions',
-        description='Map of group UUID -> { use, manage } booleans. Empty object when visibility is `private`.',
+        description='Map of group UUID to use and manage permissions. Applies in custom and shared modes.',
         examples=[{'group_eng_uuid': {'use': True, 'manage': False}}],
     )
     shared_with: list[SharedUserDto] = Field(
         ...,
         alias='sharedWith',
-        description='Per-user share entries used for private-visibility scopes.',
+        description='Individual grants. Applies in custom and private modes.',
         examples=[[]],
     )
 

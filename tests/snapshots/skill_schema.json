@@ -4,7 +4,7 @@
       "properties": {
         "visibility": {
           "$ref": "#/$defs/Visibility",
-          "description": "Visibility tier. `shared` applies the group-permission map; `private` ignores groups and uses owner + sharedWith for access.",
+          "description": "custom combines group and individual grants. Legacy shared uses groups only; private uses individuals only.",
           "examples": [
             "shared"
           ]
@@ -13,7 +13,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/GroupPermissionDto"
           },
-          "description": "Map of group UUID -> { use, manage } booleans. Empty object when visibility is `private`.",
+          "description": "Map of group UUID to use and manage permissions. Applies in custom and shared modes.",
           "examples": [
             {
               "group_eng_uuid": {
@@ -37,7 +37,7 @@
           "type": "array"
         },
         "sharedWith": {
-          "description": "Per-user share entries used for private-visibility scopes.",
+          "description": "Individual grants. Applies in custom and private modes.",
           "examples": [
             []
           ],
@@ -502,7 +502,7 @@
             }
           ],
           "default": null,
-          "description": "Clerk user id of the invited user. Stored for display; access checks use email.",
+          "description": "Clerk user id of the invited user. Access checks match the user id or verified email.",
           "examples": [
             "user_2xyz"
           ],
@@ -518,7 +518,7 @@
             }
           ],
           "default": null,
-          "description": "Per-invitee access level for private scopes. `manage` grants edit / deploy / delete (implies use); `use` (default) grants run-only.",
+          "description": "Per-invitee access level. `manage` grants edit / deploy / delete (implies use); `use` (default) grants run-only.",
           "examples": [
             "use"
           ]
@@ -714,7 +714,8 @@
     "Visibility": {
       "enum": [
         "shared",
-        "private"
+        "private",
+        "custom"
       ],
       "title": "Visibility",
       "type": "string"
