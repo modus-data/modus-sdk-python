@@ -4,8 +4,8 @@ Scopes
 Create, update, deploy, and configure scopes (``mgmt.scopes``).
 
 Request Use or Manage access from a scope owner with ``mgmt.scopes.access_requests(scope_id)``.
-For private scopes the owner can grant a personal share immediately. Shared scopes use group
-permissions: update the group access first, then revalidate the request.
+The owner can grant individual access immediately on any scope, choosing Use or Manage
+independently of the request. Existing access for other people and groups is preserved.
 
 .. autoclass:: modus.management.resources.scopes.access_requests.ScopeAccessRequestsResource
    :members:

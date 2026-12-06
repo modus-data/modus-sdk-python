@@ -31,5 +31,5 @@ class AsyncScopeAccessRequestsResource(_AsyncScopesAccessRequestsResourceBase):
         ...     if request.status == "pending":
         ...         await requests.resolve(str(request.id), ResolveScopeAccessRequest(status="granted", permission="use"))
 
-    For shared scopes, granting verifies the selected access after updating group permissions.
+    Granting immediately adds individual access on any scope and preserves existing group access.
     """

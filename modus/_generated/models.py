@@ -7196,7 +7196,7 @@ class ResolveScopeAccessRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     status: ScopeAccessRequestResolution = Field(
         ...,
-        description='Set the request outcome. Granting adds private access or verifies existing shared access; requesters may withdraw their own request.',
+        description='Set the request outcome. Granting immediately adds individual access on any scope; requesters may withdraw their own request.',
     )
     permission: ScopeAccessPermission | None = Field(
         None,
