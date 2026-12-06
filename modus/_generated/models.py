@@ -967,10 +967,14 @@ class ConnectionSetupResponseDto(BaseModel):
     platform: str
     name: str
     description: str
-    supports_data_selection: bool = Field(..., alias='supportsDataSelection')
-    selection_required: bool = Field(
+    supports_scoped_access: bool = Field(
         ...,
-        alias='selectionRequired',
+        alias='supportsScopedAccess',
+        description='Whether the organization chooses what a connection of this platform mines, as workspace access preferences.',
+    )
+    preferences_required: bool = Field(
+        ...,
+        alias='preferencesRequired',
         description='Save workspace access preferences before starting data discovery.',
     )
     methods: list[ConnectionSetupMethodDto]
@@ -3617,6 +3621,24 @@ class RetryDirectorySyncResponseDto(BaseModel):
     started: bool
 
 
+class DepthBelowRoot(IntEnum):
+    integer_0 = 0
+    integer_1 = 1
+
+
+class RootObjectTypeDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    object_type: str = Field(
+        ...,
+        alias='objectType',
+        description='Kind of unit, such as repository or schema.',
+        examples=['repository'],
+    )
+    arity: int = Field(
+        ..., description='Number of path segments in a unit of this kind.', examples=[1]
+    )
+
+
 class RouteScopeRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     message: str = Field(..., description='The chat message to find a scope for.', max_length=32000)
@@ -3984,24 +4006,6 @@ class SelectedContextItemDto(BaseModel):
     )
     connection_id: str | None = Field(
         None, alias='connectionId', description='Connection the item belongs to, when it has one.'
-    )
-
-
-class DepthBelowRoot(IntEnum):
-    integer_0 = 0
-    integer_1 = 1
-
-
-class SelectionModelRootDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    object_type: str = Field(
-        ...,
-        alias='objectType',
-        description='Kind of unit, such as repository or schema.',
-        examples=['repository'],
-    )
-    arity: int = Field(
-        ..., description='Number of path segments in a unit of this kind.', examples=[1]
     )
 
 
@@ -7588,6 +7592,25 @@ class ResolveScopeAccessRequestDto(BaseModel):
     )
 
 
+class RootModelDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    unit_term: str = Field(
+        ...,
+        alias='unitTerm',
+        description='What one selectable unit is called.',
+        examples=['Repository'],
+    )
+    roots: list[RootObjectTypeDto] = Field(
+        ..., description='The kinds of unit a scope may select on this connection.'
+    )
+    depth_below_root: DepthBelowRoot = Field(
+        ...,
+        alias='depthBelowRoot',
+        description='How many levels below a unit a scope may still name. 0 means the unit itself only.',
+        examples=[0],
+    )
+
+
 class SaveWorkspaceAccessPreferencesDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     integration_id: str = Field(..., alias='integrationId')
@@ -7824,25 +7847,6 @@ class SecuritySummaryDto(BaseModel):
     location_sunburst: SensitivityTreeNodeDto = Field(..., alias='locationSunburst')
     category_sunburst: SensitivityTreeNodeDto = Field(..., alias='categorySunburst')
     info_type_details: list[InfoTypeDetailDto] = Field(..., alias='infoTypeDetails')
-
-
-class SelectionModelDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    unit_term: str = Field(
-        ...,
-        alias='unitTerm',
-        description='What one selectable unit is called.',
-        examples=['Repository'],
-    )
-    roots: list[SelectionModelRootDto] = Field(
-        ..., description='The kinds of unit a scope may select on this connection.'
-    )
-    depth_below_root: DepthBelowRoot = Field(
-        ...,
-        alias='depthBelowRoot',
-        description='How many levels below a unit a scope may still name. 0 means the unit itself only.',
-        examples=[0],
-    )
 
 
 class SharedUserDto(BaseModel):
@@ -8510,9 +8514,9 @@ class ConnectionDto(BaseModel):
         description='Effective integration category for the connection (e.g. postgresql, bigquery).',
         examples=['postgresql'],
     )
-    selection_model: SelectionModelDto | None = Field(
+    root_model: RootModelDto | None = Field(
         None,
-        alias='selectionModel',
+        alias='rootModel',
         description='How a scope selects units on this connection. Omitted when the connection has none.',
     )
 

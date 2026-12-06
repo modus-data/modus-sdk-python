@@ -66,7 +66,7 @@ def _wire_values(operation_id: str, name: str) -> list[str]:
 # Minimal valid payloads for the body and return types a generated exposure names. A new
 # generated type without an entry fails ``test_every_generated_type_has_a_sample``.
 _SAMPLES: Dict[str, Dict[str, Any]] = {
-    'ConnectionSetup': {'platform': 'snowflake', 'name': 'Snowflake', 'description': 'Warehouse', 'supportsDataSelection': True, 'selectionRequired': True, 'methods': []},
+    'ConnectionSetup': {'platform': 'snowflake', 'name': 'Snowflake', 'description': 'Warehouse', 'supportsScopedAccess': True, 'preferencesRequired': True, 'methods': []},
     'ConnectionAuthorizationRequest': {'method': 'app', 'mode': 'workspace'},
     'ConnectionAuthorization': {'url': 'https://connect.example.com/session', 'sessionId': 'session', 'expiresAt': '2030-01-01T00:00:00Z'},
     'ConnectionCredentialTest': {'method': 'key_pair', 'mode': 'workspace', 'inputs': {'privateKey': '-----BEGIN PRIVATE KEY-----\nexample\n-----END PRIVATE KEY-----'}},
