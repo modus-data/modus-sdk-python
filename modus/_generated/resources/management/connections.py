@@ -46,7 +46,6 @@ from modus.management.types import (
     McpServerUnsavedTest,
     RenameConnection,
     ResolveWorkspaceTreeDisplays,
-    StartConnectionDiscovery,
     UpdateConnectionCachePolicy,
     UpdateConnectionGroupAccess,
     UpdateConnectionProfiles,
@@ -656,27 +655,19 @@ class _ConnectionsResourceBase:
         )
         return ProbeConnectionResponseDto.model_validate(raw)
 
-    def start_discovery(
-        self,
-        connection_id: Union[int, str],
-        request: StartConnectionDiscovery,
-    ) -> TriggerOrchestratorResponseDto:
+    def start_discovery(self, connection_id: Union[int, str]) -> TriggerOrchestratorResponseDto:
         """
         Start connection discovery.
 
         **Requires:** one of ``connections:manage``, ``context:write``
-
-        Args:
-            request: Request body; see :class:`StartConnectionDiscovery`.
         """
         validate_id(connection_id, name="connection_id")
-        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
                 "ConnectionSettingsController_startDiscovery",
                 path_params={"connectionId": connection_id},
-                json_body=body,
+                json_body={},
             ),
             self._config.max_retries,
         )
@@ -1448,24 +1439,19 @@ class _AsyncConnectionsResourceBase:
     async def start_discovery(
         self,
         connection_id: Union[int, str],
-        request: StartConnectionDiscovery,
     ) -> TriggerOrchestratorResponseDto:
         """
         Start connection discovery.
 
         **Requires:** one of ``connections:manage``, ``context:write``
-
-        Args:
-            request: Request body; see :class:`StartConnectionDiscovery`.
         """
         validate_id(connection_id, name="connection_id")
-        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "ConnectionSettingsController_startDiscovery",
                 path_params={"connectionId": connection_id},
-                json_body=body,
+                json_body={},
             ),
             self._config.max_retries,
         )

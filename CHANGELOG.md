@@ -52,7 +52,7 @@ release, including pre-1.0 (`0.x`) releases.
 - Browse connection workspace trees, discover and invoke integration actions, and generate text completions.
 - Manage Context reporting, graphs, organization learnings, artifacts and comments, and dashboard alerts and queries through `ModusManagement.context`.
 - Discuss Context suggestions and answer pending approvals through `workflows.runs.create_suggestion` and `workflows.runs.resume_suggestion`.
-- Read connection and Git synchronization status, manage connection access, and inspect credential-free LLM and directory synchronization metadata.
+- Read connection and Git synchronization status, manage connection access, start connection discovery with `connections.start_discovery(connection_id)` (the server picks the connection's platform; no request body), and inspect credential-free LLM and directory synchronization metadata.
 - Get user activity and the service accounts active in a usage window.
 - Manage a workflow's inbound email address, including rotation, disabling delivery, re-enabling delivery and revoking the previous address.
 - List, approve, dismiss and undo context suggestions through `management.context.suggestions`. Import `ApproveSuggestion` and the suggestion response types from `modus.management.types`.
@@ -90,6 +90,7 @@ release, including pre-1.0 (`0.x`) releases.
 - **MAJOR, BREAKING:** `management.context.reporting.clear_item_error()` is removed, and `clear_item_errors()` clears a context type across the organization only (`connection_id` and `data_path` are gone). Call `clear_connection_errors(connection_id, input)` to clear a connection or one row.
 - **MAJOR, BREAKING:** `management.git.connect_fork(connection_id, request)` takes the connection as an argument; the old endpoint with `connectionId` in its body is gone. `management.context.custom_items.batch_delete()` keeps its signature but calls `POST /context/custom-items/sources/{sourceId}/delete`, so it needs a server that has the new route.
 - **MAJOR, BREAKING:** `workflows.interfaces(id).delete_all()` is removed; the endpoint behind it, `DELETE /workflows/{id}/interfaces`, is gone. Call `delete(interface_id)` for each interface.
+- **MAJOR:** `selection_id` is no longer a column of the `context_items` table that `context.items.query()` runs SQL over; a statement naming it returns 400. `connection_id` and `data_path` place an item.
 - **MAJOR:** `selection_id` is removed from `ContextItem` and from the `ContextItemLookupRow` that `context.items.lookup()` returns; the API no longer sends it. `data_path` places the item (for custom context, `data_path[1]` is the source id).
 - **MAJOR:** `connections.list_selections()` and `connections.iter_selections()` and the `ConnectionSelection` and `ConnectionSelectionDto` types are removed; the endpoint behind them is gone. A scope's `connectionSet` entry names parts through `preferences`.
 

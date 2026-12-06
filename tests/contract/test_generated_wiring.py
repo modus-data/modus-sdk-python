@@ -65,7 +65,7 @@ def _wire_values(operation_id: str, name: str) -> list[str]:
 # Minimal valid payloads for the body and return types a generated exposure names. A new
 # generated type without an entry fails ``test_every_generated_type_has_a_sample``.
 _SAMPLES: Dict[str, Dict[str, Any]] = {
-    "ScopeContextItem": {'uid': 'item-uid', 'orgId': 'org_test', 'contextType': 'note', 'content': {'title': 'Title', 'content': 'Body'}, 'description': None, 'userFeedback': 'neutral', 'topics': [], 'connectionId': None, 'selectionId': None, 'dataPath': [], 'ancestry': [], 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z', 'lastUpdateMetadata': None},
+    "ScopeContextItem": {'uid': 'item-uid', 'orgId': 'org_test', 'contextType': 'note', 'content': {'title': 'Title', 'content': 'Body'}, 'description': None, 'userFeedback': 'neutral', 'topics': [], 'connectionId': None, 'dataPath': [], 'ancestry': [], 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z', 'lastUpdateMetadata': None},
     "ContextItemMutation": {"uid": "item-uid"},
     "ScopeContextItemMutation": {'contextItemId': 'item-uid', 'inScope': True},
     "CreateScopeUserContent": {'kind': 'note', 'note': {'title': 'Title', 'content': 'Body'}},
@@ -92,7 +92,6 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     'WorkspaceTreeDisplayLabels': {'labels': {}},
     'DisconnectedIntegrationAccount': {'success': True, 'accountId': 'account'},
     'ConnectionProbe': {'outcome': 'success'},
-    'StartConnectionDiscovery': {},
     'ConnectionDiscovery': {'workflowId': 'workflow', 'runId': 'run'},
     'McpServers': {'servers': []},
     'McpServerProbeRequest': {'mcp_url': 'https://example.com/mcp'},

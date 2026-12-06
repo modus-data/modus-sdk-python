@@ -543,7 +543,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         "server_url": 'https://api.getmodus.com',
         "path_params": ('connectionId',),
         "query_params": (),
-        "request_schema": 'TriggerOrchestratorDto',
+        "request_schema": None,
         "response_schema": 'TriggerOrchestratorResponseDto',
         "idempotent": False,
     },

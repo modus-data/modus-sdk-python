@@ -3175,7 +3175,7 @@ class QueryContextItemsRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     sql: str = Field(
         ...,
-        description='One read-only SQL statement (SELECT, WITH, UNION or VALUES) over the `context_items` table, whose columns are `uid`, `context_type`, `content`, `description`, `user_feedback`, `topics`, `connection_id`, `selection_id`, `data_path`, `created_at` and `updated_at`. Only the items you can read are visible to it.',
+        description='One read-only SQL statement (SELECT, WITH, UNION or VALUES) over the `context_items` table, whose columns are `uid`, `context_type`, `content`, `description`, `user_feedback`, `topics`, `connection_id`, `data_path`, `created_at` and `updated_at`. Only the items you can read are visible to it.',
         examples=['SELECT context_type, count(*) AS items FROM context_items GROUP BY context_type ORDER BY items DESC'],
         max_length=20000,
         min_length=1,
@@ -4226,11 +4226,6 @@ class TriggerEvaluationRunResponseDto(BaseModel):
     workflow_id: str | None = Field(
         None, alias='workflowId', description='Workflow identifier for the run'
     )
-
-
-class TriggerOrchestratorDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    integration_type: str | None = Field(None, alias='integrationType')
 
 
 class TriggerOrchestratorResponseDto(BaseModel):

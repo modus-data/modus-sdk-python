@@ -68,7 +68,6 @@ ScopeGenerateDescriptionRequest = _models.GenerateDescriptionRequestDto
 ScopeMcpCreateRequest = _models.TestSaveRequestDto
 ScopeMcpDiscoverRequest = _models.DiscoverRequestDto
 SetOrgSetting = _models.SetOrgSettingDto
-StartConnectionDiscovery = _models.TriggerOrchestratorDto
 UpdateConnectionCachePolicy = _models.SaveCacheSettingsDto
 UpdateConnectionGroupAccess = _models.SaveConnectionGroupAccessDto
 UpdateConnectionProfiles = _models.SaveConnectionProfilesDto
@@ -109,7 +108,6 @@ __all__ = [
     "ScopeMcpCreateRequest",
     "ScopeMcpDiscoverRequest",
     "SetOrgSetting",
-    "StartConnectionDiscovery",
     "UpdateConnectionCachePolicy",
     "UpdateConnectionGroupAccess",
     "UpdateConnectionProfiles",
