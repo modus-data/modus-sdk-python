@@ -80,7 +80,45 @@ UpdatePersonalAssistant = _models.AssistantSettingsDto
 UpdateWorkspaceAccess = _models.SaveWorkspaceAccessPreferencesDto
 UserPreferenceInput = _models.UserPreferenceInputDto
 
+CompleteMcpServerAuthorization = _models.CompleteMcpServerOAuthDto
+ConnectionAdminConsent = _models.AdminConsentRequestDto
+ConnectionAdminConsentResult = _models.AdminConsentResponseDto
+ConnectionAuthorization = _models.ConnectSessionResponseDto
+ConnectionAuthorizationRequest = _models.ConnectSessionRequestDto
+ConnectionCredentialTest = _models.ConnectionProbeRequestDto
+ConnectionCredentialValidation = _models.ConnectionProbeResponseDto
+ConnectionSetup = _models.ConnectionSetupResponseDto
+ConnectionSetupCompletion = _models.ConnectionCompletionRequestDto
+ConnectionSetupResult = _models.ConnectionCompletionResponseDto
+IntegrationAppAuthorization = _models.PipedreamConnectTokenResponse
+McpServerAuthorization = _models.McpServerAuthorizeResponseDto
+McpServerAuthorizationResult = _models.McpServerOAuthCompletionResponseDto
+McpServerConnected = _models.McpServerConnectedResponseDto
+McpServerCredential = _models.McpServerCredentialDto
+RemovedConnectionAuthentication = _models.RemovedAuthResponseDto
+SaveMcpServer = _models.SaveMcpServerDto
+SavedMcpServer = _models.SaveMcpServerResponseDto
+
 __all__ = [
+    "CompleteMcpServerAuthorization",
+    "ConnectionAdminConsent",
+    "ConnectionAdminConsentResult",
+    "ConnectionAuthorization",
+    "ConnectionAuthorizationRequest",
+    "ConnectionCredentialTest",
+    "ConnectionCredentialValidation",
+    "ConnectionSetup",
+    "ConnectionSetupCompletion",
+    "ConnectionSetupResult",
+    "IntegrationAppAuthorization",
+    "McpServerAuthorization",
+    "McpServerAuthorizationResult",
+    "McpServerConnected",
+    "McpServerCredential",
+    "RemovedConnectionAuthentication",
+    "SaveMcpServer",
+    "SavedMcpServer",
+
     "ActivateDirectorySync",
     "ApproveAutomationRunStep",
     "ApproveSuggestion",

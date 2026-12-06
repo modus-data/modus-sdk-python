@@ -40,6 +40,7 @@ PATH_ARG = "p-1"
 # The value a query argument takes, per OpenAPI scalar; one per key of ``_QUERY_ARG_TYPES``.
 _QUERY_SAMPLES: Dict[str, Any] = {"string": "q", "integer": 7, "number": 1.5, "boolean": True}
 
+
 # Resolved parameter schemas per operation, from the same derivation the emitter uses.
 _SPEC_DOCS = _spec_docs(json.loads(DEFAULT_SPEC.read_text()))
 
@@ -65,9 +66,27 @@ def _wire_values(operation_id: str, name: str) -> list[str]:
 # Minimal valid payloads for the body and return types a generated exposure names. A new
 # generated type without an entry fails ``test_every_generated_type_has_a_sample``.
 _SAMPLES: Dict[str, Dict[str, Any]] = {
+    'ConnectionSetup': {'platform': 'snowflake', 'name': 'Snowflake', 'description': 'Warehouse', 'supportsDataSelection': True, 'selectionRequired': True, 'methods': []},
+    'ConnectionAuthorizationRequest': {'method': 'app', 'mode': 'workspace'},
+    'ConnectionAuthorization': {'url': 'https://connect.example.com/session', 'sessionId': 'session', 'expiresAt': '2030-01-01T00:00:00Z'},
+    'ConnectionCredentialTest': {'method': 'key_pair', 'mode': 'workspace', 'inputs': {'privateKey': '-----BEGIN PRIVATE KEY-----\nexample\n-----END PRIVATE KEY-----'}},
+    'ConnectionCredentialValidation': {'validation': {'status': 'success'}, 'validationFailed': False},
+    'ConnectionSetupCompletion': {'method': 'password', 'mode': 'workspace', 'submission': {'inputs': {'password': 'example-secret'}}},
+    'ConnectionSetupResult': {'success': True, 'connectionId': '11111111-2222-4333-8444-555555555555', 'isNew': True, 'connectionMode': 'workspace', 'method': 'password'},
+    'ConnectionAdminConsent': {'state': 'session', 'tenant': 'tenant'},
+    'ConnectionAdminConsentResult': {'recorded': True},
+    'RemovedConnectionAuthentication': {'success': True, 'connectionId': '11111111-2222-4333-8444-555555555555', 'authId': '11111111-2222-4333-8444-555555555555', 'connectionDeleted': False},
+    'IntegrationAppAuthorization': {'token': 'session-token', 'expiresAt': '2030-01-01T00:00:00Z', 'connectLinkUrl': 'https://connect.example.com'},
+    'SaveMcpServer': {'name': 'Tools', 'mcp_url': 'https://example.com/mcp', 'auth_method': 'token', 'identity': 'workspace', 'token': 'example-secret'},
+    'SavedMcpServer': {'id': '11111111-2222-4333-8444-555555555555', 'name': 'Tools', 'mcp_url': 'https://example.com/mcp', 'auth_method': 'token', 'identity': 'workspace', 'tools': {}, 'viewerConnected': True, 'created_at': '2026-01-01T00:00:00Z', 'groupIds': []},
+    'McpServerCredential': {'token': 'example-secret'},
+    'McpServerConnected': {'connected': True},
+    'McpServerAuthorization': {'authorizeUrl': 'https://example.com/authorize'},
+    'CompleteMcpServerAuthorization': {'state': 'session', 'code': 'code'},
+    'McpServerAuthorizationResult': {'ok': True},
+    "ScopeContextItem": {'uid': 'item-uid', 'orgId': 'org_test', 'contextType': 'note', 'content': {'title': 'Title', 'content': 'Body'}, 'description': None, 'userFeedback': 'neutral', 'topics': [], 'connectionId': None, 'selectionId': None, 'dataPath': [], 'ancestry': [], 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z', 'lastUpdateMetadata': None},
     "ScopeWriteApprovals": {"actions": [{"toolName": "write_tool"}]},
     "SetScopeWriteApproval": {"tool": {"toolName": "write_tool"}, "allowed": True},
-    "ScopeContextItem": {'uid': 'item-uid', 'orgId': 'org_test', 'contextType': 'note', 'content': {'title': 'Title', 'content': 'Body'}, 'description': None, 'userFeedback': 'neutral', 'topics': [], 'connectionId': None, 'dataPath': [], 'ancestry': [], 'createdAt': '2026-01-01T00:00:00Z', 'updatedAt': '2026-01-01T00:00:00Z', 'lastUpdateMetadata': None},
     "ContextItemMutation": {"uid": "item-uid"},
     "ScopeContextItemMutation": {'contextItemId': 'item-uid', 'inScope': True},
     "CreateScopeUserContent": {'kind': 'note', 'note': {'title': 'Title', 'content': 'Body'}},

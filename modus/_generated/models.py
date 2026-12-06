@@ -5,7 +5,7 @@ from enum import Enum, IntEnum
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, RootModel
+from pydantic import AnyUrl, AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, RootModel
 from pydantic.alias_generators import to_camel
 
 
@@ -98,6 +98,21 @@ class ActivityUserDto(BaseModel):
         None, description='Present only when the request carried a custom table window.'
     )
     last_active_at: str
+
+
+class AdminConsentRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    state: str
+    tenant: str
+
+
+class Recorded(Enum):
+    boolean_true = True
+
+
+class AdminConsentResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    recorded: Recorded
 
 
 class AgentDashboardAlertResponseDto(BaseModel):
@@ -645,6 +660,13 @@ class CommentArtifactKind(str, Enum):
     presentation = 'presentation'
 
 
+class CompleteMcpServerOAuthDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    state: str | None = None
+    code: str | None = None
+    error: str | None = None
+
+
 class CompletionRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     prompt: str = Field(..., max_length=100000)
@@ -720,6 +742,98 @@ class ConnectGitForkDto(BaseModel):
     detected: dict[str, Any] | None = None
 
 
+class Mode(str, Enum):
+    __str__ = str.__str__
+    workspace = 'workspace'
+    personal = 'personal'
+
+
+class ConnectSessionRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    method: str = Field(..., description='The connection method to connect with.')
+    mode: Mode
+    connection_id: UUID | None = Field(
+        None,
+        alias='connectionId',
+        description='The saved connection a reconnect replaces the credential of.',
+    )
+
+
+class ConnectSessionResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    url: AnyUrl
+    session_id: str = Field(..., alias='sessionId')
+    expires_at: AwareDatetime = Field(..., alias='expiresAt')
+
+
+class Submission(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    session_id: str = Field(..., alias='sessionId')
+
+
+class Submission1(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    inputs: dict[str, Any]
+
+
+class ConnectionCompletionRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    method: str = Field(..., description='The connection method to connect with.')
+    mode: Mode
+    connection_id: UUID | None = Field(
+        None,
+        alias='connectionId',
+        description='The saved connection a reconnect replaces the credential of.',
+    )
+    submission: Submission | Submission1 = Field(
+        ...,
+        description='The connect session to finish, or the inputs including credentials to save.',
+    )
+    name: str | None = None
+    defer_enablement: bool | None = Field(None, alias='deferEnablement')
+    allow_failed_validation: bool | None = Field(
+        None,
+        alias='allowFailedValidation',
+        description='Posted inputs only: save a connection whose inputs or check failed as a disabled draft.',
+    )
+
+
+class Success(Enum):
+    boolean_true = True
+
+
+class ConnectionMode(str, Enum):
+    __str__ = str.__str__
+    workspace = 'workspace'
+    personal = 'personal'
+
+
+class ConnectionCompletionResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    success: Success
+    connection_id: UUID = Field(..., alias='connectionId')
+    is_new: bool = Field(..., alias='isNew')
+    connection_mode: ConnectionMode = Field(..., alias='connectionMode')
+    category: str | None = Field(
+        None,
+        description='The platform key; absent when the method was added as an auth of a saved connection.',
+    )
+    auth_id: UUID | None = Field(
+        None,
+        alias='authId',
+        description='The added auth, when the method was added to a saved connection.',
+    )
+    method: str = Field(..., description='The auth method the connection was completed with.')
+    validation: dict[str, Any] | None = Field(
+        None,
+        description='The shared connection validation result, when the completion validated posted inputs.',
+    )
+    validation_failed: bool | None = Field(None, alias='validationFailed')
+    warnings: list[str] | None = Field(
+        None, description='Non-blocking warnings from the validation.'
+    )
+
+
 class ConnectionGroupAccessResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     group_access: dict[str, Any] = Field(..., alias='groupAccess')
@@ -758,6 +872,27 @@ class ConnectionProbeOutcome(str, Enum):
     no_check_registered = 'no_check_registered'
 
 
+class ConnectionProbeRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    method: str = Field(..., description='The connection method to connect with.')
+    mode: Mode
+    connection_id: UUID | None = Field(
+        None,
+        alias='connectionId',
+        description='The saved connection a reconnect replaces the credential of.',
+    )
+    inputs: dict[str, Any] = Field(
+        ...,
+        description="The method's inputs, including credentials. Obtain field names from the platform setup requirements.",
+    )
+
+
+class ConnectionProbeResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    validation: dict[str, Any] = Field(..., description='The shared connection validation result.')
+    validation_failed: bool = Field(..., alias='validationFailed')
+
+
 class ConnectionReadDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     input: dict[str, Any] | None = None
@@ -787,10 +922,58 @@ class ConnectionSetItemReadDto(BaseModel):
     )
 
 
-class Mode(str, Enum):
+class ConnectionSetupFlow(str, Enum):
+    __str__ = str.__str__
+    credentials = 'credentials'
+    authorization = 'authorization'
+
+
+class AddedToConnectionMode(str, Enum):
     __str__ = str.__str__
     workspace = 'workspace'
     personal = 'personal'
+
+
+class ConnectionSetupMethodDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    name: str = Field(
+        ..., description='Method name to submit when starting, testing or completing setup.'
+    )
+    title: str
+    description: str | None = None
+    modes: list[Mode]
+    flow: ConnectionSetupFlow = Field(
+        ...,
+        description='Submit inputs directly for credentials; start a session for authorization.',
+    )
+    inputs: dict[str, Any] = Field(
+        ...,
+        description='JSON Schema describing the input fields, including required fields and constraints.',
+    )
+    secret_fields: list[str] = Field(
+        ...,
+        alias='secretFields',
+        description='Input field names whose values are credentials. No credential values are returned.',
+    )
+    added_to_connection_modes: list[AddedToConnectionMode] = Field(
+        ...,
+        alias='addedToConnectionModes',
+        description='Modes in which this method must be added to an existing connection rather than creating one.',
+    )
+
+
+class ConnectionSetupResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str
+    name: str
+    description: str
+    supports_data_selection: bool = Field(..., alias='supportsDataSelection')
+    selection_required: bool = Field(
+        ...,
+        alias='selectionRequired',
+        description='Save workspace access preferences before starting data discovery.',
+    )
+    methods: list[ConnectionSetupMethodDto]
 
 
 class ConnectionSuggestionRequestDto(BaseModel):
@@ -1208,10 +1391,6 @@ class ConversationSearchMatchDto(BaseModel):
         description='Short excerpt around the content match. Omitted for title matches.',
         examples=['…query syntax for level-of-detail expressions…'],
     )
-
-
-class Success(Enum):
-    boolean_true = True
 
 
 class CoverageNodeItemsResponseDto(BaseModel):
@@ -2730,16 +2909,40 @@ class McpServerAuthMethod(str, Enum):
     oauth = 'oauth'
 
 
+class McpServerAuthorizeResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    authorize_url: str = Field(..., alias='authorizeUrl')
+
+
+class McpServerConnectedResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    connected: bool
+
+
 class McpServerCredentialAuthMethod(str, Enum):
     __str__ = str.__str__
     token = 'token'
     headers = 'headers'
 
 
+class McpServerCredentialDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    token: str | None = Field(None, description='The bearer token, for the token method.')
+    headers: dict[str, str] | None = Field(
+        None, description='The request headers, for the headers method.'
+    )
+
+
 class McpServerIdentity(str, Enum):
     __str__ = str.__str__
     workspace = 'workspace'
     personal = 'personal'
+
+
+class McpServerOAuthCompletionResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    ok: bool
+    reason: str | None = None
 
 
 class McpServerProbeResponseDto(BaseModel):
@@ -3088,6 +3291,13 @@ class PipedreamActionToCategorizeDto(BaseModel):
     description: str | None = None
 
 
+class PipedreamConnectTokenResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    token: str
+    expires_at: AwareDatetime = Field(..., alias='expiresAt')
+    connect_link_url: AnyUrl = Field(..., alias='connectLinkUrl')
+
+
 class PlaceArtifactDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     folder_id: str | None = Field(None, alias='folderId')
@@ -3229,6 +3439,18 @@ class ReasoningEffort(str, Enum):
     high = 'high'
     xhigh = 'xhigh'
     max = 'max'
+
+
+class RemovedAuthResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    success: Success
+    connection_id: UUID = Field(..., alias='connectionId')
+    auth_id: UUID = Field(..., alias='authId')
+    connection_deleted: bool = Field(
+        ...,
+        alias='connectionDeleted',
+        description="The removed auth was the connection's required one, so the connection was deleted.",
+    )
 
 
 class RenameConnectionDto(BaseModel):
@@ -3437,6 +3659,36 @@ class SaveGeneratedReportDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     thread_id: str = Field(..., alias='threadId')
     file_path: str = Field(..., alias='filePath')
+
+
+class SaveMcpServerDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+    token: str | None = Field(None, description='The bearer token, for the token method.')
+    headers: dict[str, str] | None = Field(
+        None, description='The request headers, for the headers method.'
+    )
+    name: str
+    mcp_url: str
+    auth_method: McpServerAuthMethod
+    identity: McpServerIdentity
+    client_id: str | None = None
+    client_secret: str | None = None
+
+
+class SaveMcpServerResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+    id: UUID
+    name: str
+    mcp_url: str
+    auth_method: McpServerAuthMethod
+    identity: McpServerIdentity
+    tools: dict[str, Any]
+    viewer_connected: bool = Field(..., alias='viewerConnected')
+    created_at: str
+    group_ids: list[str] = Field(..., alias='groupIds')
+    authorize_url: str | None = Field(
+        None, alias='authorizeUrl', description='Where to sign in, for an OAuth server.'
+    )
 
 
 class SaveWorkspaceAccessPreferencesResponseDto(BaseModel):
