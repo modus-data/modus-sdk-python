@@ -19,7 +19,9 @@ from modus._generated.models import (
     McpExposureCatalogRequestDto,
     McpExposureCatalogResponseDto,
     ScopeGoalOptionsDto,
+    ScopeWriteApprovalsDto,
     SelectableCallTargetDto,
+    SetScopeWriteApprovalDto,
 )
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
@@ -751,6 +753,71 @@ class _ScopesResourceBase:
         )
         return AssistantIdDto.model_validate(raw)
 
+    def write_approvals(self, scope_id: Union[int, str]) -> ScopeWriteApprovalsDto:
+        """
+        Get saved tool approvals.
+
+        Lists the individual tools allowed without confirmation for you and workflows you own that
+        use this scope. Requires use access to the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+
+        Example:
+            >>> approvals = mgmt.scopes.write_approvals(42)
+            >>> approvals.actions
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopesController_writeApprovals",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return ScopeWriteApprovalsDto.model_validate(raw)
+
+    def set_write_approval(
+        self,
+        scope_id: Union[int, str],
+        request: SetScopeWriteApprovalDto,
+    ) -> ScopeWriteApprovalsDto:
+        """
+        Set a saved tool approval.
+
+        Allows or revokes one tool for you and workflows you own that use this scope, including with
+        different inputs. Requires use access. Other users keep their own approvals. Takes effect on
+        subsequent runs without publishing. Other tools and explicit publish or workflow approval
+        steps still require a decision.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            scope_id: Numeric scope id.
+            request: Request body; see :class:`SetScopeWriteApprovalDto`.
+
+        Example:
+            >>> from modus.types.scopes import ScopeWriteApprovalActionDto, SetScopeWriteApprovalDto
+            >>> request = SetScopeWriteApprovalDto(tool=ScopeWriteApprovalActionDto(tool_name="PLACEHOLDER_TOOL_NAME"), allowed=True)
+            >>> approvals = mgmt.scopes.set_write_approval(42, request)
+            >>> approvals.actions
+        """
+        validate_id(scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopesController_setWriteApproval",
+                path_params={"id": scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeWriteApprovalsDto.model_validate(raw)
+
 
 class _AsyncScopesResourceBase:
     """Generated base for the management ``scopes`` resource."""
@@ -1408,3 +1475,58 @@ class _AsyncScopesResourceBase:
             self._config.max_retries,
         )
         return AssistantIdDto.model_validate(raw)
+
+    async def write_approvals(self, scope_id: Union[int, str]) -> ScopeWriteApprovalsDto:
+        """
+        Get saved tool approvals.
+
+        Lists the individual tools allowed without confirmation for you and workflows you own that
+        use this scope. Requires use access to the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopesController_writeApprovals",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return ScopeWriteApprovalsDto.model_validate(raw)
+
+    async def set_write_approval(
+        self,
+        scope_id: Union[int, str],
+        request: SetScopeWriteApprovalDto,
+    ) -> ScopeWriteApprovalsDto:
+        """
+        Set a saved tool approval.
+
+        Allows or revokes one tool for you and workflows you own that use this scope, including with
+        different inputs. Requires use access. Other users keep their own approvals. Takes effect on
+        subsequent runs without publishing. Other tools and explicit publish or workflow approval
+        steps still require a decision.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            scope_id: Numeric scope id.
+            request: Request body; see :class:`SetScopeWriteApprovalDto`.
+        """
+        validate_id(scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopesController_setWriteApproval",
+                path_params={"id": scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeWriteApprovalsDto.model_validate(raw)

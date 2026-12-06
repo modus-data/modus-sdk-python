@@ -3552,6 +3552,29 @@ class ScopeUserContentKind(str, Enum):
     file_upload = 'file_upload'
 
 
+class ScopeWriteApprovalActionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tool_name: str = Field(
+        ...,
+        alias='toolName',
+        description='Exact tool name from the approval request.',
+        examples=['PLACEHOLDER_TOOL_NAME'],
+        min_length=1,
+    )
+    operation: str | None = Field(
+        None,
+        description='Exact operation when the tool dispatches multiple actions; omit when no operation applies.',
+        min_length=1,
+    )
+
+
+class ScopeWriteApprovalsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    actions: list[ScopeWriteApprovalActionDto] = Field(
+        ..., description='Tools you approved for this scope, including workflows you own.'
+    )
+
+
 class SearchContextEntitiesRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     search: str | None = Field(
@@ -3771,6 +3794,18 @@ class SetOrgSettingDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     value: str | float | bool | list[Any] | dict[str, Any] | None = Field(
         ..., description="The setting's new value; its shape depends on the key."
+    )
+
+
+class SetScopeWriteApprovalDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tool: ScopeWriteApprovalActionDto = Field(
+        ..., description='The single tool permission to change.'
+    )
+    allowed: bool = Field(
+        ...,
+        description='True allows this tool with any inputs for you and workflows you own that use this scope. False asks again.',
+        examples=[True],
     )
 
 
@@ -5156,6 +5191,38 @@ class WorkflowActionSource(str, Enum):
     agent = 'agent'
     api = 'api'
     other = 'other'
+
+
+class WriteApprovalActionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tool_name: str = Field(
+        ..., alias='toolName', description='Exact tool name from the approval request.'
+    )
+    operation: str | None = Field(
+        None,
+        description='Exact operation from the approval request when the tool dispatches multiple actions.',
+    )
+
+
+class WriteApprovalBoundaryKind(str, Enum):
+    __str__ = str.__str__
+    conversation = 'conversation'
+
+
+class WriteApprovalScopeDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    actions: list[WriteApprovalActionDto] = Field(
+        ...,
+        description='Only these tools may run without another confirmation, including with different inputs.',
+    )
+    kind: WriteApprovalBoundaryKind = Field(
+        ...,
+        description='Limit this selection to one conversation without a named scope. Named scopes use their saved tool approvals.',
+    )
+    id: str = Field(
+        ...,
+        description='The full conversation thread id. A different conversation never auto-approves.',
+    )
 
 
 class AddAgentInterfaceDto(BaseModel):
@@ -8838,6 +8905,11 @@ class WorkflowRunAttachmentDto(BaseModel):
 
 class RunConfigDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    write_approval: WriteApprovalScopeDto | None = Field(
+        None,
+        alias='writeApproval',
+        description='Auto-approve only the listed tools in this conversation, including with different inputs; omit to ask each time. Named scopes always use their persistent tool approvals, for the acting user or workflow owner. Explicit publish or workflow approval steps still require a decision.',
+    )
     model: str | None = Field(
         None,
         description='Model id, e.g. claude-sonnet-4.6. API tokens must send one of: default, claude-sonnet-5, claude-sonnet-5.5, claude-sonnet-4.6, claude-opus-4.8, claude-opus-5.5, claude-haiku-5.5, gpt-5.2, gpt-5.5, gpt-5-mini, gpt-5.6-luna, gpt-6-luna, gpt-oss-120b, gpt-oss-20b, qwen3-235b-a22b-2507, qwen3-coder, qwen3-32b, deepseek-chat-v3.1, deepseek-v4-pro, deepseek-v4-flash-latest, deepseek-v4.1-flash-1017, minimax-m2.7, llama-4-maverick, llama-4-scout, llama-3.3-70b-instruct, gemini-3.1-pro-preview, gemini-3-flash-preview, gemini-3.8-flash, gemini-4-neon, grok-4.3-fast, grok-4.3, grok-4.7, kimi-k3.',
