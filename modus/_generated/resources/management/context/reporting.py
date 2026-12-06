@@ -333,6 +333,8 @@ class _ContextReportingResourceBase:
         sensitive_info_type_limit: Optional[int] = None,
         sensitive_info_type_offset: Optional[int] = None,
         sensitive_info_type_search: Optional[str] = None,
+        exclude_context_types: Optional[_List[str]] = None,
+        source_kinds: Optional[_List[str]] = None,
     ) -> FilterCountsResponse:
         """
         Get filtered Context facet counts.
@@ -348,6 +350,11 @@ class _ContextReportingResourceBase:
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
             created_within_hours: Count only items created in the last N hours.
+            exclude_context_types: Leave out items of these context types. Repeat the parameter or
+                separate values with commas.
+            source_kinds: Also match items people added (uploads) or Modus learned (learnings), in
+                addition to the selected dataAssets. Repeat the parameter or separate values with
+                commas.
 
         Returns:
             Facet counts for the dashboard sidebar.
@@ -388,6 +395,10 @@ class _ContextReportingResourceBase:
             query["sensitiveInfoTypeOffset"] = sensitive_info_type_offset
         if sensitive_info_type_search is not None:
             query["sensitiveInfoTypeSearch"] = sensitive_info_type_search
+        if exclude_context_types is not None:
+            query["excludeContextTypes"] = exclude_context_types
+        if source_kinds is not None:
+            query["sourceKinds"] = source_kinds
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -413,6 +424,7 @@ class _ContextReportingResourceBase:
         topics: Optional[_List[str]] = None,
         time_bucket: Optional[str] = None,
         sensitive_info_types: Optional[_List[str]] = None,
+        exclude_context_types: Optional[_List[str]] = None,
     ) -> DataAssetsResponse:
         """
         List Context data assets.
@@ -428,6 +440,8 @@ class _ContextReportingResourceBase:
             search: Case-insensitive substring search over display_name or path.
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
+            exclude_context_types: Leave out items of these context types. Repeat the parameter or
+                separate values with commas.
 
         Returns:
             Paginated data asset entries.
@@ -460,6 +474,8 @@ class _ContextReportingResourceBase:
             query["timeBucket"] = time_bucket
         if sensitive_info_types is not None:
             query["sensitiveInfoTypes"] = sensitive_info_types
+        if exclude_context_types is not None:
+            query["excludeContextTypes"] = exclude_context_types
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -984,6 +1000,8 @@ class _AsyncContextReportingResourceBase:
         sensitive_info_type_limit: Optional[int] = None,
         sensitive_info_type_offset: Optional[int] = None,
         sensitive_info_type_search: Optional[str] = None,
+        exclude_context_types: Optional[_List[str]] = None,
+        source_kinds: Optional[_List[str]] = None,
     ) -> FilterCountsResponse:
         """
         Get filtered Context facet counts.
@@ -999,6 +1017,11 @@ class _AsyncContextReportingResourceBase:
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
             created_within_hours: Count only items created in the last N hours.
+            exclude_context_types: Leave out items of these context types. Repeat the parameter or
+                separate values with commas.
+            source_kinds: Also match items people added (uploads) or Modus learned (learnings), in
+                addition to the selected dataAssets. Repeat the parameter or separate values with
+                commas.
 
         Returns:
             Facet counts for the dashboard sidebar.
@@ -1036,6 +1059,10 @@ class _AsyncContextReportingResourceBase:
             query["sensitiveInfoTypeOffset"] = sensitive_info_type_offset
         if sensitive_info_type_search is not None:
             query["sensitiveInfoTypeSearch"] = sensitive_info_type_search
+        if exclude_context_types is not None:
+            query["excludeContextTypes"] = exclude_context_types
+        if source_kinds is not None:
+            query["sourceKinds"] = source_kinds
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -1061,6 +1088,7 @@ class _AsyncContextReportingResourceBase:
         topics: Optional[_List[str]] = None,
         time_bucket: Optional[str] = None,
         sensitive_info_types: Optional[_List[str]] = None,
+        exclude_context_types: Optional[_List[str]] = None,
     ) -> DataAssetsResponse:
         """
         List Context data assets.
@@ -1076,6 +1104,8 @@ class _AsyncContextReportingResourceBase:
             search: Case-insensitive substring search over display_name or path.
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
+            exclude_context_types: Leave out items of these context types. Repeat the parameter or
+                separate values with commas.
 
         Returns:
             Paginated data asset entries.
@@ -1105,6 +1135,8 @@ class _AsyncContextReportingResourceBase:
             query["timeBucket"] = time_bucket
         if sensitive_info_types is not None:
             query["sensitiveInfoTypes"] = sensitive_info_types
+        if exclude_context_types is not None:
+            query["excludeContextTypes"] = exclude_context_types
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,

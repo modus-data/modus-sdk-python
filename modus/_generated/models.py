@@ -3920,6 +3920,12 @@ class SearchContextEntitiesRequestDto(BaseModel):
     )
 
 
+class SourceKind(str, Enum):
+    __str__ = str.__str__
+    uploads = 'uploads'
+    learnings = 'learnings'
+
+
 class SearchConversationsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     title_matches: list[ConversationSearchMatchDto] = Field(
@@ -4192,6 +4198,12 @@ class SlackConnectionRulesResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     workspace_id: str | None = Field(None, alias='workspaceId')
     workspace_name: str | None = Field(None, alias='workspaceName')
+
+
+class SourceKindCountsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uploads: int = Field(..., description='Items people added.')
+    learnings: int = Field(..., description='Items Modus learned.')
 
 
 class SqlIngestedDataRequestType(str, Enum):
@@ -6916,6 +6928,11 @@ class FilterCountsResponseDto(BaseModel):
         int | None
     ) = Field(None, alias='totalUniqueSensitiveInfoTypes')
     sensitive_info_type_total_count: int | None = Field(None, alias='sensitiveInfoTypeTotalCount')
+    source_kind_counts: SourceKindCountsDto | None = Field(
+        None,
+        alias='sourceKindCounts',
+        description='Item count per source kind, counted under every filter but dataAssets and sourceKinds.',
+    )
 
 
 class FinalizeUploadDto(BaseModel):
@@ -7764,6 +7781,17 @@ class SearchContextItemsRequestDto(BaseModel):
         None, alias='fromEnd', description='Fetch the last page (DESC at the tail).'
     )
     context_types: list[str] | None = Field(None, alias='contextTypes')
+    exclude_context_types: list[str] | None = Field(
+        None,
+        alias='excludeContextTypes',
+        description='Leave out items of these context types.',
+        max_length=1000,
+    )
+    source_kinds: list[SourceKind] | None = Field(
+        None,
+        alias='sourceKinds',
+        description='Also match items people added (uploads) or Modus learned (learnings), in addition to the selected dataAssets.',
+    )
     verification_statuses: list[str] | None = Field(None, alias='verificationStatuses')
     topics: list[str] | None = None
     search_query: str | None = Field(
