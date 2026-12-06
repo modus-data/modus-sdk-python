@@ -1027,6 +1027,12 @@ class ContextEntitySearchMode(str, Enum):
 
 class ContextGraphCypherRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Mark nodes belonging to this published scope. Keeps the surrounding graph; meta.scope returns the scope ID and member node IDs in this slice.',
+        ge=1,
+    )
     cypher: str = Field(
         ...,
         description='One read-only openCypher statement over your organization’s graph. Return nodes, relationships, or paths to visualize them; scalar and aggregation results are returned as rows. Use parameters separately. Writes are rejected.',
@@ -1074,6 +1080,43 @@ class ContextGraphNodeRelationsResponseDto(BaseModel):
     meta: dict[str, Any] = Field(
         ...,
         description='The relation totals, how many are shown, whether they are truncated, and the relation groups.',
+    )
+
+
+class DataPathItem(RootModel[str]):
+    root: str = Field(..., max_length=2048)
+
+
+class ContextGraphScopeAnchorDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str = Field(..., description='The node ID in the current graph view.', max_length=2048)
+    data_path: list[DataPathItem] = Field(
+        ...,
+        alias='dataPath',
+        description='The node’s exact data path, or an empty array when absent.',
+        max_length=100,
+    )
+
+
+class ContextGraphScopeRequestDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int = Field(
+        ..., alias='scopeId', description='A published scope the caller can use.', ge=1
+    )
+    anchors: list[ContextGraphScopeAnchorDto] = Field(
+        ...,
+        description='Context nodes already loaded in the graph. Entity nodes are not scope anchors.',
+        max_length=10000,
+    )
+
+
+class ContextGraphScopeResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: int = Field(..., description='The selected published scope ID.')
+    node_ids: list[str] = Field(
+        ...,
+        alias='nodeIds',
+        description='Submitted node IDs matching authorized context in the published scope.',
     )
 
 

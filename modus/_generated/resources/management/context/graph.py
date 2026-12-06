@@ -13,6 +13,8 @@ from modus.management.types.context_operations import (
     ContextGraphCypherRequest,
     ContextGraphCypherResponse,
     ContextGraphNodeRelationsResponse,
+    ContextGraphScopeRequest,
+    ContextGraphScopeResponse,
     ContextGraphViewResponse,
 )
 
@@ -29,11 +31,16 @@ class _ContextGraphResourceBase:
         *,
         uid: str,
         include_entities: Optional[bool] = None,
+        scope_id: Optional[int] = None,
     ) -> ContextGraphNodeRelationsResponse:
         """
         Get relations for a Context graph node.
 
         **Requires:** ``context:read``
+
+        Args:
+            scope_id: Mark nodes belonging to this published scope. Keeps the surrounding graph;
+                meta.scope returns the scope ID and member node IDs in this slice.
 
         Example:
             >>> mgmt.context.graph.get_node_relations(uid='ITEM_ID')
@@ -41,6 +48,8 @@ class _ContextGraphResourceBase:
         query: dict = {"uid": uid}
         if include_entities is not None:
             query["includeEntities"] = include_entities
+        if scope_id is not None:
+            query["scopeId"] = scope_id
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -61,11 +70,16 @@ class _ContextGraphResourceBase:
         include_entities: Optional[bool] = None,
         include_facets: Optional[bool] = None,
         node_limit: Optional[int] = None,
+        scope_id: Optional[int] = None,
     ) -> ContextGraphViewResponse:
         """
         Get a filtered Context graph.
 
         **Requires:** ``context:read``
+
+        Args:
+            scope_id: Mark nodes belonging to this published scope. Keeps the surrounding graph;
+                meta.scope returns the scope ID and member node IDs in this slice.
 
         Example:
             >>> mgmt.context.graph.get()
@@ -85,6 +99,8 @@ class _ContextGraphResourceBase:
             query["includeFacets"] = include_facets
         if node_limit is not None:
             query["nodeLimit"] = node_limit
+        if scope_id is not None:
+            query["scopeId"] = scope_id
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -122,6 +138,33 @@ class _ContextGraphResourceBase:
         )
         return ContextGraphCypherResponse.model_validate(raw)
 
+    def get_scope_membership(self, request: ContextGraphScopeRequest) -> ContextGraphScopeResponse:
+        """
+        Resolve scope membership for graph nodes.
+
+        Matches nodes already on the canvas against a published scope and the caller’s context
+        access. Returns member IDs without fetching the graph again. Does not change the scope or
+        any stored data.
+
+        **Requires:** ``context:read``
+
+        Args:
+            request: Request body; see :class:`ContextGraphScopeRequest`.
+
+        Example:
+            >>> mgmt.context.graph.get_scope_membership(ContextGraphScopeRequest(scopeId=7, anchors=[{"uid": "context-item-id", "dataPath": []}]))
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ContextGraphController_getGraphScope",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ContextGraphScopeResponse.model_validate(raw)
+
 
 class _AsyncContextGraphResourceBase:
     """Generated base for the management ``context.graph`` resource."""
@@ -135,15 +178,22 @@ class _AsyncContextGraphResourceBase:
         *,
         uid: str,
         include_entities: Optional[bool] = None,
+        scope_id: Optional[int] = None,
     ) -> ContextGraphNodeRelationsResponse:
         """
         Get relations for a Context graph node.
 
         **Requires:** ``context:read``
+
+        Args:
+            scope_id: Mark nodes belonging to this published scope. Keeps the surrounding graph;
+                meta.scope returns the scope ID and member node IDs in this slice.
         """
         query: dict = {"uid": uid}
         if include_entities is not None:
             query["includeEntities"] = include_entities
+        if scope_id is not None:
+            query["scopeId"] = scope_id
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -164,11 +214,16 @@ class _AsyncContextGraphResourceBase:
         include_entities: Optional[bool] = None,
         include_facets: Optional[bool] = None,
         node_limit: Optional[int] = None,
+        scope_id: Optional[int] = None,
     ) -> ContextGraphViewResponse:
         """
         Get a filtered Context graph.
 
         **Requires:** ``context:read``
+
+        Args:
+            scope_id: Mark nodes belonging to this published scope. Keeps the surrounding graph;
+                meta.scope returns the scope ID and member node IDs in this slice.
         """
         query: dict = {}
         if platforms is not None:
@@ -185,6 +240,8 @@ class _AsyncContextGraphResourceBase:
             query["includeFacets"] = include_facets
         if node_limit is not None:
             query["nodeLimit"] = node_limit
+        if scope_id is not None:
+            query["scopeId"] = scope_id
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -218,3 +275,30 @@ class _AsyncContextGraphResourceBase:
             self._config.max_retries,
         )
         return ContextGraphCypherResponse.model_validate(raw)
+
+    async def get_scope_membership(
+        self,
+        request: ContextGraphScopeRequest,
+    ) -> ContextGraphScopeResponse:
+        """
+        Resolve scope membership for graph nodes.
+
+        Matches nodes already on the canvas against a published scope and the caller’s context
+        access. Returns member IDs without fetching the graph again. Does not change the scope or
+        any stored data.
+
+        **Requires:** ``context:read``
+
+        Args:
+            request: Request body; see :class:`ContextGraphScopeRequest`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ContextGraphController_getGraphScope",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ContextGraphScopeResponse.model_validate(raw)
