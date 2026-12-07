@@ -31,6 +31,7 @@ class _ContextSuggestionsResourceBase:
         *,
         page_size: int = 25,
         page_token: Optional[str] = None,
+        include_extended_options: Optional[bool] = None,
     ) -> Page[ContextSuggestion]:
         """
         List context suggestions.
@@ -43,15 +44,25 @@ class _ContextSuggestionsResourceBase:
             page_size: Items per page. Defaults to 25.
             page_token: Opaque token from the previous suggestion page's nextPageToken. Omit for the
                 first page.
+            include_extended_options: Include suggestions that require extended resolution options.
+                When omitted, a suggestion with any extended option is left out entirely, including
+                its ordinary options.
 
         Returns:
             A page of suggestions.
         """
         validate_page_size(page_size, max_page_size=200)
-        return self._list_page(page_size, page_token)
+        return self._list_page(page_size, page_token, include_extended_options)
 
-    def _list_page(self, page_size: int, page_token: Optional[str]) -> Page[ContextSuggestion]:
+    def _list_page(
+        self,
+        page_size: int,
+        page_token: Optional[str],
+        include_extended_options: Optional[bool],
+    ) -> Page[ContextSuggestion]:
         params = aip_list_params(page_size, page_token)
+        if include_extended_options is not None:
+            params["includeExtendedOptions"] = include_extended_options
         data = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -64,7 +75,7 @@ class _ContextSuggestionsResourceBase:
             data,
             "suggestions",
             ContextSuggestion.model_validate,
-            lambda cur: self._list_page(page_size, cur),
+            lambda cur: self._list_page(page_size, cur, include_extended_options),
         )
 
     def approve(self, id: str, request: ApproveSuggestion) -> ContextSuggestionResolution:
@@ -148,6 +159,7 @@ class _AsyncContextSuggestionsResourceBase:
         *,
         page_size: int = 25,
         page_token: Optional[str] = None,
+        include_extended_options: Optional[bool] = None,
     ) -> AsyncPage[ContextSuggestion]:
         """
         List context suggestions.
@@ -160,19 +172,25 @@ class _AsyncContextSuggestionsResourceBase:
             page_size: Items per page. Defaults to 25.
             page_token: Opaque token from the previous suggestion page's nextPageToken. Omit for the
                 first page.
+            include_extended_options: Include suggestions that require extended resolution options.
+                When omitted, a suggestion with any extended option is left out entirely, including
+                its ordinary options.
 
         Returns:
             A page of suggestions.
         """
         validate_page_size(page_size, max_page_size=200)
-        return await self._list_page(page_size, page_token)
+        return await self._list_page(page_size, page_token, include_extended_options)
 
     async def _list_page(
         self,
         page_size: int,
         page_token: Optional[str],
+        include_extended_options: Optional[bool],
     ) -> AsyncPage[ContextSuggestion]:
         params = aip_list_params(page_size, page_token)
+        if include_extended_options is not None:
+            params["includeExtendedOptions"] = include_extended_options
         data = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -185,7 +203,7 @@ class _AsyncContextSuggestionsResourceBase:
             data,
             "suggestions",
             ContextSuggestion.model_validate,
-            lambda cur: self._list_page(page_size, cur),
+            lambda cur: self._list_page(page_size, cur, include_extended_options),
         )
 
     async def approve(self, id: str, request: ApproveSuggestion) -> ContextSuggestionResolution:

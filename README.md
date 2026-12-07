@@ -33,6 +33,17 @@ If you are getting started, use `Modus()` only. Reach for `ModusManagement()` wh
 
 Async variants: `AsyncModus` and `AsyncModusManagement`.
 
+Context suggestions that contain learning amendments or promotions are opt-in. Request them with
+`include_extended_options=True`; their executable choices are in `extended_resolution_options`:
+
+```python
+from modus.management import ModusManagement
+
+mgmt = ModusManagement()
+for suggestion in mgmt.context.suggestions.list(include_extended_options=True).auto_paging_iter():
+    print(suggestion.extended_resolution_options)
+```
+
 ## Installation
 
 ```bash

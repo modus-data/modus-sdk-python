@@ -10,9 +10,13 @@
       "type": "string"
     }
   },
-  "description": "Create response with ``uid`` aliased to ``context_item_id`` for list/get parity.",
+  "description": "Create response; ``uid`` names the created item, as on list and get.",
   "properties": {
     "uid": {
+      "description": "UUID of the newly-created context item. Use it on subsequent GET / PATCH / DELETE calls.",
+      "examples": [
+        "7a3f9d2c-1111-4000-a000-000000000abc"
+      ],
       "title": "Uid",
       "type": "string"
     },
@@ -66,6 +70,7 @@
     }
   },
   "required": [
+    "uid",
     "contextItemId",
     "kind"
   ],
