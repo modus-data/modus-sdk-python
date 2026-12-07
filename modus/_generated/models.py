@@ -1916,14 +1916,37 @@ class DashboardVisibility(str, Enum):
 
 
 class DataAssetFilterDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    pass
+    model_config = ConfigDict(populate_by_name=True, extra="ignore")
+    connection_id: str | None = Field(
+        None, description='The connection. Required on every entry.', max_length=200
+    )
+    path: list[str] | None = Field(
+        None,
+        description='Path below the connection; empty or absent for the whole connection.',
+        max_length=20,
+    )
+    database: str | None = Field(
+        None, description='Legacy form of the first path segment.', max_length=200
+    )
+    schema_: str | None = Field(
+        None, alias='schema', description='Legacy form of the second path segment.', max_length=200
+    )
+    context_types: list[str] | None = Field(
+        None,
+        alias='contextTypes',
+        description="Only this connection's items of these context types (1-200). Allowed on a whole-connection entry (no path) when no entry in the same list has a path.",
+        max_length=200,
+        min_length=1,
+    )
 
 
 class DataAssetsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     success: Success
-    connections: list[dict[str, Any]]
+    connections: list[dict[str, Any]] = Field(
+        ...,
+        description='One entry per connection. With `include=contextTypeCounts`, each entry also has `context_type_counts`: its item count per context type, under the same filters as its `filtered_count`: every filter except the data-asset selection (including context types picked for a connection).',
+    )
     data_assets: list[dict[str, Any]] = Field(..., alias='dataAssets')
     total_count: int = Field(..., alias='totalCount')
     limit: int
@@ -4202,6 +4225,12 @@ class SlackConnectionRulesResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     workspace_id: str | None = Field(None, alias='workspaceId')
     workspace_name: str | None = Field(None, alias='workspaceName')
+
+
+class SourceKindContextTypesDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uploads: list[str] | None = Field(None, max_length=200, min_length=1)
+    learnings: list[str] | None = Field(None, max_length=200, min_length=1)
 
 
 class SourceKindCountsDto(BaseModel):
@@ -7814,6 +7843,11 @@ class SearchContextItemsRequestDto(BaseModel):
         None,
         alias='sourceKinds',
         description='Also match items people added (uploads) or Modus learned (learnings), in addition to the selected dataAssets.',
+    )
+    source_kind_context_types: (
+        SourceKindContextTypesDto | None
+    ) = (
+        Field(None, alias='sourceKindContextTypes', description='Narrows a source kind named in sourceKinds to these context types (1-200 per kind), without narrowing the selected dataAssets.')
     )
     verification_statuses: list[str] | None = Field(None, alias='verificationStatuses')
     topics: list[str] | None = None

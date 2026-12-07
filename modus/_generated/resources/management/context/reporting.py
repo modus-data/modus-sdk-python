@@ -335,6 +335,7 @@ class _ContextReportingResourceBase:
         sensitive_info_type_search: Optional[str] = None,
         exclude_context_types: Optional[_List[str]] = None,
         source_kinds: Optional[_List[str]] = None,
+        source_kind_context_types: Optional[str] = None,
     ) -> FilterCountsResponse:
         """
         Get filtered Context facet counts.
@@ -345,8 +346,11 @@ class _ContextReportingResourceBase:
         **Requires:** ``context:read``
 
         Args:
-            data_assets: URL-encoded JSON array of ``{ connection_id, path?, database?, schema? }``.
-                Used to cross-filter facet counts by selected data assets.
+            data_assets: URL-encoded JSON array of ``{ connection_id, path?, database?, schema?,
+                contextTypes? }``. Used to cross-filter facet counts by selected data assets.
+                ``context_types``: Only this connection's items of these context types (1-200).
+                Allowed on a whole-connection entry (no path) when no entry in the same list has a
+                path.
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
             created_within_hours: Count only items created in the last N hours.
@@ -355,6 +359,9 @@ class _ContextReportingResourceBase:
             source_kinds: Also match items people added (uploads) or Modus learned (learnings), in
                 addition to the selected dataAssets. Repeat the parameter or separate values with
                 commas.
+            source_kind_context_types: URL-encoded JSON ``{ uploads?: string[]; learnings?: string[]
+                }``. Narrows a source kind named in sourceKinds to these context types (1-200 per
+                kind), without narrowing the selected dataAssets.
 
         Returns:
             Facet counts for the dashboard sidebar.
@@ -399,6 +406,8 @@ class _ContextReportingResourceBase:
             query["excludeContextTypes"] = exclude_context_types
         if source_kinds is not None:
             query["sourceKinds"] = source_kinds
+        if source_kind_context_types is not None:
+            query["sourceKindContextTypes"] = source_kind_context_types
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -412,6 +421,7 @@ class _ContextReportingResourceBase:
     def list_data_assets(
         self,
         *,
+        include: Optional[_List[str]] = None,
         category: Optional[str] = None,
         connection_id: Optional[str] = None,
         limit: Optional[int] = None,
@@ -435,6 +445,11 @@ class _ContextReportingResourceBase:
         **Requires:** ``context:read``
 
         Args:
+            include: ``context_type_counts`` adds ``context_type_counts`` to each connection: its
+                item count per context type, under the same filters as its ``filtered_count``. Like
+                that count, it ignores the data-asset selection, including any context types picked
+                for a connection, so picking one type never zeroes the others; ``context_types`` and
+                the other filters still apply. Repeat the parameter or separate values with commas.
             category: Limit results to one platform category (e.g. ``salesforce``).
             connection_id: Limit results to one specific connection (UUID).
             search: Case-insensitive substring search over display_name or path.
@@ -450,6 +465,8 @@ class _ContextReportingResourceBase:
             >>> mgmt.context.reporting.list_data_assets()
         """
         query: dict = {}
+        if include is not None:
+            query["include"] = include
         if category is not None:
             query["category"] = category
         if connection_id is not None:
@@ -1002,6 +1019,7 @@ class _AsyncContextReportingResourceBase:
         sensitive_info_type_search: Optional[str] = None,
         exclude_context_types: Optional[_List[str]] = None,
         source_kinds: Optional[_List[str]] = None,
+        source_kind_context_types: Optional[str] = None,
     ) -> FilterCountsResponse:
         """
         Get filtered Context facet counts.
@@ -1012,8 +1030,11 @@ class _AsyncContextReportingResourceBase:
         **Requires:** ``context:read``
 
         Args:
-            data_assets: URL-encoded JSON array of ``{ connection_id, path?, database?, schema? }``.
-                Used to cross-filter facet counts by selected data assets.
+            data_assets: URL-encoded JSON array of ``{ connection_id, path?, database?, schema?,
+                contextTypes? }``. Used to cross-filter facet counts by selected data assets.
+                ``context_types``: Only this connection's items of these context types (1-200).
+                Allowed on a whole-connection entry (no path) when no entry in the same list has a
+                path.
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
             created_within_hours: Count only items created in the last N hours.
@@ -1022,6 +1043,9 @@ class _AsyncContextReportingResourceBase:
             source_kinds: Also match items people added (uploads) or Modus learned (learnings), in
                 addition to the selected dataAssets. Repeat the parameter or separate values with
                 commas.
+            source_kind_context_types: URL-encoded JSON ``{ uploads?: string[]; learnings?: string[]
+                }``. Narrows a source kind named in sourceKinds to these context types (1-200 per
+                kind), without narrowing the selected dataAssets.
 
         Returns:
             Facet counts for the dashboard sidebar.
@@ -1063,6 +1087,8 @@ class _AsyncContextReportingResourceBase:
             query["excludeContextTypes"] = exclude_context_types
         if source_kinds is not None:
             query["sourceKinds"] = source_kinds
+        if source_kind_context_types is not None:
+            query["sourceKindContextTypes"] = source_kind_context_types
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -1076,6 +1102,7 @@ class _AsyncContextReportingResourceBase:
     async def list_data_assets(
         self,
         *,
+        include: Optional[_List[str]] = None,
         category: Optional[str] = None,
         connection_id: Optional[str] = None,
         limit: Optional[int] = None,
@@ -1099,6 +1126,11 @@ class _AsyncContextReportingResourceBase:
         **Requires:** ``context:read``
 
         Args:
+            include: ``context_type_counts`` adds ``context_type_counts`` to each connection: its
+                item count per context type, under the same filters as its ``filtered_count``. Like
+                that count, it ignores the data-asset selection, including any context types picked
+                for a connection, so picking one type never zeroes the others; ``context_types`` and
+                the other filters still apply. Repeat the parameter or separate values with commas.
             category: Limit results to one platform category (e.g. ``salesforce``).
             connection_id: Limit results to one specific connection (UUID).
             search: Case-insensitive substring search over display_name or path.
@@ -1111,6 +1143,8 @@ class _AsyncContextReportingResourceBase:
             Paginated data asset entries.
         """
         query: dict = {}
+        if include is not None:
+            query["include"] = include
         if category is not None:
             query["category"] = category
         if connection_id is not None:
