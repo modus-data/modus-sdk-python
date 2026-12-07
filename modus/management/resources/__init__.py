@@ -2,7 +2,6 @@ from .audit_events import AsyncAuditEventsResource, AuditEventsResource
 from .connections import AsyncConnectionsResource, ConnectionsResource
 from .context.context import AsyncContextResource, ContextResource
 from .directory_sync import AsyncDirectorySyncResource, DirectorySyncResource
-from .git import AsyncGitResource, GitResource
 from .llm import AsyncLlmResource, LlmResource
 from .scopes.scopes import AsyncScopesResource, ScopesResource
 from .security import AsyncSecurityResource, SecurityResource
@@ -18,7 +17,6 @@ __all__ = [
     "AsyncScopesResource",
     "AsyncToolsResource",
     "AsyncUsageResource",
-    "AsyncGitResource",
     "AsyncLlmResource",
     "AsyncSecurityResource",
     "LlmResource",
@@ -27,7 +25,6 @@ __all__ = [
     "DirectorySyncResource",
     "AsyncConnectionsResource",
     "ConnectionsResource",
-    "GitResource",
     "AsyncUsersResource",
     "AsyncWorkflowsResource",
     "ContextResource",

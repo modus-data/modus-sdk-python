@@ -730,11 +730,6 @@ class ComposeSkillContextResponseDto(BaseModel):
     )
 
 
-class ConnectGitForkDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    detected: dict[str, Any] | None = None
-
-
 class Mode(str, Enum):
     __str__ = str.__str__
     workspace = 'workspace'
@@ -1982,24 +1977,6 @@ class DeleteContextItemResponseDto(BaseModel):
     )
 
 
-class DeployAgentDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    expected_main_sha_override: (
-        str | None
-    ) = (
-        Field(None, alias='expectedMainShaOverride', description='SHA the SPA last saw the remote file at; lets the user force-push past a previous drift by acknowledging the version they are overwriting. Empty string is treated as absent.', examples=['a1b2c3d4e5f607890123456789abcdef01234567'], max_length=200)
-    )
-
-
-class DeploySkillDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    expected_main_sha_override: (
-        str | None
-    ) = (
-        Field(None, alias='expectedMainShaOverride', description='SHA the SPA last saw the remote file at; lets the user force-push past a previous drift by acknowledging the version they are overwriting. Empty string is treated as absent.', examples=['a1b2c3d4e5f607890123456789abcdef01234567'], max_length=200)
-    )
-
-
 class DirectoryGroupMembersSyncStatusValue(str, Enum):
     __str__ = str.__str__
     idle = 'idle'
@@ -2468,82 +2445,6 @@ class GenericEntityTypeFacetCountDto(BaseModel):
     context_type: str
     entity_type: str
     count: int
-
-
-class GitConnectStatus(str, Enum):
-    __str__ = str.__str__
-    connected = 'connected'
-    no_fork_detected = 'no-fork-detected'
-
-
-class GitDetectedForkDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    owner: str
-    repo: str
-    html_url: str = Field(..., alias='htmlUrl')
-    default_branch: str = Field(..., alias='defaultBranch')
-
-
-class Disconnected(Enum):
-    boolean_true = True
-
-
-class GitDisconnectResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    disconnected: Disconnected
-
-
-class GitEntityKind(str, Enum):
-    __str__ = str.__str__
-    skill = 'skill'
-    agent = 'agent'
-
-
-class GitForkAccessIssue(str, Enum):
-    __str__ = str.__str__
-    archived = 'archived'
-    disabled = 'disabled'
-    inaccessible = 'inaccessible'
-
-
-class GitForkTemplateDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    owner: str
-    repo: str
-    html_url: str = Field(..., alias='htmlUrl')
-    fork_url: str = Field(..., alias='forkUrl')
-
-
-class GitRepositoryVisibility(str, Enum):
-    __str__ = str.__str__
-    private = 'private'
-    public = 'public'
-    internal = 'internal'
-
-
-class GitSyncStateItemDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    entity_kind: GitEntityKind = Field(..., alias='entityKind')
-    entity_id: int = Field(..., alias='entityId')
-    last_known_main_sha: str | None = Field(..., alias='lastKnownMainSha')
-    last_synced_variation_uid: str | None = Field(..., alias='lastSyncedVariationUid')
-    conflict: bool
-    conflict_details: dict[str, Any] | None = Field(
-        ...,
-        alias='conflictDetails',
-        description='The structured reasons of the conflict; null when there is none.',
-    )
-    remote_path: str | None = Field(..., alias='remotePath')
-    last_synced_at: str | None = Field(..., alias='lastSyncedAt')
-    html_url: str | None = Field(..., alias='htmlUrl')
-
-
-class GitSyncStateResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    connected: bool
-    html_base_url: str | None = Field(..., alias='htmlBaseUrl')
-    default_branch: str | None = Field(..., alias='defaultBranch')
-    items: list[GitSyncStateItemDto]
 
 
 class GroupPermissionDto(BaseModel):
@@ -6971,58 +6872,6 @@ class FinalizeUploadDto(BaseModel):
         None,
         description='Who can view and manage this file. Applies only when the file is first created; omit to share it with everyone in the organization, with you as owner. A service-account token cannot set it (403); without it, the file has no owner.',
     )
-
-
-class GitConfigDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    uid: str
-    provider: str
-    connection_id: str = Field(..., alias='connectionId')
-    repo_owner: str = Field(..., alias='repoOwner')
-    repo_name: str = Field(..., alias='repoName')
-    default_branch: str = Field(..., alias='defaultBranch')
-    repo_visibility: GitRepositoryVisibility = Field(..., alias='repoVisibility')
-    webhook_id: int | None = Field(..., alias='webhookId')
-    protection_rules: dict[str, Any] = Field(..., alias='protectionRules')
-    enabled: bool
-    provisioned_by_user_id: str | None = Field(..., alias='provisionedByUserId')
-    provisioned_at: str = Field(..., alias='provisionedAt')
-    updated_at: str = Field(..., alias='updatedAt')
-    template_owner: str | None = Field(..., alias='templateOwner')
-    template_repo: str | None = Field(..., alias='templateRepo')
-    connected_at: str | None = Field(..., alias='connectedAt')
-
-
-class GitConnectForkResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    status: GitConnectStatus
-    config: GitConfigDto | None = None
-    html_url: str | None = Field(None, alias='htmlUrl')
-    default_branch: str | None = Field(None, alias='defaultBranch')
-
-
-class GitForkStateResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    template: GitForkTemplateDto = Field(
-        ..., description='The template repository the organization forks.'
-    )
-    fork: GitDetectedForkDto | None = Field(
-        ..., description='The fork detected in the connected account of the organization.'
-    )
-    fork_access_issue: GitForkAccessIssue | None = Field(
-        None, alias='forkAccessIssue', description='Evidence that a fork exists but cannot be used.'
-    )
-    already_connected: bool = Field(..., alias='alreadyConnected')
-
-
-class GitStatusResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    connected: bool
-    config: GitConfigDto | None = Field(
-        ...,
-        description='The organization git configuration, without its webhook secret; null when none is set up.',
-    )
-    html_url: str | None = Field(..., alias='htmlUrl')
 
 
 class GroupAccessEntryDto(BaseModel):

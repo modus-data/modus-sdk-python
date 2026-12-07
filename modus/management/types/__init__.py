@@ -45,7 +45,6 @@ ActivateDirectorySync = _models.ActivateDirectorySyncDto
 ApproveAutomationRunStep = _models.ApproveAutomationRunStepDto
 ApproveSuggestion = _models.ApproveSuggestionDto
 AuditExportRequest = _models.ExportAuditEventsDto
-ConnectGitFork = _models.ConnectGitForkDto
 ConnectionSuggestionRequest = _models.ConnectionSuggestionRequestDto
 ContextSuggestion = _models.ContextSuggestionDto
 ContextSuggestionResolution = _models.SuggestionResolvedResponseDto
@@ -122,7 +121,6 @@ __all__ = [
     "ApproveAutomationRunStep",
     "ApproveSuggestion",
     "AuditExportRequest",
-    "ConnectGitFork",
     "ConnectionSuggestionRequest",
     "ContextSuggestion",
     "ContextSuggestionResolution",
