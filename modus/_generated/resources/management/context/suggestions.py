@@ -82,7 +82,9 @@ class _ContextSuggestionsResourceBase:
         """
         Approve a context suggestion.
 
-        Applies the selected resolution option to the context items the caller can manage.
+        Applies the selected resolution option to the context items the caller can manage. A
+        source-fix option only recommends a change: the user applies it in the source system, so it
+        cannot be approved.
 
         **Requires:** ``context:write``
 
@@ -210,7 +212,9 @@ class _AsyncContextSuggestionsResourceBase:
         """
         Approve a context suggestion.
 
-        Applies the selected resolution option to the context items the caller can manage.
+        Applies the selected resolution option to the context items the caller can manage. A
+        source-fix option only recommends a change: the user applies it in the source system, so it
+        cannot be approved.
 
         **Requires:** ``context:write``
 

@@ -4335,6 +4335,11 @@ class SuggestionResolvedResponseDto(BaseModel):
     success: Success
 
 
+class SuggestionSourceFixKind(str, Enum):
+    __str__ = str.__str__
+    fix_in_source = 'fix_in_source'
+
+
 class SuggestionUndoResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     reopened_id: str = Field(
@@ -8015,6 +8020,19 @@ class SuggestionPromoteLearningEditDto(BaseModel):
     amendments: list[SuggestionLearningAmendmentDto]
 
 
+class SuggestionSourceFixEditDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    kind: SuggestionSourceFixKind
+    uid: str
+    correct_source_uid: str = Field(..., alias='correctSourceUid')
+    proposed_change: str = Field(..., alias='proposedChange')
+    source_url: str | None = Field(
+        None,
+        alias='sourceUrl',
+        description='Link to the object in the source system, when the item content gives one.',
+    )
+
+
 class SuggestionUpdateEditDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     kind: SuggestionUpdateKind
@@ -9020,7 +9038,7 @@ class SkillVariationDto(BaseModel):
 class SuggestionExtendedResolutionOptionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     title: str
-    edits: list[SuggestionUpdateEditDto | SuggestionLearningEditDto | SuggestionAmendLearningEditDto | SuggestionPromoteLearningEditDto]
+    edits: list[SuggestionUpdateEditDto | SuggestionLearningEditDto | SuggestionAmendLearningEditDto | SuggestionPromoteLearningEditDto | SuggestionSourceFixEditDto]
 
 
 class SuggestionResolutionOptionDto(BaseModel):
