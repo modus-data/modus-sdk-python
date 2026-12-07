@@ -1279,7 +1279,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
-        "query_params": ('pageToken', 'pageSize'),
+        "query_params": ('pageToken', 'pageSize', 'includeExtendedOptions'),
         "request_schema": None,
         "response_schema": 'ListSuggestionsResponseDto',
         "idempotent": False,

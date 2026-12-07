@@ -4252,6 +4252,11 @@ class StandaloneContextItemResultDto(BaseModel):
     description: str
 
 
+class SuggestionAmendLearningKind(str, Enum):
+    __str__ = str.__str__
+    amend_learning = 'amend_learning'
+
+
 class SuggestionEditableField(str, Enum):
     __str__ = str.__str__
     description = 'description'
@@ -4278,6 +4283,13 @@ class SuggestionEvidenceDto(BaseModel):
     excerpt: str
 
 
+class SuggestionLearningAmendmentDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str
+    before: str
+    after: str | None
+
+
 class SuggestionLearningKind(str, Enum):
     __str__ = str.__str__
     learning = 'learning'
@@ -4289,6 +4301,11 @@ class SuggestionLearningType(str, Enum):
     fact = 'fact'
     preference = 'preference'
     learning = 'learning'
+
+
+class SuggestionPromoteLearningKind(str, Enum):
+    __str__ = str.__str__
+    promote_learning = 'promote_learning'
 
 
 class SuggestionProposedChangeDto(BaseModel):
@@ -7945,6 +7962,14 @@ class SqlIngestedDataRequestDto(BaseModel):
     )
 
 
+class SuggestionAmendLearningEditDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str
+    before: str
+    after: str | None
+    kind: SuggestionAmendLearningKind
+
+
 class SuggestionAppliedChangesDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     description: str | None = None
@@ -7979,6 +8004,15 @@ class SuggestionLearningEditDto(BaseModel):
     learning_type: SuggestionLearningType = Field(..., alias='learningType')
     text: str
     related_item_uids: list[str] | None = Field(None, alias='relatedItemUids')
+
+
+class SuggestionPromoteLearningEditDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    kind: SuggestionPromoteLearningKind
+    learning_type: SuggestionLearningType = Field(..., alias='learningType')
+    text: str
+    related_item_uids: list[str] = Field(..., alias='relatedItemUids')
+    amendments: list[SuggestionLearningAmendmentDto]
 
 
 class SuggestionUpdateEditDto(BaseModel):
@@ -8983,6 +9017,12 @@ class SkillVariationDto(BaseModel):
     )
 
 
+class SuggestionExtendedResolutionOptionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    title: str
+    edits: list[SuggestionUpdateEditDto | SuggestionLearningEditDto | SuggestionAmendLearningEditDto | SuggestionPromoteLearningEditDto]
+
+
 class SuggestionResolutionOptionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     title: str
@@ -9432,6 +9472,11 @@ class ContextSuggestionDto(BaseModel):
     proposed_change: SuggestionProposedChangeDto | None = Field(None, alias='proposedChange')
     resolution_options: list[SuggestionResolutionOptionDto] | None = Field(
         None, alias='resolutionOptions'
+    )
+    extended_resolution_options: list[SuggestionExtendedResolutionOptionDto] | None = Field(
+        None,
+        alias='extendedResolutionOptions',
+        description='Ordered resolution options for suggestions with extended edits. Returned in place of resolutionOptions when requested.',
     )
     applied_edits: list[SuggestionAppliedUpdateDto | SuggestionAppliedLearningDto] | None = Field(
         None, alias='appliedEdits'
