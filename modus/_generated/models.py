@@ -9153,10 +9153,7 @@ class RunConfigDto(BaseModel):
         alias='writeApproval',
         description='Auto-approve only the listed tools in this conversation, including with different inputs; omit to ask each time. Named scopes always use their persistent tool approvals, for the acting user or workflow owner. Explicit publish or workflow approval steps still require a decision.',
     )
-    model: str | None = Field(
-        None,
-        description='Model id, e.g. claude-sonnet-4.6. API tokens must send one of: default, claude-sonnet-5, claude-sonnet-5.5, claude-sonnet-4.6, claude-opus-4.8, claude-opus-5.5, claude-haiku-5.5, claude-fable-5.2, gpt-5.2, gpt-5.5, gpt-5-mini, gpt-5.6-luna, gpt-6-luna, gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-oss-120b, gpt-oss-20b, qwen3-235b-a22b-2507, qwen3-coder, qwen3-32b, qwen4-max, deepseek-chat-v3.1, deepseek-v4-pro, deepseek-v4-flash-latest, deepseek-v4.1-flash-1017, minimax-m2.7, minimax-m3, minimax-m3.1-flash, minimax-m4, llama-4-maverick, llama-4-scout, llama-3.3-70b-instruct, gemini-3.1-pro-preview, gemini-3-flash-preview, gemini-3.8-flash, gemini-4-neon, gemini-4-carbon, gemini-4-argon, gemini-4-hydrogen, grok-4.3-fast, grok-4.3, grok-4.7, kimi-k3, kimi-k3.1-pro, inkling-2-mini, gemini-3.5-flash-lite, qwen4-35b-a3b, qwen3.8-flash, qwen3.7-plus, muse-spark-1.3, muse-ember-1.0, gpt-6-astra, gpt-6-sol, gpt-6.1-sol, inkling-2-small, muse-spark-open.',
-    )
+    model: str | None = Field(None, description='Model id, e.g. claude-sonnet-4.6.')
     model_settings: RunModelSettingsDto | None = Field(
         None, alias='modelSettings', description='Model-specific runtime controls.'
     )
@@ -9185,11 +9182,7 @@ class RunConfigDto(BaseModel):
 
 class RunEnvelopeDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    message: str = Field(
-        ...,
-        description='The user message to send. API tokens are held to the 32,000-character limit; a longer message is refused before the run starts.',
-        max_length=32000,
-    )
+    message: str = Field(..., description='The user message to send.')
     session_id: str = Field(
         ...,
         alias='sessionId',
@@ -9201,8 +9194,7 @@ class RunEnvelopeDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     file_thread_id: str | None = Field(
         None, alias='fileThreadId', description='Document-scoped conversation thread id.'
@@ -9211,9 +9203,7 @@ class RunEnvelopeDto(BaseModel):
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )
@@ -9228,11 +9218,7 @@ class RunEnvelopeDto(BaseModel):
 
 class SkillRunDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    message: str = Field(
-        ...,
-        description='The user message to send. API tokens are held to the 32,000-character limit; a longer message is refused before the run starts.',
-        max_length=32000,
-    )
+    message: str = Field(..., description='The user message to send.')
     session_id: str = Field(
         ...,
         alias='sessionId',
@@ -9244,8 +9230,7 @@ class SkillRunDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     file_thread_id: str | None = Field(
         None, alias='fileThreadId', description='Document-scoped conversation thread id.'
@@ -9254,9 +9239,7 @@ class SkillRunDto(BaseModel):
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )
@@ -9576,22 +9559,18 @@ class AgentRunDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )
     message: str | None = Field(
         None,
-        description="The run's input, which the workflow's first step receives. Omit it, or send an empty string, to trigger a run with no input. API tokens are held to the 32,000-character limit.",
-        max_length=32000,
+        description="The run's input, which the workflow's first step receives. Omit it, or send an empty string, to trigger a run with no input.",
     )
     session_id: str | None = Field(
         None,
@@ -9630,11 +9609,7 @@ class AgentRunDto(BaseModel):
 
 class CopilotRunDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    message: str = Field(
-        ...,
-        description='The user message to send. API tokens are held to the 32,000-character limit; a longer message is refused before the run starts.',
-        max_length=32000,
-    )
+    message: str = Field(..., description='The user message to send.')
     session_id: str = Field(
         ...,
         alias='sessionId',
@@ -9646,8 +9621,7 @@ class CopilotRunDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     file_thread_id: str | None = Field(
         None, alias='fileThreadId', description='Document-scoped conversation thread id.'
@@ -9656,9 +9630,7 @@ class CopilotRunDto(BaseModel):
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )
@@ -9676,11 +9648,7 @@ class CopilotRunDto(BaseModel):
 
 class DashboardAssistantRunDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    message: str = Field(
-        ...,
-        description='The user message to send. API tokens are held to the 32,000-character limit; a longer message is refused before the run starts.',
-        max_length=32000,
-    )
+    message: str = Field(..., description='The user message to send.')
     session_id: str = Field(
         ...,
         alias='sessionId',
@@ -9692,8 +9660,7 @@ class DashboardAssistantRunDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     file_thread_id: str | None = Field(
         None, alias='fileThreadId', description='Document-scoped conversation thread id.'
@@ -9702,9 +9669,7 @@ class DashboardAssistantRunDto(BaseModel):
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )
@@ -9725,11 +9690,7 @@ class DashboardAssistantRunDto(BaseModel):
 
 class DashboardCopilotRunDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    message: str = Field(
-        ...,
-        description='The user message to send. API tokens are held to the 32,000-character limit; a longer message is refused before the run starts.',
-        max_length=32000,
-    )
+    message: str = Field(..., description='The user message to send.')
     session_id: str = Field(
         ...,
         alias='sessionId',
@@ -9741,8 +9702,7 @@ class DashboardCopilotRunDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     file_thread_id: str | None = Field(
         None, alias='fileThreadId', description='Document-scoped conversation thread id.'
@@ -9751,9 +9711,7 @@ class DashboardCopilotRunDto(BaseModel):
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )
@@ -9773,11 +9731,7 @@ class DashboardCopilotRunDto(BaseModel):
 
 class FollowUpRunDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    message: str = Field(
-        ...,
-        description='The user message to send. API tokens are held to the 32,000-character limit; a longer message is refused before the run starts.',
-        max_length=32000,
-    )
+    message: str = Field(..., description='The user message to send.')
     session_id: str = Field(
         ...,
         alias='sessionId',
@@ -9789,8 +9743,7 @@ class FollowUpRunDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     file_thread_id: str | None = Field(
         None, alias='fileThreadId', description='Document-scoped conversation thread id.'
@@ -9799,9 +9752,7 @@ class FollowUpRunDto(BaseModel):
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )
@@ -9840,11 +9791,7 @@ class InterruptRunDto(BaseModel):
 
 class ModusRunDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    message: str = Field(
-        ...,
-        description='The user message to send. API tokens are held to the 32,000-character limit; a longer message is refused before the run starts.',
-        max_length=32000,
-    )
+    message: str = Field(..., description='The user message to send.')
     session_id: str = Field(
         ...,
         alias='sessionId',
@@ -9856,8 +9803,7 @@ class ModusRunDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     file_thread_id: str | None = Field(
         None, alias='fileThreadId', description='Document-scoped conversation thread id.'
@@ -9866,9 +9812,7 @@ class ModusRunDto(BaseModel):
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )
@@ -9897,8 +9841,7 @@ class ResumeRunDto(BaseModel):
         description="Organization id. Ignored for authenticated callers — the server uses the principal's org.",
     )
     version: Version | None = Field(
-        None,
-        description='Saved version to run (scope/workflow; ignored for Modus). API tokens may not run a scope draft.',
+        None, description='Saved version to run (scope/workflow; ignored for Modus).'
     )
     file_thread_id: str | None = Field(
         None, alias='fileThreadId', description='Document-scoped conversation thread id.'
@@ -9907,9 +9850,7 @@ class ResumeRunDto(BaseModel):
     attachments: AttachmentsDto | None = None
     user_context: UserContextDto | None = Field(None, alias='userContext')
     supplemental_context: SupplementalContextDto | None = Field(None, alias='supplementalContext')
-    source: RunSource | None = Field(
-        None, description='Origin of the run. Set by the server for API tokens.'
-    )
+    source: RunSource | None = Field(None, description='Origin of the run.')
     run_id: str | None = Field(
         None, alias='runId', description='Client-supplied run id (Idempotency-Key header wins).'
     )

@@ -460,15 +460,6 @@ def test_stale_resume_is_a_409_and_the_conversation_stays_usable(client: Modus) 
     assert "error" not in nxt["types"] and "two" in nxt["text"].lower()
 
 
-@pytest.mark.parametrize("body,message", [
-    ({"message": "hi", "config": {"model": "not-a-model"}}, "Unknown model"),
-    ({"message": "x" * 32_001, "config": {"model": MODEL}}, "32000"),
-])
-def test_raw_run_post_refusal_before_any_event(client: Modus, body: dict, message: str) -> None:
-    e = expect_api_error(lambda: drain(client.workflows.runs.create_modus(body)), **BAD_REQUEST, info="absent")
-    assert message in e.message
-
-
 # --------------------------------------------------------------------------- J2 sync
 
 
