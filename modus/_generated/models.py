@@ -2834,21 +2834,29 @@ class ModelId(str, Enum):
     claude_opus_4_8 = 'claude-opus-4.8'
     claude_opus_5_5 = 'claude-opus-5.5'
     claude_haiku_5_5 = 'claude-haiku-5.5'
+    claude_fable_5_2 = 'claude-fable-5.2'
     gpt_5_2 = 'gpt-5.2'
     gpt_5_5 = 'gpt-5.5'
     gpt_5_mini = 'gpt-5-mini'
     gpt_5_6_luna = 'gpt-5.6-luna'
     gpt_6_luna = 'gpt-6-luna'
+    gpt_6_2_astra = 'gpt-6.2-astra'
+    gpt_6_2_sol = 'gpt-6.2-sol'
+    gpt_6_1_terra = 'gpt-6.1-terra'
     gpt_oss_120b = 'gpt-oss-120b'
     gpt_oss_20b = 'gpt-oss-20b'
     qwen3_235b_a22b_2507 = 'qwen3-235b-a22b-2507'
     qwen3_coder = 'qwen3-coder'
     qwen3_32b = 'qwen3-32b'
+    qwen4_max = 'qwen4-max'
     deepseek_chat_v3_1 = 'deepseek-chat-v3.1'
     deepseek_v4_pro = 'deepseek-v4-pro'
     deepseek_v4_flash_latest = 'deepseek-v4-flash-latest'
     deepseek_v4_1_flash_1017 = 'deepseek-v4.1-flash-1017'
     minimax_m2_7 = 'minimax-m2.7'
+    minimax_m3 = 'minimax-m3'
+    minimax_m3_1_flash = 'minimax-m3.1-flash'
+    minimax_m4 = 'minimax-m4'
     llama_4_maverick = 'llama-4-maverick'
     llama_4_scout = 'llama-4-scout'
     llama_3_3_70b_instruct = 'llama-3.3-70b-instruct'
@@ -2856,10 +2864,26 @@ class ModelId(str, Enum):
     gemini_3_flash_preview = 'gemini-3-flash-preview'
     gemini_3_8_flash = 'gemini-3.8-flash'
     gemini_4_neon = 'gemini-4-neon'
+    gemini_4_carbon = 'gemini-4-carbon'
+    gemini_4_argon = 'gemini-4-argon'
+    gemini_4_hydrogen = 'gemini-4-hydrogen'
     grok_4_3_fast = 'grok-4.3-fast'
     grok_4_3 = 'grok-4.3'
     grok_4_7 = 'grok-4.7'
     kimi_k3 = 'kimi-k3'
+    kimi_k3_1_pro = 'kimi-k3.1-pro'
+    inkling_2_mini = 'inkling-2-mini'
+    gemini_3_5_flash_lite = 'gemini-3.5-flash-lite'
+    qwen4_35b_a3b = 'qwen4-35b-a3b'
+    qwen3_8_flash = 'qwen3.8-flash'
+    qwen3_7_plus = 'qwen3.7-plus'
+    muse_spark_1_3 = 'muse-spark-1.3'
+    muse_ember_1_0 = 'muse-ember-1.0'
+    gpt_6_astra = 'gpt-6-astra'
+    gpt_6_sol = 'gpt-6-sol'
+    gpt_6_1_sol = 'gpt-6.1-sol'
+    inkling_2_small = 'inkling-2-small'
+    muse_spark_open = 'muse-spark-open'
 
 
 class MappingBindingDto(BaseModel):
@@ -9343,7 +9367,7 @@ class RunConfigDto(BaseModel):
     )
     model: str | None = Field(
         None,
-        description='Model id, e.g. claude-sonnet-4.6. API tokens must send one of: default, claude-sonnet-5, claude-sonnet-5.5, claude-sonnet-4.6, claude-opus-4.8, claude-opus-5.5, claude-haiku-5.5, gpt-5.2, gpt-5.5, gpt-5-mini, gpt-5.6-luna, gpt-6-luna, gpt-oss-120b, gpt-oss-20b, qwen3-235b-a22b-2507, qwen3-coder, qwen3-32b, deepseek-chat-v3.1, deepseek-v4-pro, deepseek-v4-flash-latest, deepseek-v4.1-flash-1017, minimax-m2.7, llama-4-maverick, llama-4-scout, llama-3.3-70b-instruct, gemini-3.1-pro-preview, gemini-3-flash-preview, gemini-3.8-flash, gemini-4-neon, grok-4.3-fast, grok-4.3, grok-4.7, kimi-k3.',
+        description='Model id, e.g. claude-sonnet-4.6. API tokens must send one of: default, claude-sonnet-5, claude-sonnet-5.5, claude-sonnet-4.6, claude-opus-4.8, claude-opus-5.5, claude-haiku-5.5, claude-fable-5.2, gpt-5.2, gpt-5.5, gpt-5-mini, gpt-5.6-luna, gpt-6-luna, gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-oss-120b, gpt-oss-20b, qwen3-235b-a22b-2507, qwen3-coder, qwen3-32b, qwen4-max, deepseek-chat-v3.1, deepseek-v4-pro, deepseek-v4-flash-latest, deepseek-v4.1-flash-1017, minimax-m2.7, minimax-m3, minimax-m3.1-flash, minimax-m4, llama-4-maverick, llama-4-scout, llama-3.3-70b-instruct, gemini-3.1-pro-preview, gemini-3-flash-preview, gemini-3.8-flash, gemini-4-neon, gemini-4-carbon, gemini-4-argon, gemini-4-hydrogen, grok-4.3-fast, grok-4.3, grok-4.7, kimi-k3, kimi-k3.1-pro, inkling-2-mini, gemini-3.5-flash-lite, qwen4-35b-a3b, qwen3.8-flash, qwen3.7-plus, muse-spark-1.3, muse-ember-1.0, gpt-6-astra, gpt-6-sol, gpt-6.1-sol, inkling-2-small, muse-spark-open.',
     )
     model_settings: RunModelSettingsDto | None = Field(
         None, alias='modelSettings', description='Model-specific runtime controls.'
