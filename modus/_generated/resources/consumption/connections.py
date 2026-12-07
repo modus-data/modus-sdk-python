@@ -5,13 +5,13 @@ from __future__ import annotations
 from typing import Optional, Union
 
 from modus._config import ModusConfig
-from modus._generated.models import CategorizePipedreamActionsResponse, HostedActionResponseDto
+from modus._generated.models import HostedActionResponseDto
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._pagination import aip_list_params, build_aip_page_mapped, build_async_aip_page_mapped
 from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id, validate_page_size
-from modus.types import CategorizeIntegrationActions, InvokeConnectionAction
+from modus.types import InvokeConnectionAction
 from modus.types.connections import Connection
 from modus.types.pagination import AsyncPage, Page
 
@@ -104,29 +104,6 @@ class _ConnectionsResourceBase:
         )
         return HostedActionResponseDto.model_validate(raw)
 
-    def categorize_actions(
-        self,
-        request: CategorizeIntegrationActions,
-    ) -> CategorizePipedreamActionsResponse:
-        """
-        Categorize integration app actions.
-
-        **Requires:** one of ``workflows:invoke``, ``connections:manage``
-
-        Args:
-            request: Request body; see :class:`CategorizeIntegrationActions`.
-        """
-        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_categorizePublicActions",
-                json_body=body,
-            ),
-            self._config.max_retries,
-        )
-        return CategorizePipedreamActionsResponse.model_validate(raw)
-
 
 class _AsyncConnectionsResourceBase:
     """Generated base for the consumption ``connections`` resource."""
@@ -215,26 +192,3 @@ class _AsyncConnectionsResourceBase:
             self._config.max_retries,
         )
         return HostedActionResponseDto.model_validate(raw)
-
-    async def categorize_actions(
-        self,
-        request: CategorizeIntegrationActions,
-    ) -> CategorizePipedreamActionsResponse:
-        """
-        Categorize integration app actions.
-
-        **Requires:** one of ``workflows:invoke``, ``connections:manage``
-
-        Args:
-            request: Request body; see :class:`CategorizeIntegrationActions`.
-        """
-        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_categorizePublicActions",
-                json_body=body,
-            ),
-            self._config.max_retries,
-        )
-        return CategorizePipedreamActionsResponse.model_validate(raw)

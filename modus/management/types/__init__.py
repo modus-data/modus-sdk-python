@@ -90,7 +90,6 @@ ConnectionCredentialValidation = _models.ConnectionProbeResponseDto
 ConnectionSetup = _models.ConnectionSetupResponseDto
 ConnectionSetupCompletion = _models.ConnectionCompletionRequestDto
 ConnectionSetupResult = _models.ConnectionCompletionResponseDto
-IntegrationAppAuthorization = _models.PipedreamConnectTokenResponse
 McpServerAuthorization = _models.McpServerAuthorizeResponseDto
 McpServerAuthorizationResult = _models.McpServerOAuthCompletionResponseDto
 McpServerConnected = _models.McpServerConnectedResponseDto

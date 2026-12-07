@@ -574,13 +574,6 @@ class CachedDescriptionDto(BaseModel):
     )
 
 
-class CategorizePipedreamActionsResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    categories: dict[str, str] = Field(
-        ..., description='The category of each action, by action key.'
-    )
-
-
 class ChatInterfaceAccessMode(str, Enum):
     __str__ = str.__str__
     all = 'all'
@@ -2075,12 +2068,6 @@ class DisableDirectorySyncResponseDto(BaseModel):
     disabled: bool
 
 
-class DisconnectPipedreamAccountResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    success: Success
-    account_id: str = Field(..., alias='accountId')
-
-
 class DocumentArtifactKind(str, Enum):
     __str__ = str.__str__
     report = 'report'
@@ -2716,34 +2703,6 @@ class ListOrgLearningsResponseDto(BaseModel):
     )
 
 
-class ListPipedreamAccountsResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    accounts: list[dict[str, Any]] = Field(
-        ..., description='The connected Pipedream accounts of this page.'
-    )
-    total_accounts: int = Field(..., alias='totalAccounts')
-    page_info: dict[str, Any] | None = Field(
-        None, alias='pageInfo', description='Cursor pagination, as Pipedream returns it.'
-    )
-
-
-class ListPipedreamActionsResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    actions: list[dict[str, Any]] = Field(..., description='The actions of this page.')
-    total_actions: int = Field(..., alias='totalActions')
-    page_info: dict[str, Any] | None = Field(
-        None, alias='pageInfo', description='Cursor pagination, as Pipedream returns it.'
-    )
-
-
-class ListPipedreamAppsResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    apps: list[dict[str, Any]] = Field(..., description='The Pipedream apps of this page.')
-    page_info: dict[str, Any] | None = Field(
-        None, alias='pageInfo', description='Cursor pagination, as Pipedream returns it.'
-    )
-
-
 class Rollup(str, Enum):
     __str__ = str.__str__
     hour = 'hour'
@@ -3376,20 +3335,6 @@ class PendingOwnershipTransferDto(BaseModel):
         description='When the transfer was requested.',
         examples=['2026-06-05T12:00:00.000Z'],
     )
-
-
-class PipedreamActionToCategorizeDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    key: str
-    name: str
-    description: str | None = None
-
-
-class PipedreamConnectTokenResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    token: str
-    expires_at: AwareDatetime = Field(..., alias='expiresAt')
-    connect_link_url: AnyUrl = Field(..., alias='connectLinkUrl')
 
 
 class PlaceArtifactDto(BaseModel):
@@ -6013,12 +5958,6 @@ class BulkUploadUrlsResponseDto(BaseModel):
         ...,
         description='Per-item failures (bad MIME type, oversize, etc). Empty when every file succeeded.',
     )
-
-
-class CategorizePipedreamActionsDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    app_name: str = Field(..., alias='appName')
-    actions: list[PipedreamActionToCategorizeDto]
 
 
 class ContextItemAccessDto(BaseModel):

@@ -69,7 +69,6 @@ from .skills import Skill, SkillStatus
 from .suggestions import SuggestionEventSource, SuggestionEventType, SuggestionQuestion
 from .workflows import Workflow, WorkflowStatus, WorkflowType, WorkflowVariation
 
-CategorizeIntegrationActions = _models.CategorizePipedreamActionsDto
 CompletionRequest = _models.CompletionRequestDto
 ConversationRenameRequest = _models.RenameConversationRequestDto
 InvokeConnectionAction = _models.InvokeConnectionActionDto

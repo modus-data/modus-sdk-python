@@ -11,11 +11,7 @@ from modus._generated.models import (
     ConnectionIdResponseDto,
     ConnectionSuggestionResponseDto,
     ConnectionViewsResponseDto,
-    DisconnectPipedreamAccountResponse,
     EraLoadResponseDto,
-    ListPipedreamAccountsResponse,
-    ListPipedreamActionsResponse,
-    ListPipedreamAppsResponse,
     McpServerProbeResponseDto,
     McpServersResponseDto,
     McpServerToolCountResponseDto,
@@ -52,7 +48,6 @@ from modus.management.types import (
     ConnectionSetupCompletion,
     ConnectionSetupResult,
     ConnectionSuggestionRequest,
-    IntegrationAppAuthorization,
     McpServerAuthorization,
     McpServerAuthorizationResult,
     McpServerConnected,
@@ -248,73 +243,6 @@ class _ConnectionsResourceBase:
             self._config.max_retries,
         )
         return SaveConnectionGroupAccessResponseDto.model_validate(raw)
-
-    def list_apps(
-        self,
-        *,
-        search: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamAppsResponse:
-        """
-        List integration apps.
-
-        **Requires:** ``context:read``
-        """
-        query: dict = {}
-        if search is not None:
-            query["search"] = search
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_listApps",
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamAppsResponse.model_validate(raw)
-
-    def list_app_actions(
-        self,
-        slug: Union[int, str],
-        *,
-        q: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamActionsResponse:
-        """
-        List integration app actions.
-
-        **Requires:** ``context:read``
-        """
-        validate_id(slug, name="slug")
-        query: dict = {}
-        if q is not None:
-            query["q"] = q
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_listActions",
-                path_params={"slug": slug},
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamActionsResponse.model_validate(raw)
 
     def update_profiles(
         self,
@@ -691,23 +619,6 @@ class _ConnectionsResourceBase:
         )
         return TriggerOrchestratorResponseDto.model_validate(raw)
 
-    def disconnect_account(self, account_id: Union[int, str]) -> DisconnectPipedreamAccountResponse:
-        """
-        Disconnect an integration account.
-
-        **Requires:** one of ``connections:manage``, ``context:write``
-        """
-        validate_id(account_id, name="account_id")
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_disconnectAccount",
-                path_params={"accountId": account_id},
-            ),
-            self._config.max_retries,
-        )
-        return DisconnectPipedreamAccountResponse.model_validate(raw)
-
     def resolve_tree_displays(
         self,
         connection_id: Union[int, str],
@@ -807,41 +718,6 @@ class _ConnectionsResourceBase:
             self._config.max_retries,
         )
         return ConnectionSuggestionResponseDto.model_validate(raw)
-
-    def list_account_summaries(
-        self,
-        *,
-        app: Optional[str] = None,
-        oauth_app_id: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamAccountsResponse:
-        """
-        List connected integration accounts.
-
-        **Requires:** ``context:read``
-        """
-        query: dict = {}
-        if app is not None:
-            query["app"] = app
-        if oauth_app_id is not None:
-            query["oauthAppId"] = oauth_app_id
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_listAccountSummaries",
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamAccountsResponse.model_validate(raw)
 
     def get_setup(self, platform: Union[int, str]) -> ConnectionSetup:
         """
@@ -1083,27 +959,6 @@ class _ConnectionsResourceBase:
             self._config.max_retries,
         )
         return RemovedConnectionAuthentication.model_validate(raw)
-
-    def start_app_authorization(self) -> IntegrationAppAuthorization:
-        """
-        Start integration app authorization.
-
-        Returns a short-lived connect link and token for the organization. Open the link to
-        authorize an app, then list connected accounts to retrieve the new account.
-
-        **Requires:** one of ``connections:manage``, ``context:write``
-
-        Example:
-            >>> result = mgmt.connections.start_app_authorization()
-        """
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_createConnectToken",
-            ),
-            self._config.max_retries,
-        )
-        return IntegrationAppAuthorization.model_validate(raw)
 
     def create_mcp_server(self, request: SaveMcpServer) -> SavedMcpServer:
         """
@@ -1463,73 +1318,6 @@ class _AsyncConnectionsResourceBase:
             self._config.max_retries,
         )
         return SaveConnectionGroupAccessResponseDto.model_validate(raw)
-
-    async def list_apps(
-        self,
-        *,
-        search: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamAppsResponse:
-        """
-        List integration apps.
-
-        **Requires:** ``context:read``
-        """
-        query: dict = {}
-        if search is not None:
-            query["search"] = search
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_listApps",
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamAppsResponse.model_validate(raw)
-
-    async def list_app_actions(
-        self,
-        slug: Union[int, str],
-        *,
-        q: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamActionsResponse:
-        """
-        List integration app actions.
-
-        **Requires:** ``context:read``
-        """
-        validate_id(slug, name="slug")
-        query: dict = {}
-        if q is not None:
-            query["q"] = q
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_listActions",
-                path_params={"slug": slug},
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamActionsResponse.model_validate(raw)
 
     async def update_profiles(
         self,
@@ -1915,26 +1703,6 @@ class _AsyncConnectionsResourceBase:
         )
         return TriggerOrchestratorResponseDto.model_validate(raw)
 
-    async def disconnect_account(
-        self,
-        account_id: Union[int, str],
-    ) -> DisconnectPipedreamAccountResponse:
-        """
-        Disconnect an integration account.
-
-        **Requires:** one of ``connections:manage``, ``context:write``
-        """
-        validate_id(account_id, name="account_id")
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_disconnectAccount",
-                path_params={"accountId": account_id},
-            ),
-            self._config.max_retries,
-        )
-        return DisconnectPipedreamAccountResponse.model_validate(raw)
-
     async def resolve_tree_displays(
         self,
         connection_id: Union[int, str],
@@ -2034,41 +1802,6 @@ class _AsyncConnectionsResourceBase:
             self._config.max_retries,
         )
         return ConnectionSuggestionResponseDto.model_validate(raw)
-
-    async def list_account_summaries(
-        self,
-        *,
-        app: Optional[str] = None,
-        oauth_app_id: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamAccountsResponse:
-        """
-        List connected integration accounts.
-
-        **Requires:** ``context:read``
-        """
-        query: dict = {}
-        if app is not None:
-            query["app"] = app
-        if oauth_app_id is not None:
-            query["oauthAppId"] = oauth_app_id
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_listAccountSummaries",
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamAccountsResponse.model_validate(raw)
 
     async def get_setup(self, platform: Union[int, str]) -> ConnectionSetup:
         """
@@ -2281,24 +2014,6 @@ class _AsyncConnectionsResourceBase:
             self._config.max_retries,
         )
         return RemovedConnectionAuthentication.model_validate(raw)
-
-    async def start_app_authorization(self) -> IntegrationAppAuthorization:
-        """
-        Start integration app authorization.
-
-        Returns a short-lived connect link and token for the organization. Open the link to
-        authorize an app, then list connected accounts to retrieve the new account.
-
-        **Requires:** one of ``connections:manage``, ``context:write``
-        """
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_createConnectToken",
-            ),
-            self._config.max_retries,
-        )
-        return IntegrationAppAuthorization.model_validate(raw)
 
     async def create_mcp_server(self, request: SaveMcpServer) -> SavedMcpServer:
         """
