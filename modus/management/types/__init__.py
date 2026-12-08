@@ -56,8 +56,8 @@ MapDirectorySyncGroup = _models.DirectoryMappingTargetDto
 MapDirectorySyncGroups = _models.DirectoryMappingsDto
 McpServerProbeRequest = _models.ProbeMcpServerDto
 McpServerUnsavedTest = _models.TestUnsavedMcpServerDto
+ModelAvailability = _models.ModelAvailabilityDto
 MutateMembers = _models.MutateMembersDto
-OrganizationModelSettings = _models.OrganizationModelSettingsDto
 RenameConnection = _models.RenameConnectionDto
 ReplaceGroupAccess = _models.ReplaceGroupAccessDto
 ReplaceModelRouting = _models.ReplaceMappingsDto
@@ -132,8 +132,8 @@ __all__ = [
     "MapDirectorySyncGroups",
     "McpServerProbeRequest",
     "McpServerUnsavedTest",
+    "ModelAvailability",
     "MutateMembers",
-    "OrganizationModelSettings",
     "RenameConnection",
     "ReplaceGroupAccess",
     "ReplaceModelRouting",

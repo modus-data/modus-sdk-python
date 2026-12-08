@@ -3023,6 +3023,16 @@ class MessageDto(BaseModel):
     mentions: list[str]
 
 
+class ModelAvailabilityDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    disabled_model_ids: list[str] = Field(
+        ...,
+        alias='disabledModelIds',
+        description='Canonical model IDs hidden from new model selections in this organization.',
+        examples=[['gpt-5-mini']],
+    )
+
+
 class ModusContextRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     message: str = Field(
@@ -3159,16 +3169,6 @@ class OrgMemberDto(BaseModel):
     email: str
     image_url: str | None
     role: str
-
-
-class OrganizationModelSettingsDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    disabled_model_ids: list[str] = Field(
-        ...,
-        alias='disabledModelIds',
-        description='Canonical model IDs hidden from new model selections in this organization.',
-        examples=[['gpt-5-mini']],
-    )
 
 
 class OrganizationProfileDto(BaseModel):

@@ -7,7 +7,7 @@ from modus._generated.models import LlmProviderCatalogResponseDto, MappingsRespo
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._retry import async_with_retry, with_retry
-from modus.management.types import ReplaceModelRouting
+from modus.management.types import ModelAvailability, ReplaceModelRouting
 
 
 class _LlmResourceBase:
@@ -70,6 +70,55 @@ class _LlmResourceBase:
         )
         return MappingsResponseDto.model_validate(raw)
 
+    def get_model_availability(self) -> ModelAvailability:
+        """
+        Get organization model availability.
+
+        Returns the models hidden from new selections in the active organization.
+
+        **Requires:** ``users:read``
+
+        Example:
+            >>> mgmt.llm.get_model_availability()
+        """
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ModelAvailabilityController_getModelAvailability",
+            ),
+            self._config.max_retries,
+        )
+        return ModelAvailability.model_validate(raw)
+
+    def update_model_availability(self, input: ModelAvailability) -> ModelAvailability:
+        """
+        Update organization model availability.
+
+        Sets the models hidden from new selections in the active organization. Restricted to
+        organization owners and admins.
+
+        **Requires:** ``users:write``
+
+        Args:
+            input: Request body; see :class:`ModelAvailability`.
+
+        Example:
+            >>> from modus._generated.models import ModelAvailabilityDto
+
+        Example:
+            >>> mgmt.llm.update_model_availability(ModelAvailabilityDto.model_validate({"disabledModelIds": ["gpt-5-mini"]}))
+        """
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ModelAvailabilityController_updateModelAvailability",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ModelAvailability.model_validate(raw)
+
 
 class _AsyncLlmResourceBase:
     """Generated base for the management ``llm`` resource."""
@@ -130,3 +179,43 @@ class _AsyncLlmResourceBase:
             self._config.max_retries,
         )
         return MappingsResponseDto.model_validate(raw)
+
+    async def get_model_availability(self) -> ModelAvailability:
+        """
+        Get organization model availability.
+
+        Returns the models hidden from new selections in the active organization.
+
+        **Requires:** ``users:read``
+        """
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ModelAvailabilityController_getModelAvailability",
+            ),
+            self._config.max_retries,
+        )
+        return ModelAvailability.model_validate(raw)
+
+    async def update_model_availability(self, input: ModelAvailability) -> ModelAvailability:
+        """
+        Update organization model availability.
+
+        Sets the models hidden from new selections in the active organization. Restricted to
+        organization owners and admins.
+
+        **Requires:** ``users:write``
+
+        Args:
+            input: Request body; see :class:`ModelAvailability`.
+        """
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ModelAvailabilityController_updateModelAvailability",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ModelAvailability.model_validate(raw)

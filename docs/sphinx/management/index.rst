@@ -22,6 +22,7 @@ Create, update, and deploy scopes, workflows, and context.
    tools
    usage
    users
+   llm
 
 .. autoclass:: modus.management.ModusManagement
    :members:

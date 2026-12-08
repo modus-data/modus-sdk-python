@@ -26,7 +26,6 @@ from modus.management.types import (
     CreateMemberGroup,
     CreateSupportTicket,
     MutateMembers,
-    OrganizationModelSettings,
     SetOrgSetting,
     UpdateMemberGroup,
     UpdateOrganization,
@@ -183,55 +182,6 @@ class _UsersResourceBase:
             self._config.max_retries,
         )
         return OrganizationProfileDto.model_validate(raw)
-
-    def get_model_settings(self) -> OrganizationModelSettings:
-        """
-        Get organization model availability.
-
-        Returns the models hidden from new selections in the active organization.
-
-        **Requires:** ``users:read``
-
-        Example:
-            >>> mgmt.users.get_model_settings()
-        """
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "OrganizationController_getModelSettings",
-            ),
-            self._config.max_retries,
-        )
-        return OrganizationModelSettings.model_validate(raw)
-
-    def update_model_settings(self, input: OrganizationModelSettings) -> OrganizationModelSettings:
-        """
-        Update organization model availability.
-
-        Sets the models hidden from new selections in the active organization. Restricted to
-        organization owners and admins.
-
-        **Requires:** ``users:write``
-
-        Args:
-            input: Request body; see :class:`OrganizationModelSettings`.
-
-        Example:
-            >>> from modus._generated.models import OrganizationModelSettingsDto
-
-        Example:
-            >>> mgmt.users.update_model_settings(OrganizationModelSettingsDto.model_validate({"disabledModelIds": ["gpt-5-mini"]}))
-        """
-        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "OrganizationController_updateModelSettings",
-                json_body=body,
-            ),
-            self._config.max_retries,
-        )
-        return OrganizationModelSettings.model_validate(raw)
 
     def list_my_member_group_ids(self) -> MyMemberGroupIdsResponseDto:
         """
@@ -693,49 +643,6 @@ class _AsyncUsersResourceBase:
             self._config.max_retries,
         )
         return OrganizationProfileDto.model_validate(raw)
-
-    async def get_model_settings(self) -> OrganizationModelSettings:
-        """
-        Get organization model availability.
-
-        Returns the models hidden from new selections in the active organization.
-
-        **Requires:** ``users:read``
-        """
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "OrganizationController_getModelSettings",
-            ),
-            self._config.max_retries,
-        )
-        return OrganizationModelSettings.model_validate(raw)
-
-    async def update_model_settings(
-        self,
-        input: OrganizationModelSettings,
-    ) -> OrganizationModelSettings:
-        """
-        Update organization model availability.
-
-        Sets the models hidden from new selections in the active organization. Restricted to
-        organization owners and admins.
-
-        **Requires:** ``users:write``
-
-        Args:
-            input: Request body; see :class:`OrganizationModelSettings`.
-        """
-        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "OrganizationController_updateModelSettings",
-                json_body=body,
-            ),
-            self._config.max_retries,
-        )
-        return OrganizationModelSettings.model_validate(raw)
 
     async def list_my_member_group_ids(self) -> MyMemberGroupIdsResponseDto:
         """
