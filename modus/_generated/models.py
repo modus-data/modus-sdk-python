@@ -3785,6 +3785,14 @@ class ScopeWriteApprovalsDto(BaseModel):
     )
 
 
+class DataPathItem1(RootModel[str]):
+    root: str = Field(..., max_length=500, min_length=1)
+
+
+class DataPath(RootModel[list[DataPathItem1]]):
+    root: list[DataPathItem1] = Field(..., max_length=32, min_length=2)
+
+
 class SearchContextEntitiesRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     search: str | None = Field(
@@ -3832,6 +3840,14 @@ class SearchContextEntitiesRequestDto(BaseModel):
         None,
         alias='pageToken',
         description='Picker mode only: the `nextPageToken` from the previous page. Opaque.',
+    )
+    data_paths: list[DataPath] | None = Field(
+        None,
+        alias='dataPaths',
+        description='Picker mode only: look up these canonical data paths (the first segment of each is the connection id). Returns one entity per path that exists and is visible to the caller, in no particular order; unknown paths are omitted. Duplicates collapse and there is no paging. Cannot be combined with `search`, `parentDataPath` or `pageToken`.',
+        examples=[[['connection-id', 'ANALYTICS', 'PUBLIC', 'ORDERS']]],
+        max_length=200,
+        min_length=1,
     )
 
 
