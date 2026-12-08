@@ -66,6 +66,8 @@ def _wire_values(operation_id: str, name: str) -> list[str]:
 # Minimal valid payloads for the body and return types a generated exposure names. A new
 # generated type without an entry fails ``test_every_generated_type_has_a_sample``.
 _SAMPLES: Dict[str, Dict[str, Any]] = {
+    'WorkflowWebhook': {'endpointPath': '/api/v1/workflows/42/webhook/receive?orgId=org_example', 'configured': True, 'active': True},
+    'WorkflowWebhookSecret': {'endpointPath': '/api/v1/workflows/42/webhook/receive?orgId=org_example', 'configured': True, 'active': True, 'secret': 'modus_wh_example'},
     'ConnectionSetup': {'platform': 'snowflake', 'name': 'Snowflake', 'description': 'Warehouse', 'supportsScopedAccess': True, 'preferencesRequired': True, 'methods': []},
     'ConnectionAuthorizationRequest': {'method': 'app', 'mode': 'workspace'},
     'ConnectionAuthorization': {'url': 'https://connect.example.com/session', 'sessionId': 'session', 'expiresAt': '2030-01-01T00:00:00Z'},

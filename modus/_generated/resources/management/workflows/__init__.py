@@ -11,6 +11,8 @@ from modus._generated.models import (
     ListAutomationRunsResponseDto,
     ListInboundEmailsResponseDto,
     ReportedIssueStreaksResponseDto,
+    WorkflowWebhookDto,
+    WorkflowWebhookSecretDto,
 )
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
@@ -509,6 +511,86 @@ class _WorkflowsResourceBase:
         )
         return ReportedIssueStreaksResponseDto.model_validate(raw)
 
+    def get_webhook(self, workflow_id: Union[int, str]) -> WorkflowWebhookDto:
+        """
+        Get workflow webhook.
+
+        Get webhook configuration for a workflow you manage. The secret is never returned by this
+        operation.
+
+        **Requires:** ``workflows:read``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Example:
+            management.workflows.get_webhook(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowWebhookController_get",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return WorkflowWebhookDto.model_validate(raw)
+
+    def rotate_webhook(self, workflow_id: Union[int, str]) -> WorkflowWebhookSecretDto:
+        """
+        Rotate workflow webhook secret.
+
+        Generate a webhook secret for a workflow you manage, immediately invalidating any previous
+        secret. Save the returned secret; it is shown only once.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Example:
+            management.workflows.rotate_webhook(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowWebhookController_rotate",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return WorkflowWebhookSecretDto.model_validate(raw)
+
+    def revoke_webhook(self, workflow_id: Union[int, str]) -> None:
+        """
+        Revoke workflow webhook.
+
+        Revoke the webhook secret for a workflow you manage. New requests are rejected until a new
+        secret is generated.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Returns:
+            Webhook secret revoked.
+
+        Example:
+            management.workflows.revoke_webhook(42)
+        """
+        validate_id(workflow_id, name="workflow_id")
+        with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "WorkflowWebhookController_revoke",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+
 
 class _AsyncWorkflowsResourceBase:
     """Generated base for the management ``workflows`` resource."""
@@ -939,3 +1021,74 @@ class _AsyncWorkflowsResourceBase:
             self._config.max_retries,
         )
         return ReportedIssueStreaksResponseDto.model_validate(raw)
+
+    async def get_webhook(self, workflow_id: Union[int, str]) -> WorkflowWebhookDto:
+        """
+        Get workflow webhook.
+
+        Get webhook configuration for a workflow you manage. The secret is never returned by this
+        operation.
+
+        **Requires:** ``workflows:read``
+
+        Args:
+            workflow_id: Numeric workflow id.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowWebhookController_get",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return WorkflowWebhookDto.model_validate(raw)
+
+    async def rotate_webhook(self, workflow_id: Union[int, str]) -> WorkflowWebhookSecretDto:
+        """
+        Rotate workflow webhook secret.
+
+        Generate a webhook secret for a workflow you manage, immediately invalidating any previous
+        secret. Save the returned secret; it is shown only once.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowWebhookController_rotate",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )
+        return WorkflowWebhookSecretDto.model_validate(raw)
+
+    async def revoke_webhook(self, workflow_id: Union[int, str]) -> None:
+        """
+        Revoke workflow webhook.
+
+        Revoke the webhook secret for a workflow you manage. New requests are rejected until a new
+        secret is generated.
+
+        **Requires:** ``workflows:write``
+
+        Args:
+            workflow_id: Numeric workflow id.
+
+        Returns:
+            Webhook secret revoked.
+        """
+        validate_id(workflow_id, name="workflow_id")
+        await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "WorkflowWebhookController_revoke",
+                path_params={"id": workflow_id},
+            ),
+            self._config.max_retries,
+        )

@@ -5187,6 +5187,39 @@ class WorkflowTriggerScheduleResponseDto(BaseModel):
     )
 
 
+class WorkflowWebhookDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    endpoint_path: str = Field(
+        ...,
+        alias='endpointPath',
+        description='Webhook POST path, relative to your Modus API origin.',
+        examples=['/api/v1/workflows/42/webhook/receive?orgId=org_example'],
+    )
+    configured: bool = Field(..., description='Whether a webhook secret has been generated.')
+    active: bool = Field(
+        ..., description='Whether the configured webhook can start the enabled, deployed workflow.'
+    )
+
+
+class WorkflowWebhookSecretDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    endpoint_path: str = Field(
+        ...,
+        alias='endpointPath',
+        description='Webhook POST path, relative to your Modus API origin.',
+        examples=['/api/v1/workflows/42/webhook/receive?orgId=org_example'],
+    )
+    configured: bool = Field(..., description='Whether a webhook secret has been generated.')
+    active: bool = Field(
+        ..., description='Whether the configured webhook can start the enabled, deployed workflow.'
+    )
+    secret: str = Field(
+        ...,
+        description='Send as Authorization: Bearer <secret>. Returned only on creation or rotation; store it securely.',
+        examples=['modus_wh_example'],
+    )
+
+
 class WorkspaceAccessMode(str, Enum):
     __str__ = str.__str__
     all = 'all'
@@ -5395,6 +5428,7 @@ class RunSource(str, Enum):
     dashboard_copilot = 'dashboard_copilot'
     dashboard_assistant = 'dashboard_assistant'
     email = 'email'
+    webhook = 'webhook'
     other = 'other'
 
 
