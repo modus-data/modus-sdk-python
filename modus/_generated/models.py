@@ -5387,7 +5387,9 @@ class UserContextDto(BaseModel):
     name: str | None = Field(None, description='End-user display name.')
     timezone: str | None = Field(None, description='IANA timezone, e.g. America/New_York.')
     user_id: str | None = Field(
-        None, alias='userId', description='User id for system/PAT runs (usage attribution).'
+        None,
+        alias='userId',
+        description="Ignored; the run's user comes from the signed credential. Removed in a later version.",
     )
 
 
