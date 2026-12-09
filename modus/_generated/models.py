@@ -949,6 +949,16 @@ class ContextItemVisibility(str, Enum):
     private = 'private'
 
 
+class ContextSuggestionReason(str, Enum):
+    __str__ = str.__str__
+    conflict = 'conflict'
+    duplicate = 'duplicate'
+    outdated = 'outdated'
+    inaccurate = 'inaccurate'
+    ambiguous = 'ambiguous'
+    missing_info = 'missing_info'
+
+
 class ContextSuggestionStatus(str, Enum):
     __str__ = str.__str__
     open = 'open'
@@ -8536,6 +8546,10 @@ class ContextSuggestionDto(BaseModel):
     title: str
     problem: str
     priority: int
+    reason: ContextSuggestionReason | None = Field(
+        None,
+        description='Why the suggestion exists. Absent on suggestions published before reasons were recorded.',
+    )
     status: ContextSuggestionStatus
     recommended_resolution: str = Field(..., alias='recommendedResolution')
     alternative_resolutions: list[str] = Field(..., alias='alternativeResolutions')
