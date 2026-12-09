@@ -6197,6 +6197,13 @@ class CreateSavedQueryDto(BaseModel):
 
 class CreateScopeAccessRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    duration_minutes: int | None = Field(
+        None,
+        alias='durationMinutes',
+        description='Access duration in minutes, starting on approval. Omit or use null for permanent access.',
+        ge=1,
+        le=525600,
+    )
     permission: ScopeAccessPermission = Field(
         ..., description='Access requested from the scope owner.'
     )
@@ -7432,6 +7439,16 @@ class SaveWorkspaceAccessPreferencesDto(BaseModel):
 
 class ScopeAccessRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    duration_minutes: int | None = Field(
+        ...,
+        alias='durationMinutes',
+        description='Requested duration in minutes; null means permanent access.',
+    )
+    expires_at: AwareDatetime | None = Field(
+        ...,
+        alias='expiresAt',
+        description='Expiry of an approved temporary grant; null for pending or permanent requests.',
+    )
     id: UUID
     scope_id: int = Field(..., alias='scopeId')
     requester_user_id: str = Field(..., alias='requesterUserId')
@@ -7665,6 +7682,11 @@ class SecuritySummaryDto(BaseModel):
 
 class SharedUserDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    expires_at: AwareDatetime | None = Field(
+        None,
+        alias='expiresAt',
+        description='When this individual grant expires. Omit for permanent access.',
+    )
     email: str = Field(
         ...,
         description='Lowercased email of a user explicitly granted access to a private scope.',

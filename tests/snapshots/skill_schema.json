@@ -452,6 +452,20 @@
     },
     "SharedUserDto": {
       "properties": {
+        "expiresAt": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When this individual grant expires. Omit for permanent access.",
+          "title": "Expiresat"
+        },
         "email": {
           "description": "Lowercased email of a user explicitly granted access to a private scope.",
           "examples": [
