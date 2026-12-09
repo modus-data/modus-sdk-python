@@ -11,6 +11,8 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Changed
 
+- Security summaries count distinct Context items across overlapping classifications. Chart nodes expose `itemCount` for the number of matching items. (CU-z93r0bdf8c)
+
 - Artifact viewers can add and reply to comments, edit their own messages, and assign or resolve threads with `context:read`; `context:write` is no longer required for commenting. Artifact access still applies. (CU-z93r0bd320)
 - **MAJOR:** Model routing is one ordered list of provider accounts with a Modus fall-back switch: `get_model_routing` returns `account_order` and `fall_back_to_modus` instead of `mappings` and `default_chain`, and `replace_model_routing` is now `update_model_routing`, which takes either or both fields and keeps the one you omit. (CU-z93r0bdqqq)
 - Run requests made with an API token follow the same rules as the web app: the 32,000-character message limit, the model allow-list and the scope-draft refusal no longer apply, and a `source` you send is kept. A request with no `source` still records `modus_api` (Modus) or `api` (scope, Workflow). (CU-z93r0bdceq)

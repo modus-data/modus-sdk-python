@@ -3886,6 +3886,11 @@ class SensitivityTreeNodeDto(BaseModel):
     id: str
     name: str
     children: list[SensitivityTreeNodeDto] | None = None
+    item_count: int | None = Field(
+        None,
+        alias='itemCount',
+        description='Distinct Context items matching this segment. Items may appear in more than one classification.',
+    )
     loc: int | None = None
     value: int | None = None
     integration: str | None = None
