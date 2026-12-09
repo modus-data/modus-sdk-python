@@ -618,7 +618,7 @@ class _ContextReportingResourceBase:
         Returns matching integration entities such as tables and channels, plus standalone items
         such as notes and files. ``mode: 'picker'`` drives a lazy asset tree instead, with
         ``child_count`` and keyset/offset ``next_page_token`` paging, or looks up exact
-        ``data_paths``.
+        ``data_paths`` or ``leaf_ids``.
 
         **Requires:** ``context:read``
 
@@ -1285,7 +1285,7 @@ class _AsyncContextReportingResourceBase:
         Returns matching integration entities such as tables and channels, plus standalone items
         such as notes and files. ``mode: 'picker'`` drives a lazy asset tree instead, with
         ``child_count`` and keyset/offset ``next_page_token`` paging, or looks up exact
-        ``data_paths``.
+        ``data_paths`` or ``leaf_ids``.
 
         **Requires:** ``context:read``
 

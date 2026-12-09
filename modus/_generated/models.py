@@ -3673,6 +3673,10 @@ class DataPath(RootModel[list[DataPathItem1]]):
     root: list[DataPathItem1] = Field(..., max_length=32, min_length=2)
 
 
+class LeafId(RootModel[str]):
+    root: str = Field(..., max_length=500, min_length=1)
+
+
 class SearchContextEntitiesRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     search: str | None = Field(
@@ -3726,6 +3730,14 @@ class SearchContextEntitiesRequestDto(BaseModel):
         alias='dataPaths',
         description='Picker mode only: look up these canonical data paths (the first segment of each is the connection id). Returns one entity per path that exists and is visible to the caller, in no particular order; unknown paths are omitted. Duplicates collapse and there is no paging. Cannot be combined with `search`, `parentDataPath` or `pageToken`.',
         examples=[[['connection-id', 'ANALYTICS', 'PUBLIC', 'ORDERS']]],
+        max_length=200,
+        min_length=1,
+    )
+    leaf_ids: list[LeafId] | None = Field(
+        None,
+        alias='leafIds',
+        description='Picker mode only, with `connectionIds` and `maxDepth`: returns every visible entity in those connections whose data path has exactly `maxDepth` segments and ends in one of these ids, such as channel ids beneath a workspace. An id under several parents returns each path; unknown ids are omitted. Duplicates collapse and there is no paging. Cannot be combined with `search`, `parentDataPath`, `pageToken` or `dataPaths`.',
+        examples=[['C0123ABCD']],
         max_length=200,
         min_length=1,
     )
