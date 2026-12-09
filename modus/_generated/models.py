@@ -1941,27 +1941,6 @@ class DataAssetsResponseDto(BaseModel):
     offset: int
 
 
-class DefaultChainEntryDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    position: float = Field(
-        ...,
-        description='Fallback order within the default chain — 0 is tried first; positions contiguous from 0.',
-        examples=[0],
-        ge=0.0,
-    )
-    platform: bool | None = Field(
-        None,
-        description='True for the platform row: at this position the request routes through Modus-managed providers. At most one; mutually exclusive with providerId.',
-        examples=[False],
-    )
-    provider_id: UUID | None = Field(
-        None,
-        alias='providerId',
-        description='Id of the registered LLM provider this position routes to. Present on every row except the platform row. Azure providers are rejected here — bind them per model.',
-        examples=['5f2c1b3a-0000-4000-a000-000000000001'],
-    )
-
-
 class DeleteContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uid: str = Field(
@@ -2686,108 +2665,6 @@ class LookupContextItemRowDto(BaseModel):
     )
 
 
-class ModelId(str, Enum):
-    __str__ = str.__str__
-    claude_sonnet_5 = 'claude-sonnet-5'
-    claude_sonnet_5_5 = 'claude-sonnet-5.5'
-    claude_sonnet_4_6 = 'claude-sonnet-4.6'
-    claude_opus_4_8 = 'claude-opus-4.8'
-    claude_opus_5_5 = 'claude-opus-5.5'
-    claude_haiku_5_5 = 'claude-haiku-5.5'
-    claude_fable_5_2 = 'claude-fable-5.2'
-    gpt_5_2 = 'gpt-5.2'
-    gpt_5_5 = 'gpt-5.5'
-    gpt_5_mini = 'gpt-5-mini'
-    gpt_5_6_luna = 'gpt-5.6-luna'
-    gpt_6_luna = 'gpt-6-luna'
-    gpt_6_2_astra = 'gpt-6.2-astra'
-    gpt_6_2_sol = 'gpt-6.2-sol'
-    gpt_6_1_terra = 'gpt-6.1-terra'
-    gpt_oss_120b = 'gpt-oss-120b'
-    gpt_oss_20b = 'gpt-oss-20b'
-    qwen3_235b_a22b_2507 = 'qwen3-235b-a22b-2507'
-    qwen3_coder = 'qwen3-coder'
-    qwen3_32b = 'qwen3-32b'
-    qwen4_max = 'qwen4-max'
-    deepseek_chat_v3_1 = 'deepseek-chat-v3.1'
-    deepseek_v4_pro = 'deepseek-v4-pro'
-    deepseek_v4_flash_latest = 'deepseek-v4-flash-latest'
-    deepseek_v4_1_flash_1017 = 'deepseek-v4.1-flash-1017'
-    minimax_m2_7 = 'minimax-m2.7'
-    minimax_m3 = 'minimax-m3'
-    minimax_m3_1_flash = 'minimax-m3.1-flash'
-    minimax_m4 = 'minimax-m4'
-    llama_4_maverick = 'llama-4-maverick'
-    llama_4_scout = 'llama-4-scout'
-    llama_3_3_70b_instruct = 'llama-3.3-70b-instruct'
-    gemini_3_1_pro_preview = 'gemini-3.1-pro-preview'
-    gemini_3_flash_preview = 'gemini-3-flash-preview'
-    gemini_3_8_flash = 'gemini-3.8-flash'
-    gemini_4_neon = 'gemini-4-neon'
-    gemini_4_carbon = 'gemini-4-carbon'
-    gemini_4_argon = 'gemini-4-argon'
-    gemini_4_hydrogen = 'gemini-4-hydrogen'
-    grok_4_3_fast = 'grok-4.3-fast'
-    grok_4_3 = 'grok-4.3'
-    grok_4_7 = 'grok-4.7'
-    kimi_k3 = 'kimi-k3'
-    kimi_k3_1_pro = 'kimi-k3.1-pro'
-    inkling_2_mini = 'inkling-2-mini'
-    gemini_3_5_flash_lite = 'gemini-3.5-flash-lite'
-    qwen4_35b_a3b = 'qwen4-35b-a3b'
-    qwen3_8_flash = 'qwen3.8-flash'
-    qwen3_7_plus = 'qwen3.7-plus'
-    muse_spark_1_3 = 'muse-spark-1.3'
-    muse_ember_1_0 = 'muse-ember-1.0'
-    gpt_6_astra = 'gpt-6-astra'
-    gpt_6_sol = 'gpt-6-sol'
-    gpt_6_1_sol = 'gpt-6.1-sol'
-    inkling_2_small = 'inkling-2-small'
-    muse_spark_open = 'muse-spark-open'
-
-
-class MappingBindingDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    model_id: ModelId = Field(
-        ...,
-        alias='modelId',
-        description='Canonical model id this binding targets.',
-        examples=['gpt-5.2'],
-    )
-    position: float = Field(
-        ...,
-        description="Fallback order within the model's provider chain — 0 is tried first. Positions for a given model must be contiguous starting at 0.",
-        examples=[0],
-        ge=0.0,
-    )
-    platform: bool | None = Field(
-        None,
-        description='True for the platform row: at this position the request routes through Modus-managed providers. At most one per model; mutually exclusive with providerId.',
-        examples=[False],
-    )
-    provider_id: UUID | None = Field(
-        None,
-        alias='providerId',
-        description='Id of the registered LLM provider this chain position routes to. Present on every row except the platform row (`platform: true`).',
-        examples=['5f2c1b3a-0000-4000-a000-000000000001'],
-    )
-    config: dict[str, Any] | None = Field(
-        None,
-        description='Provider-specific binding settings. `deploymentName` is required when the bound provider is `azure`; absent on the platform row.',
-        examples=[{'deploymentName': 'gpt5-prod'}],
-    )
-
-
-class MappingsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    mappings: list[MappingBindingDto]
-    default_chain: list[DefaultChainEntryDto] | None = Field(
-        None,
-        alias='defaultChain',
-        description='The org-wide default chain; absent when none is configured.',
-    )
-
-
 class McpAuthType(str, Enum):
     __str__ = str.__str__
     none = 'none'
@@ -3030,6 +2907,22 @@ class ModelAvailabilityDto(BaseModel):
         alias='disabledModelIds',
         description='Canonical model IDs hidden from new model selections in this organization.',
         examples=[['gpt-5-mini']],
+    )
+
+
+class ModelRoutingDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    account_order: list[UUID] = Field(
+        ...,
+        alias='accountOrder',
+        description="The ids of the organization's LLM provider accounts in the order they are tried, for every model. A save must list every registered account exactly once.",
+        examples=[['5f2c1b3a-0000-4000-a000-000000000001']],
+    )
+    fall_back_to_modus: bool = Field(
+        ...,
+        alias='fallBackToModus',
+        description="Whether a request that no listed account can run is served by Modus's own accounts. When false, a model none of the accounts can run is not available.",
+        examples=[True],
     )
 
 
@@ -3428,19 +3321,6 @@ class RenameDocumentDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     title: str
     expected_title: str = Field(..., alias='expectedTitle')
-
-
-class ReplaceMappingsDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    mappings: list[MappingBindingDto] = Field(
-        ...,
-        description="Whole-state replacement of every model's chain: registered-provider rows and, optionally, one platform row (`platform: true`) per model at the position where Modus-managed providers should serve. An empty array clears all mappings.",
-    )
-    default_chain: list[DefaultChainEntryDto] | None = Field(
-        None,
-        alias='defaultChain',
-        description='The org-wide DEFAULT chain, applied to every model with no chain of its own (most-specific-wins). Omitted or empty clears it. Azure providers cannot appear here — bind them per model.',
-    )
 
 
 class ReportedIssueStreaksResponseDto(BaseModel):
@@ -4760,6 +4640,22 @@ class UpdateMemoryRequestDto(BaseModel):
         None,
         description='Replacement metadata bag. Optional; `null` clears it to `{}`.',
         examples=[{'topic': 'preferences', 'confidence': 'high'}],
+    )
+
+
+class UpdateModelRoutingDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    account_order: list[UUID] | None = Field(
+        None,
+        alias='accountOrder',
+        description="The ids of the organization's LLM provider accounts in the order they are tried, for every model. When given, it must list every registered account exactly once. Omit it to keep the saved order.",
+        examples=[['5f2c1b3a-0000-4000-a000-000000000001']],
+    )
+    fall_back_to_modus: bool | None = Field(
+        None,
+        alias='fallBackToModus',
+        description="Whether a request that no listed account can run is served by Modus's own accounts. It cannot be turned off while the organization has no accounts. Omit it to keep the saved value.",
+        examples=[True],
     )
 
 

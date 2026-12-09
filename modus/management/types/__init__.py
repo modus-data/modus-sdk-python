@@ -60,7 +60,7 @@ ModelAvailability = _models.ModelAvailabilityDto
 MutateMembers = _models.MutateMembersDto
 RenameConnection = _models.RenameConnectionDto
 ReplaceGroupAccess = _models.ReplaceGroupAccessDto
-ReplaceModelRouting = _models.ReplaceMappingsDto
+UpdateModelRouting = _models.UpdateModelRoutingDto
 ReplaceSensitivityOverrides = _models.ReplaceSensitivityOverridesDto
 ResolveWorkspaceTreeDisplays = _models.ResolveWorkspaceTreeDisplaysDto
 ScopeGenerateDescriptionRequest = _models.GenerateDescriptionRequestDto
@@ -136,7 +136,7 @@ __all__ = [
     "MutateMembers",
     "RenameConnection",
     "ReplaceGroupAccess",
-    "ReplaceModelRouting",
+    "UpdateModelRouting",
     "ReplaceSensitivityOverrides",
     "ResolveWorkspaceTreeDisplays",
     "ScopeGenerateDescriptionRequest",

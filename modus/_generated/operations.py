@@ -2018,7 +2018,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         "path_params": (),
         "query_params": (),
         "request_schema": None,
-        "response_schema": 'MappingsResponseDto',
+        "response_schema": 'ModelRoutingDto',
         "idempotent": False,
     },
     "LlmController_listProviderCatalog": {
@@ -2032,15 +2032,15 @@ OPERATIONS: dict[str, OperationSpec] = {
         "response_schema": 'LlmProviderCatalogResponseDto',
         "idempotent": False,
     },
-    "LlmController_replaceModelRouting": {
-        "method": "PUT",
+    "LlmController_updateModelRouting": {
+        "method": "PATCH",
         "path": '/api/v1/llm/model-routing',
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
         "query_params": (),
-        "request_schema": 'ReplaceMappingsDto',
-        "response_schema": 'MappingsResponseDto',
+        "request_schema": 'UpdateModelRoutingDto',
+        "response_schema": 'ModelRoutingDto',
         "idempotent": False,
     },
     "McpServersController_completeOAuth": {
