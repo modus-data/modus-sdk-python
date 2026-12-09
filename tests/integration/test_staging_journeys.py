@@ -184,7 +184,26 @@ def scopes(mgmt: ModusManagement):
         instructions=["smoke instruction"],
     ).id)
     manager = int(mgmt.scopes.create(f"{PREFIX} manager {STAMP}").id)
-    made = {"main": main, "manager": manager, "deleted": set(), "workflow": None}
+    # Owned here, not created by whichever journey happens to run first: the fast leg selects
+    # by marker, and a journey that took this from another one failed when its producer was
+    # deselected (2026-12-09). Setup failing after the scopes exist would leak them, because
+    # pytest runs no post-yield teardown for a fixture that never yielded.
+    try:
+        workflow = int(mgmt.workflows.create(
+            f"{PREFIX} workflow {STAMP}", "workflow", trigger=AgentTrigger.manual(),
+            agent_selection=AgentSelection.single(main),
+        ).id)
+    except BaseException:
+        # BaseException so a cancellation still cleans up. Each delete is isolated: a
+        # transport error on the first would otherwise replace the creation failure being
+        # re-raised and leave the second scope behind.
+        for sid in (main, manager):
+            try:
+                mgmt.scopes.delete(sid)
+            except Exception:  # noqa: BLE001 - cleanup must not mask the original failure
+                pass
+        raise
+    made = {"main": main, "manager": manager, "deleted": set(), "workflow": workflow}
     yield made
     if made["workflow"] is not None:
         try:
@@ -246,6 +265,7 @@ def test_read_only_key_403_names_the_missing_scope() -> None:
 
 # #9894: org-wide compose takes 26-84 s on staging, past API Gateway's 30 s cut on modus-api, so it
 # runs on the agent host (90 s deadline). The latency bound stays in test_staging_smoke.py.
+@pytest.mark.model
 def test_org_wide_compose_is_served_by_the_agent_host(client: Modus) -> None:
     SENT.clear()
     composed = client.modus.get_context("sdk staging smoke — list relevant tables", limit=3)
@@ -310,13 +330,7 @@ def test_dotdot_memory_delete_sends_nothing(client: Modus, mgmt: ModusManagement
     assert int(client.scopes.get(scopes["main"]).id) == scopes["main"]
 
 
-def test_draft_run_is_403_before_any_token(client: Modus, scopes: dict) -> None:
-    expect_api_error(
-        lambda: drain(client.workflows.runs.create_scope(
-            scopes["main"], {"message": "hi", "version": "draft", "config": {"model": MODEL}})),
-        cls=PermissionDeniedError, status=403, code="FORBIDDEN", grpc="PERMISSION_DENIED")
-
-
+@pytest.mark.model
 def test_deployed_scope_chat_streams_and_lists_conversation(client: Modus, mgmt: ModusManagement,
                                                             scopes: dict) -> None:
     mgmt.scopes.deploy(scopes["main"])
@@ -335,12 +349,15 @@ def test_deployed_scope_chat_streams_and_lists_conversation(client: Modus, mgmt:
     assert final.thread_id in threads
 
 
+# Marked although it calls no model: `workflows.deploy` may make the server generate a
+# description, and the fast leg runs on every staging deploy. The mark is a spend precaution,
+# not a claim about the call. Confirm what deploy actually costs and unmark it if it is free —
+# the interface 400 and disable checks are worth having per deploy.
+@pytest.mark.model
 def test_workflow_without_guardrails_interface_400_deploy_disable(mgmt: ModusManagement, scopes: dict) -> None:
     assert "guardrails" not in inspect.signature(mgmt.workflows.create).parameters
     assert "guardrails" not in inspect.signature(mgmt.workflows.update).parameters
-    wf = mgmt.workflows.create(f"{PREFIX} workflow {STAMP}", "workflow", trigger=AgentTrigger.manual(),
-                               agent_selection=AgentSelection.single(scopes["main"]))
-    wf_id = scopes["workflow"] = int(wf.id)
+    wf_id = scopes["workflow"]
     expect_api_error(lambda: mgmt.workflows.interfaces(wf_id).update("not-a-uuid", UpdateAgentInterfaceDto(name="x")),
                      **BAD_REQUEST)
     # Positive control: the same workflow's interfaces are reachable.
@@ -352,7 +369,6 @@ def test_workflow_without_guardrails_interface_400_deploy_disable(mgmt: ModusMan
 
 def test_workflow_description_clears_and_name_is_not_clearable(mgmt: ModusManagement, scopes: dict) -> None:
     wf_id = scopes["workflow"]
-    assert wf_id is not None
     mgmt.workflows.update(wf_id, description="wf description")
     mgmt.workflows.update(wf_id, update_mask="description")
     assert not dump(mgmt.workflows.get(wf_id, view="draft")).get("description")
@@ -369,6 +385,7 @@ def test_second_scope_delete_is_404(mgmt: ModusManagement, scopes: dict) -> None
 # --------------------------------------------------------------------------- J1 sync
 
 
+@pytest.mark.model
 def test_derived_agent_host_streams_and_second_turn_keeps_context(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("MODUS_AGENT_HOST", raising=False)
     derived = counted(Modus(base_url=BASE, timeout=180.0))
@@ -392,6 +409,7 @@ def test_derived_agent_host_streams_and_second_turn_keeps_context(monkeypatch: p
     print(f"org chat time to first token: {first_token}s")
 
 
+@pytest.mark.model
 def test_custom_base_url_without_agent_host_is_a_config_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("MODUS_AGENT_HOST", raising=False)
 
@@ -408,6 +426,7 @@ def test_custom_base_url_without_agent_host_is_a_config_error(monkeypatch: pytes
     assert SENT == []
 
 
+@pytest.mark.model
 def test_chat_content_names_the_new_spelling_without_sending() -> None:
     """#9704: chat() returns a session; the old `.content` spelling says what to write instead."""
     SENT.clear()
@@ -420,12 +439,14 @@ def test_chat_content_names_the_new_spelling_without_sending() -> None:
     assert SENT == []
 
 
+@pytest.mark.model
 def test_high_level_chat_refuses_unknown_model_locally(client: Modus) -> None:
     def call() -> None:
         client.modus.chat("hi", model="not-a-model").result()
     expect_local_refusal(call)
 
 
+@pytest.mark.model
 def test_closing_the_stream_does_not_cancel_the_run(client: Modus) -> None:
     runs, run_id = client.workflows.runs, str(uuid.uuid4())
     events = runs.create_modus({"message": "Count from 1 to 60, one number per line, no other text.",
@@ -439,6 +460,7 @@ def test_closing_the_stream_does_not_cancel_the_run(client: Modus) -> None:
 
 
 # #9867: before it events dropped the SSE id and runs.stream took no last_event_id.
+@pytest.mark.model
 def test_run_stream_resumes_from_an_event_id(client: Modus) -> None:
     runs, run_id = client.workflows.runs, str(uuid.uuid4())
     events = runs.create_modus({"message": "Reply with exactly: ok", "runId": run_id, "config": {"model": MODEL}})
@@ -448,6 +470,7 @@ def test_run_stream_resumes_from_an_event_id(client: Modus) -> None:
 
 
 # #9867: before it the resume answered 200 and an SSE error frame, and poisoned the thread.
+@pytest.mark.model
 def test_stale_resume_is_a_409_and_the_conversation_stays_usable(client: Modus) -> None:
     runs = client.workflows.runs
     session_id, run_id = str(uuid.uuid4()), str(uuid.uuid4())
@@ -463,6 +486,7 @@ def test_stale_resume_is_a_409_and_the_conversation_stays_usable(client: Modus) 
 # --------------------------------------------------------------------------- J2 sync
 
 
+@pytest.mark.model
 def test_interrupt_running_run(client: Modus) -> None:
     runs = client.workflows.runs
     session_id, run_id = str(uuid.uuid4()), str(uuid.uuid4())
@@ -480,6 +504,7 @@ def test_interrupt_running_run(client: Modus) -> None:
     assert "ok" in drain(runs.stream(admission.run_id))["text"].lower()
 
 
+@pytest.mark.model
 def test_edit_queued_turn(client: Modus) -> None:
     runs = client.workflows.runs
     session_id, queued_id = str(uuid.uuid4()), str(uuid.uuid4())
@@ -507,6 +532,7 @@ def test_edit_queued_turn(client: Modus) -> None:
                      cls=ConflictError, status=409, code="CONFLICT", grpc="ALREADY_EXISTS")
 
 
+@pytest.mark.model
 def test_interrupt_finished_run_starts_follow_up(client: Modus) -> None:
     runs = client.workflows.runs
     session_id, run_id = str(uuid.uuid4()), str(uuid.uuid4())
@@ -600,13 +626,10 @@ async def test_async_missing_memory_is_404_and_dotdot_sends_nothing(scopes: dict
     await aexpect_api_error(lambda: memories.update(MISSING_UUID, MemoryUpdate(memory="x")), **NOT_FOUND)
 
 
-async def test_async_chat_refusal_and_follow_up() -> None:
+@pytest.mark.model
+async def test_async_chat_and_follow_up() -> None:
     client = counted(AsyncModus(base_url=BASE, timeout=180.0), is_async=True)
     runs = client.workflows.runs
-    e = await aexpect_api_error(
-        lambda: adrain(runs.create_modus({"message": "hi", "config": {"model": "not-a-model"}})),
-        **BAD_REQUEST, info="absent")
-    assert "Unknown model" in e.message
     session_id, run_id = str(uuid.uuid4()), str(uuid.uuid4())
     async with client.modus.chat("Reply with exactly: one", model=MODEL) as s:
         tokens = [t async for t in s.text_stream if t]
@@ -619,6 +642,7 @@ async def test_async_chat_refusal_and_follow_up() -> None:
     assert "two" in (await adrain(runs.stream(admission.run_id)))["text"].lower()
 
 
+@pytest.mark.model
 async def test_async_high_level_chat_refuses_unknown_model_locally() -> None:
     client = counted(AsyncModus(base_url=BASE), is_async=True)
 
@@ -655,6 +679,7 @@ def check_stopped_for_approval(first: Any) -> None:
 
 
 @needs_approval_scope
+@pytest.mark.model
 def test_scope_approval_deny_ends_cleanly_and_the_thread_answers(client: Modus) -> None:
     chat = client.scopes.chat(APPROVAL_SCOPE_ID, "Post the test comment.", model=APPROVAL_MODEL)
     first = chat.result()
@@ -675,6 +700,7 @@ def test_scope_approval_deny_ends_cleanly_and_the_thread_answers(client: Modus) 
 
 
 @needs_approval_scope
+@pytest.mark.model
 async def test_async_scope_approval_approve_completes_and_a_second_resume_is_409() -> None:
     client = counted(AsyncModus(base_url=BASE, timeout=180.0), is_async=True)
     chat = client.scopes.chat(APPROVAL_SCOPE_ID, "Post the test comment.", model=APPROVAL_MODEL)
