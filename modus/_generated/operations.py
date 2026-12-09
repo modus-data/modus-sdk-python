@@ -1158,7 +1158,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         "service": 'modus-api',
         "server_url": 'https://api.getmodus.com',
         "path_params": (),
-        "query_params": ('include', 'category', 'connectionId', 'limit', 'offset', 'search', 'contextTypes', 'excludeContextTypes', 'verificationStatuses', 'updateSources', 'userId', 'topics', 'timeBucket', 'sensitiveInfoTypes'),
+        "query_params": ('include', 'category', 'connectionId', 'parentPath', 'limit', 'offset', 'search', 'contextTypes', 'excludeContextTypes', 'verificationStatuses', 'updateSources', 'userId', 'topics', 'timeBucket', 'sensitiveInfoTypes'),
         "request_schema": None,
         "response_schema": 'DataAssetsResponseDto',
         "idempotent": False,

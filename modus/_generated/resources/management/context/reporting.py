@@ -424,6 +424,7 @@ class _ContextReportingResourceBase:
         include: Optional[_List[str]] = None,
         category: Optional[str] = None,
         connection_id: Optional[str] = None,
+        parent_path: Optional[str] = None,
         limit: Optional[int] = None,
         offset: Optional[int] = None,
         search: Optional[str] = None,
@@ -440,7 +441,8 @@ class _ContextReportingResourceBase:
         List Context data assets.
 
         Returns connection summaries plus a paginated slice of asset rows in the requested category.
-        Pass a category or connection to narrow the result.
+        Pass a category or connection to narrow the result. With a connection, ``parent_path`` lists
+        the assets one level below that path instead.
 
         **Requires:** ``context:read``
 
@@ -451,7 +453,12 @@ class _ContextReportingResourceBase:
                 for a connection, so picking one type never zeroes the others; ``context_types`` and
                 the other filters still apply. Repeat the parameter or separate values with commas.
             category: Limit results to one platform category (e.g. ``salesforce``).
-            connection_id: Limit results to one specific connection (UUID).
+            connection_id: Limit results to one specific connection (UUID). Required with
+                ``parent_path``.
+            parent_path: A JSON array of at most one path segment under ``connection_id``. When set,
+                lists the assets one segment below that path instead of the connection's top-level
+                assets: ``[]`` lists its first level, ``["<id>"]`` the assets inside that
+                first-level asset.
             search: Case-insensitive substring search over display_name or path.
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
@@ -471,6 +478,8 @@ class _ContextReportingResourceBase:
             query["category"] = category
         if connection_id is not None:
             query["connectionId"] = connection_id
+        if parent_path is not None:
+            query["parentPath"] = parent_path
         if limit is not None:
             query["limit"] = limit
         if offset is not None:
@@ -1106,6 +1115,7 @@ class _AsyncContextReportingResourceBase:
         include: Optional[_List[str]] = None,
         category: Optional[str] = None,
         connection_id: Optional[str] = None,
+        parent_path: Optional[str] = None,
         limit: Optional[int] = None,
         offset: Optional[int] = None,
         search: Optional[str] = None,
@@ -1122,7 +1132,8 @@ class _AsyncContextReportingResourceBase:
         List Context data assets.
 
         Returns connection summaries plus a paginated slice of asset rows in the requested category.
-        Pass a category or connection to narrow the result.
+        Pass a category or connection to narrow the result. With a connection, ``parent_path`` lists
+        the assets one level below that path instead.
 
         **Requires:** ``context:read``
 
@@ -1133,7 +1144,12 @@ class _AsyncContextReportingResourceBase:
                 for a connection, so picking one type never zeroes the others; ``context_types`` and
                 the other filters still apply. Repeat the parameter or separate values with commas.
             category: Limit results to one platform category (e.g. ``salesforce``).
-            connection_id: Limit results to one specific connection (UUID).
+            connection_id: Limit results to one specific connection (UUID). Required with
+                ``parent_path``.
+            parent_path: A JSON array of at most one path segment under ``connection_id``. When set,
+                lists the assets one segment below that path instead of the connection's top-level
+                assets: ``[]`` lists its first level, ``["<id>"]`` the assets inside that
+                first-level asset.
             search: Case-insensitive substring search over display_name or path.
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
@@ -1150,6 +1166,8 @@ class _AsyncContextReportingResourceBase:
             query["category"] = category
         if connection_id is not None:
             query["connectionId"] = connection_id
+        if parent_path is not None:
+            query["parentPath"] = parent_path
         if limit is not None:
             query["limit"] = limit
         if offset is not None:
