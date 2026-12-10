@@ -5941,6 +5941,23 @@ class ContextItemDto(BaseModel):
         ge=0.0,
         le=1.0,
     )
+    entity_type: str | None = Field(
+        None,
+        alias='entityType',
+        description='Kind of thing the item describes as its source names it, such as `table`, `dashboard` or `account`.',
+        examples=['table'],
+    )
+    integration: str | None = Field(
+        None,
+        description='Key of the platform the item came from; `user_content` for context added in Modus.',
+        examples=['user_content'],
+    )
+    managed_by: str | None = Field(
+        None,
+        alias='managedBy',
+        description='What maintains the item, such as `user` or `usage_mining` (generated from query history).',
+        examples=['user'],
+    )
     access: ContextItemAccessDto | None = Field(
         None, description='Present for notes, saved queries, links and uploaded files.'
     )
@@ -5948,6 +5965,16 @@ class ContextItemDto(BaseModel):
         None,
         alias='canManage',
         description='Present for notes, saved queries, links and uploaded files.',
+    )
+    can_delete: bool | None = Field(
+        None,
+        alias='canDelete',
+        description='Whether deleting the item is expected to succeed for the caller. It does not check the `context:write` scope the delete requires, nor the files inside a Files folder; the delete itself stays authoritative. Present on item reads.',
+    )
+    can_move: bool | None = Field(
+        None,
+        alias='canMove',
+        description='Whether moving the item to another Files folder is expected to succeed for the caller. It does not check the `context:write` scope the move requires, nor the files inside a Files folder; the move itself stays authoritative. Present on item reads.',
     )
 
 
@@ -7592,6 +7619,23 @@ class ScopeContextItemDto(BaseModel):
         ge=0.0,
         le=1.0,
     )
+    entity_type: str | None = Field(
+        None,
+        alias='entityType',
+        description='Kind of thing the item describes as its source names it, such as `table`, `dashboard` or `account`.',
+        examples=['table'],
+    )
+    integration: str | None = Field(
+        None,
+        description='Key of the platform the item came from; `user_content` for context added in Modus.',
+        examples=['user_content'],
+    )
+    managed_by: str | None = Field(
+        None,
+        alias='managedBy',
+        description='What maintains the item, such as `user` or `usage_mining` (generated from query history).',
+        examples=['user'],
+    )
     access: ContextItemAccessDto | None = Field(
         None, description='Present for notes, saved queries, links and uploaded files.'
     )
@@ -7599,6 +7643,16 @@ class ScopeContextItemDto(BaseModel):
         None,
         alias='canManage',
         description='Present for notes, saved queries, links and uploaded files.',
+    )
+    can_delete: bool | None = Field(
+        None,
+        alias='canDelete',
+        description='Whether deleting the item is expected to succeed for the caller. It does not check the `context:write` scope the delete requires, nor the files inside a Files folder; the delete itself stays authoritative. Present on item reads.',
+    )
+    can_move: bool | None = Field(
+        None,
+        alias='canMove',
+        description='Whether moving the item to another Files folder is expected to succeed for the caller. It does not check the `context:write` scope the move requires, nor the files inside a Files folder; the move itself stays authoritative. Present on item reads.',
     )
     file: FileUploadResourceDto | None = Field(
         None, description='Processing status and file metadata for an uploaded file.'

@@ -363,6 +363,54 @@
       ],
       "title": "Qualityscore"
     },
+    "entityType": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Kind of thing the item describes as its source names it, such as `table`, `dashboard` or `account`.",
+      "examples": [
+        "table"
+      ],
+      "title": "Entitytype"
+    },
+    "integration": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Key of the platform the item came from; `user_content` for context added in Modus.",
+      "examples": [
+        "user_content"
+      ],
+      "title": "Integration"
+    },
+    "managedBy": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "What maintains the item, such as `user` or `usage_mining` (generated from query history).",
+      "examples": [
+        "user"
+      ],
+      "title": "Managedby"
+    },
     "access": {
       "anyOf": [
         {
@@ -387,6 +435,32 @@
       "default": null,
       "description": "Present for notes, saved queries, links and uploaded files.",
       "title": "Canmanage"
+    },
+    "canDelete": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Whether deleting the item is expected to succeed for the caller. It does not check the `context:write` scope the delete requires, nor the files inside a Files folder; the delete itself stays authoritative. Present on item reads.",
+      "title": "Candelete"
+    },
+    "canMove": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Whether moving the item to another Files folder is expected to succeed for the caller. It does not check the `context:write` scope the move requires, nor the files inside a Files folder; the move itself stays authoritative. Present on item reads.",
+      "title": "Canmove"
     }
   },
   "required": [
