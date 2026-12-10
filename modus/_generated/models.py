@@ -3846,7 +3846,7 @@ class SelectionOpDto(BaseModel):
     connection_id: str | None = Field(
         None,
         alias='connectionId',
-        description='Connection whose preferences are set, or which is removed.',
+        description='Connection whose preferences are set, or which is removed. `custom` names the context your organization pushes through the API: set its preferences to select it, or remove it.',
     )
     preferences: dict[str, Any] | None = Field(
         None, description='The connection’s whole data selection, as workspace access preferences.'
