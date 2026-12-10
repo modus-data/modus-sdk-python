@@ -694,14 +694,14 @@ class ComposeSkillContextResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     context: str = Field(
         ...,
-        description='Composed context text for the scope and intent. Usually Markdown; older or non-rendered results may use a JSON fallback. Large bodies are bounded inline previews and REST does not expose full-content access.',
+        description='Composed context text for the scope and intent, as Markdown. Large bodies are bounded inline previews and REST does not expose full-content access.',
         examples=['## Retrieved Context\n\n### customers\n\n...'],
     )
     context_items: list[dict[str, Any]] = Field(
         ...,
         alias='contextItems',
         deprecated=True,
-        description='Deprecated. Always an empty array. Use `context` for composed text (markdown or JSON fallback).',
+        description='Deprecated. Always an empty array. Use `context` for the composed Markdown.',
         examples=[[]],
     )
     original_count: int = Field(
@@ -2955,14 +2955,12 @@ class ModusContextRequestDto(BaseModel):
 
 class ModusContextResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context: str = Field(
-        ..., description='Composed context for the intent (markdown or JSON fallback).'
-    )
+    context: str = Field(..., description='Composed context for the intent, as Markdown.')
     context_items: list[dict[str, Any]] = Field(
         ...,
         alias='contextItems',
         deprecated=True,
-        description='Deprecated. Always an empty array. Use `context` for composed text (markdown or JSON fallback).',
+        description='Deprecated. Always an empty array. Use `context` for the composed Markdown.',
         examples=[[]],
     )
     original_count: int = Field(
