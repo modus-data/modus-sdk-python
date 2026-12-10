@@ -67,6 +67,7 @@ def _model_wire_fields(model: Type[BaseModel]) -> Set[str]:
 # Model-backed bodies are derived from the model; inline-dict bodies are listed
 # explicitly (these mirror exactly what the resource method can put on the wire).
 SDK_REQUEST_BODY_FIELDS: Dict[str, Set[str]] = {
+    "ToolAccessController_replace": {"exclusions"},
     "ScopeAccessRequestsController_create": {"permission", "message", "durationMinutes"},
     "ScopeAccessRequestsController_resolve": {"status", "permission", "message"},
     "IngestedDataController_upload": {"integration_type", "request", "response"},

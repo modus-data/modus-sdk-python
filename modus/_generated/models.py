@@ -754,6 +754,12 @@ class ConnectSessionResponseDto(BaseModel):
     expires_at: AwareDatetime = Field(..., alias='expiresAt')
 
 
+class ConnectedToolPlatformDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str = Field(..., max_length=200, min_length=1)
+    mode: Mode
+
+
 class Submission(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     session_id: str = Field(..., alias='sessionId')
@@ -3081,6 +3087,13 @@ class OrganizationProfileDto(BaseModel):
     )
 
 
+class IntegrationToolExclusion(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str = Field(..., max_length=200, min_length=1)
+    operation: str = Field(..., max_length=200, min_length=1)
+    mode: Mode
+
+
 class InternalDomain(RootModel[str]):
     root: str = Field(
         ...,
@@ -3091,6 +3104,7 @@ class InternalDomain(RootModel[str]):
 
 class OrganizationSettingsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    integration_tool_exclusions: list[IntegrationToolExclusion] = Field(..., max_length=100000)
     internal_domains: list[InternalDomain]
     memory_enabled: bool
     context_suggestions_enabled: bool
@@ -4342,6 +4356,31 @@ class ToolCatalogEntryDto(BaseModel):
     actions: list[ToolCatalogActionDto] | None = Field(
         None,
         description='Fixed set of actions this tool exposes. Present only when the action list does not depend on a live connection (built-in tools). Connected integrations expose connection-specific actions not listed here.',
+    )
+
+
+class ToolExclusionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str = Field(..., max_length=200, min_length=1)
+    mode: Mode
+    operation: str = Field(..., max_length=200, min_length=1)
+
+
+class ToolExclusionsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    exclusions: list[ToolExclusionDto] = Field(..., max_length=100000)
+
+
+class ToolScopeUsageDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str = Field(..., max_length=200, min_length=1)
+    mode: Mode
+    operation: str = Field(..., max_length=200, min_length=1)
+    scope_count: int = Field(
+        ...,
+        alias='scopeCount',
+        description='Number of live published scopes selecting this tool in this connection mode. Each scope is counted once, regardless of how many connections select it.',
+        ge=1,
     )
 
 
@@ -7950,6 +7989,19 @@ class ThreadUploadResultDto(BaseModel):
     summary: str | None
     document_count: int | None = Field(None, alias='documentCount')
     parse_error: str | None = Field(None, alias='parseError')
+
+
+class ToolAccessDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    exclusions: list[ToolExclusionDto] = Field(..., max_length=100000)
+    connected: list[ConnectedToolPlatformDto] = Field(
+        ...,
+        description='Platforms with enabled connections, by mode. No personal connection details are returned.',
+    )
+    usage: list[ToolScopeUsageDto] = Field(
+        ...,
+        description='Current published-scope selections, including tools already excluded. Exclusions override these selections at discovery and execution time.',
+    )
 
 
 class TriggerDto(BaseModel):
