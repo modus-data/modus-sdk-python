@@ -606,22 +606,6 @@
           "title": "Instructions",
           "type": "array"
         },
-        "citeSources": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Whether the scope cites its sources inline: each statement that relies on retrieved context is followed by a link to the item it came from, or by the item's name where the item has no URL. It has no effect while citations are not available to the organization, or in a workflow step that runs unattended. Off unless set.",
-          "examples": [
-            false
-          ],
-          "title": "Citesources"
-        },
         "model": {
           "description": "Provider-prefixed model id. The orchestrator routes by prefix.",
           "examples": [
