@@ -4314,7 +4314,7 @@ class ToolCatalogActionDto(BaseModel):
     name: str = Field(
         ...,
         description='Stable action name. A connected integration lists it in `toolset.<id>.byConnection.<connectionId>.actions` under the UUID of the connection the scope author selected; SQL platforms grant `query`. A general tool lists it in its own configuration, e.g. `toolset.web_search: ["search"]`.',
-        examples=['list_dags'],
+        examples=['list-dags'],
     )
     display_name: str = Field(
         ...,
@@ -8648,7 +8648,7 @@ class CreateSkillDto(BaseModel):
     toolset: dict[str, Any] | None = Field(
         None,
         description="Map of tool key to configuration; unknown keys are rejected. Integrations require `<platform>.byConnection[connectionUuid] = { actions, rules? }`; actions are catalog action names and SQL platforms grant `query`. A platform people connect personally also takes `<platform>.personal = { actions, rules? }`, which runs on each runner’s own personal connection; a save that newly adds a personal connection's UUID to `byConnection` (or grants it new actions there) is rejected with HTTP 422. Flat entries, action-string arrays and retired keys are rejected with HTTP 422.",
-        examples=[{'slack': {'byConnection': {'11111111-1111-4111-8111-111111111111': {'actions': ['SendMessage'], 'rules': {'allowedChannelIds': ['C1']}}}}}],
+        examples=[{'slack': {'byConnection': {'11111111-1111-4111-8111-111111111111': {'actions': ['send-message'], 'rules': {'allowedChannelIds': ['C1']}}}}}],
     )
     model: str | None = Field(
         None,
@@ -9041,7 +9041,7 @@ class UpdateSkillDto(BaseModel):
     toolset: dict[str, Any] | None = Field(
         None,
         description="Map of tool key to configuration; unknown keys are rejected. Integrations require `<platform>.byConnection[connectionUuid] = { actions, rules? }`; actions are catalog action names and SQL platforms grant `query`. A platform people connect personally also takes `<platform>.personal = { actions, rules? }`, which runs on each runner’s own personal connection; a save that newly adds a personal connection's UUID to `byConnection` (or grants it new actions there) is rejected with HTTP 422. Flat entries, action-string arrays and retired keys are rejected with HTTP 422.",
-        examples=[{'slack': {'byConnection': {'11111111-1111-4111-8111-111111111111': {'actions': ['SendMessage'], 'rules': {'allowedChannelIds': ['C1']}}}}}],
+        examples=[{'slack': {'byConnection': {'11111111-1111-4111-8111-111111111111': {'actions': ['send-message'], 'rules': {'allowedChannelIds': ['C1']}}}}}],
     )
     model: str | None = Field(
         None,

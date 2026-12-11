@@ -142,7 +142,7 @@ def test_skills_create_with_toolset_factory():
         toolset=Toolset.combine(
             Toolset.slack(
                 connection_id="11111111-1111-4111-8111-111111111111",
-                actions=["SendMessage"],
+                actions=["send-message"],
             ),
             Toolset.sql("postgresql", connection_id="22222222-2222-4222-8222-222222222222"),
             Toolset.memory(),
@@ -152,7 +152,7 @@ def test_skills_create_with_toolset_factory():
     assert body["toolset"] == {
         "slack": {
             "byConnection": {
-                "11111111-1111-4111-8111-111111111111": {"actions": ["SendMessage"]}
+                "11111111-1111-4111-8111-111111111111": {"actions": ["send-message"]}
             }
         },
         "postgresql": {
@@ -345,7 +345,7 @@ def test_skills_update_url_encodes_slug():
 async def test_async_scopes_send_connection_toolset(method):
     connection_id = "11111111-1111-4111-8111-111111111111"
     rules = {"allowedChannelIds": ["C123"]}
-    toolset = Toolset.slack(connection_id=connection_id, actions=["SendMessage"], rules=rules)
+    toolset = Toolset.slack(connection_id=connection_id, actions=["send-message"], rules=rules)
     if method == "create":
         route = respx.post(f"{BASE}/api/v1/scopes").mock(
             return_value=httpx.Response(201, json=SKILL_RESP)
@@ -360,5 +360,5 @@ async def test_async_scopes_send_connection_toolset(method):
         else:
             await client.scopes.update(1, toolset=toolset)
     assert json.loads(route.calls[0].request.read())["toolset"] == {
-        "slack": {"byConnection": {connection_id: {"actions": ["SendMessage"], "rules": rules}}}
+        "slack": {"byConnection": {connection_id: {"actions": ["send-message"], "rules": rules}}}
     }

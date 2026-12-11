@@ -308,7 +308,7 @@ from modus.management import Toolset
 
 # Use connection ids from client.connections.list().
 toolset = Toolset.combine(
-    Toolset.slack(connection_id=slack_connection_id, actions=["SendMessage"]),
+    Toolset.slack(connection_id=slack_connection_id, actions=["send-message"]),
     Toolset.sql("snowflake", connection_id=sql_connection_id),
     Toolset.memory(),
 )
