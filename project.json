@@ -50,6 +50,15 @@
       },
       "cache": false
     },
+    "test-staging-smoke-fast": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["install"],
+      "options": {
+        "command": "bash -c 'mkdir -p reports && MODUS_SMOKE_NO_MODEL=1 bash ../../../../scripts/sdk-python/ensure-uv.sh run pytest tests/integration/test_staging_journeys.py -m \"integration and not model\" -v --tb=short'",
+        "cwd": "{projectRoot}"
+      },
+      "cache": false
+    },
     "lint": {
       "executor": "nx:run-commands",
       "dependsOn": ["install"],

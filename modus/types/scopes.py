@@ -25,8 +25,11 @@ from .._generated.models import (
     RouteScopeResponseDto,
     ScopeDto,
     ScopeGoalOptionsDto,
+    ScopeWriteApprovalActionDto,
+    ScopeWriteApprovalsDto,
     SearchConversationsResponseDto,
     SelectableCallTargetDto,
+    SetScopeWriteApprovalDto,
     SkillVariationDto,
     TestSaveRequestDto,
     ThreadUploadContentUrlDto,
@@ -43,6 +46,9 @@ ScopeVariation = SkillVariationDto
 Skill = ScopeDto
 
 __all__ = [
+    "ScopeWriteApprovalActionDto",
+    "ScopeWriteApprovalsDto",
+    "SetScopeWriteApprovalDto",
     "AccessConfigDto",
     "ScopeGoalOptionsDto",
     "ListSkillVariationsResponseDto",

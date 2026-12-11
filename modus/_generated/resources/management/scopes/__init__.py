@@ -19,7 +19,9 @@ from modus._generated.models import (
     McpExposureCatalogRequestDto,
     McpExposureCatalogResponseDto,
     ScopeGoalOptionsDto,
+    ScopeWriteApprovalsDto,
     SelectableCallTargetDto,
+    SetScopeWriteApprovalDto,
 )
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
@@ -31,6 +33,7 @@ from modus.management.types import (
     ScopeGenerateDescriptionRequest,
     ScopeMcpCreateRequest,
     ScopeMcpDiscoverRequest,
+    TransferAssistantOwnership,
     UpdatePersonalAssistant,
 )
 from modus.types.pagination import AsyncPage, Page
@@ -616,6 +619,205 @@ class _ScopesResourceBase:
             self._config.max_retries,
         )
 
+    def request_assistant_ownership_transfer(
+        self,
+        assistant_id: Union[int, str],
+        request: TransferAssistantOwnership,
+    ) -> AssistantIdDto:
+        """
+        Request assistant ownership transfer.
+
+        Requests transfer of this assistant and its connected scope to another organization member.
+        The caller must own both. Ownership changes together when the recipient accepts. Personal
+        assistants cannot be transferred.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+            request: Request body; see :class:`TransferAssistantOwnership`.
+
+        Example:
+            >>> from modus.management import ModusManagement
+            >>> from modus.management.types import TransferAssistantOwnership
+            >>> # Authenticate as the current owner.
+            >>> with ModusManagement() as mgmt:
+            ...     result = mgmt.scopes.request_assistant_ownership_transfer("6af0d61e-6e80-46e3-9a2a-5a4378ce5a86", TransferAssistantOwnership(new_owner_user_id="user_recipient"))
+            ...     print(result.id)
+
+        Example:
+            >>> import asyncio
+            >>> from modus.management import AsyncModusManagement
+            >>> from modus.management.types import TransferAssistantOwnership
+
+            >>> async def main():
+            ...     async with AsyncModusManagement() as mgmt:
+            ...         result = await mgmt.scopes.request_assistant_ownership_transfer("6af0d61e-6e80-46e3-9a2a-5a4378ce5a86", TransferAssistantOwnership(new_owner_user_id="user_recipient"))
+            ...         print(result.id)
+
+            >>> asyncio.run(main())
+        """
+        validate_id(assistant_id, name="assistant_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AssistantsController_requestOwnershipTransfer",
+                path_params={"id": assistant_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    def accept_assistant_ownership_transfer(self, assistant_id: Union[int, str]) -> AssistantIdDto:
+        """
+        Accept assistant ownership transfer.
+
+        Accepts a pending transfer as its recipient, becoming owner of the assistant and its
+        connected scope together.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+
+        Example:
+            >>> from modus.management import ModusManagement
+            >>> # Authenticate as the recipient.
+            >>> with ModusManagement() as mgmt:
+            ...     result = mgmt.scopes.accept_assistant_ownership_transfer("6af0d61e-6e80-46e3-9a2a-5a4378ce5a86")
+            ...     print(result.id)
+
+        Example:
+            >>> import asyncio
+            >>> from modus.management import AsyncModusManagement
+
+            >>> async def main():
+            ...     async with AsyncModusManagement() as mgmt:
+            ...         result = await mgmt.scopes.accept_assistant_ownership_transfer("6af0d61e-6e80-46e3-9a2a-5a4378ce5a86")
+            ...         print(result.id)
+
+            >>> asyncio.run(main())
+        """
+        validate_id(assistant_id, name="assistant_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AssistantsController_acceptOwnershipTransfer",
+                path_params={"id": assistant_id},
+                json_body={},
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    def cancel_assistant_ownership_transfer(self, assistant_id: Union[int, str]) -> AssistantIdDto:
+        """
+        Cancel assistant ownership transfer.
+
+        Cancels the pending assistant and scope transfer. The owner can cancel and the recipient can
+        decline. Neither owner changes.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+
+        Example:
+            >>> from modus.management import ModusManagement
+            >>> # Authenticate as the owner or recipient.
+            >>> with ModusManagement() as mgmt:
+            ...     result = mgmt.scopes.cancel_assistant_ownership_transfer("6af0d61e-6e80-46e3-9a2a-5a4378ce5a86")
+            ...     print(result.id)
+
+        Example:
+            >>> import asyncio
+            >>> from modus.management import AsyncModusManagement
+
+            >>> async def main():
+            ...     async with AsyncModusManagement() as mgmt:
+            ...         result = await mgmt.scopes.cancel_assistant_ownership_transfer("6af0d61e-6e80-46e3-9a2a-5a4378ce5a86")
+            ...         print(result.id)
+
+            >>> asyncio.run(main())
+        """
+        validate_id(assistant_id, name="assistant_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "AssistantsController_cancelOwnershipTransfer",
+                path_params={"id": assistant_id},
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    def write_approvals(self, scope_id: Union[int, str]) -> ScopeWriteApprovalsDto:
+        """
+        Get saved tool approvals.
+
+        Lists the individual tools allowed without confirmation for you and workflows you own that
+        use this scope. Requires use access to the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+
+        Example:
+            >>> approvals = mgmt.scopes.write_approvals(42)
+            >>> approvals.actions
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopesController_writeApprovals",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return ScopeWriteApprovalsDto.model_validate(raw)
+
+    def set_write_approval(
+        self,
+        scope_id: Union[int, str],
+        request: SetScopeWriteApprovalDto,
+    ) -> ScopeWriteApprovalsDto:
+        """
+        Set a saved tool approval.
+
+        Allows or revokes one tool for you and workflows you own that use this scope, including with
+        different inputs. Requires use access. Other users keep their own approvals. Takes effect on
+        subsequent runs without publishing. Other tools and explicit publish or workflow approval
+        steps still require a decision.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            scope_id: Numeric scope id.
+            request: Request body; see :class:`SetScopeWriteApprovalDto`.
+
+        Example:
+            >>> from modus.types.scopes import ScopeWriteApprovalActionDto, SetScopeWriteApprovalDto
+            >>> request = SetScopeWriteApprovalDto(tool=ScopeWriteApprovalActionDto(tool_name="PLACEHOLDER_TOOL_NAME"), allowed=True)
+            >>> approvals = mgmt.scopes.set_write_approval(42, request)
+            >>> approvals.actions
+        """
+        validate_id(scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopesController_setWriteApproval",
+                path_params={"id": scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeWriteApprovalsDto.model_validate(raw)
+
 
 class _AsyncScopesResourceBase:
     """Generated base for the management ``scopes`` resource."""
@@ -1189,3 +1391,142 @@ class _AsyncScopesResourceBase:
             ),
             self._config.max_retries,
         )
+
+    async def request_assistant_ownership_transfer(
+        self,
+        assistant_id: Union[int, str],
+        request: TransferAssistantOwnership,
+    ) -> AssistantIdDto:
+        """
+        Request assistant ownership transfer.
+
+        Requests transfer of this assistant and its connected scope to another organization member.
+        The caller must own both. Ownership changes together when the recipient accepts. Personal
+        assistants cannot be transferred.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+            request: Request body; see :class:`TransferAssistantOwnership`.
+        """
+        validate_id(assistant_id, name="assistant_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AssistantsController_requestOwnershipTransfer",
+                path_params={"id": assistant_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    async def accept_assistant_ownership_transfer(
+        self,
+        assistant_id: Union[int, str],
+    ) -> AssistantIdDto:
+        """
+        Accept assistant ownership transfer.
+
+        Accepts a pending transfer as its recipient, becoming owner of the assistant and its
+        connected scope together.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+        """
+        validate_id(assistant_id, name="assistant_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AssistantsController_acceptOwnershipTransfer",
+                path_params={"id": assistant_id},
+                json_body={},
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    async def cancel_assistant_ownership_transfer(
+        self,
+        assistant_id: Union[int, str],
+    ) -> AssistantIdDto:
+        """
+        Cancel assistant ownership transfer.
+
+        Cancels the pending assistant and scope transfer. The owner can cancel and the recipient can
+        decline. Neither owner changes.
+
+        **Requires:** ``scopes:write``
+
+        Args:
+            assistant_id: Assistant UUID.
+        """
+        validate_id(assistant_id, name="assistant_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "AssistantsController_cancelOwnershipTransfer",
+                path_params={"id": assistant_id},
+            ),
+            self._config.max_retries,
+        )
+        return AssistantIdDto.model_validate(raw)
+
+    async def write_approvals(self, scope_id: Union[int, str]) -> ScopeWriteApprovalsDto:
+        """
+        Get saved tool approvals.
+
+        Lists the individual tools allowed without confirmation for you and workflows you own that
+        use this scope. Requires use access to the scope.
+
+        **Requires:** ``scopes:read``
+
+        Args:
+            scope_id: Numeric scope id.
+        """
+        validate_id(scope_id, name="scope_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopesController_writeApprovals",
+                path_params={"id": scope_id},
+            ),
+            self._config.max_retries,
+        )
+        return ScopeWriteApprovalsDto.model_validate(raw)
+
+    async def set_write_approval(
+        self,
+        scope_id: Union[int, str],
+        request: SetScopeWriteApprovalDto,
+    ) -> ScopeWriteApprovalsDto:
+        """
+        Set a saved tool approval.
+
+        Allows or revokes one tool for you and workflows you own that use this scope, including with
+        different inputs. Requires use access. Other users keep their own approvals. Takes effect on
+        subsequent runs without publishing. Other tools and explicit publish or workflow approval
+        steps still require a decision.
+
+        **Requires:** ``scopes:invoke``
+
+        Args:
+            scope_id: Numeric scope id.
+            request: Request body; see :class:`SetScopeWriteApprovalDto`.
+        """
+        validate_id(scope_id, name="scope_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopesController_setWriteApproval",
+                path_params={"id": scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeWriteApprovalsDto.model_validate(raw)

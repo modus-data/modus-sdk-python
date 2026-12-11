@@ -649,15 +649,16 @@ class WorkflowRunsResource:
         self, run_id: str, body: Union[ResumeRunRequest, Mapping[str, Any]]
     ) -> Iterator[RunEvent]:
         """
-        Resume a run paused at an approval or connect interrupt, and stream the continuation.
+        Resume a run paused for approval, a connection, or credential renewal, and stream the continuation.
 
         The decision is the whole turn: send no ``message`` (a non-empty one is rejected).
 
         Args:
             run_id: ID of the interrupted run.
             body:   ``sessionId`` (the run's conversation id, required) and ``decision``
-                    (``"approve"`` / ``"deny"`` / ``"connected"`` / ``"cancelled"``);
-                    optional ``approvalTarget``.
+                    (``"approve"`` / ``"deny"`` / ``"connected"`` / ``"cancelled"`` / ``"reauthorize"``);
+                    optional ``approvalTarget``. For ``reauthorize``, send ``interruptId`` from
+                    ``authorization_required`` using a fresh credential for the same caller.
 
         Raises:
             ValueError: ``sessionId`` is missing or blank (raised before any request).
@@ -1236,11 +1237,13 @@ class AsyncWorkflowRunsResource:
         self, run_id: str, body: Union[ResumeRunRequest, Mapping[str, Any]]
     ) -> AsyncIterator[RunEvent]:
         """
-        Resume a run paused at an approval or connect interrupt, and stream the continuation.
+        Resume a run paused for approval, a connection, or credential renewal, and stream the continuation.
 
         Args:
             run_id: ID of the interrupted run.
             body:   ``sessionId`` (required) and ``decision``; send no ``message``.
+                    For ``reauthorize``, send ``interruptId`` from ``authorization_required``
+                    using a fresh credential for the same caller.
 
         Raises:
             ValueError: ``sessionId`` is missing or blank (raised before any request).

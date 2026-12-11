@@ -27,6 +27,7 @@ from .types.chat import ChatResult
 from .types.runs import (
     ApprovalRequiredEvent,
     AssistantContentResetEvent,
+    AuthorizationRequiredEvent,
     CancelledEvent,
     DoneEvent,
     ErrorEvent,
@@ -36,7 +37,7 @@ from .types.runs import (
 )
 
 ChatTargetKind = Literal["scopes", "workflows", "modus", "scope-builder"]
-Decision = Literal["approve", "deny"]
+Decision = Literal["approve", "deny", "reauthorize"]
 
 _RUN_OPERATIONS = {
     "scopes": "ScopeRunsController_create",
@@ -81,6 +82,8 @@ def _resume_request(final: ChatResult, decision: Decision, request: _ChatRequest
         session_id = final.thread_id
         path = f"/agent/v1/runs/{path_segment(final.run_id)}/resume"
         body = {"sessionId": session_id, "decision": decision}
+    if decision == "reauthorize" and final.authorization is not None:
+        body["interruptId"] = final.authorization.interrupt_id
     return _ChatRequest(path=path, body=body, session_id=session_id)
 
 
@@ -120,6 +123,7 @@ class _SessionState:
         self.failure: Optional[BaseException] = None
         self.final: Optional[ChatResult] = None
         self.approval: Optional[ApprovalRequiredEvent] = None
+        self.authorization: Optional[AuthorizationRequiredEvent] = None
 
     def body(self, reset_aware: bool) -> Dict[str, Any]:
         """The request body; a reset-aware consumer opts into protocol version 2."""
@@ -132,12 +136,15 @@ class _SessionState:
         _raise_for_event(event)
         if isinstance(event, ApprovalRequiredEvent):
             self.approval = event
+        if isinstance(event, AuthorizationRequiredEvent):
+            self.authorization = event
         if isinstance(event, DoneEvent):
             self.final = ChatResult(
                 content=event.content or "",
                 thread_id=event.thread_id or self.request.session_id,
                 run_id=event.run_id,
                 approval=self.approval,
+                authorization=self.authorization,
             )
             return True
         return False
@@ -217,10 +224,11 @@ class ChatSession:
         return self._state.require_final()
 
     def resume(self, *, decision: Decision) -> "ChatSession":
-        """Approve or deny the action this run stopped for, continuing the conversation.
+        """Continue the conversation after an approval decision or credential renewal.
 
         Args:
-            decision: ``"approve"`` or ``"deny"``.
+            decision: ``"approve"`` or ``"deny"`` for an approval; ``"reauthorize"``
+                after refreshing the credential for a pending read.
 
         Returns:
             A new session for the continued run.
@@ -339,7 +347,7 @@ class AsyncChatSession:
         return self._state.require_final()
 
     def resume(self, *, decision: Decision) -> "AsyncChatSession":
-        """Approve or deny the action this run stopped for. See :meth:`ChatSession.resume`."""
+        """Continue after an approval or credential renewal. See :meth:`ChatSession.resume`."""
         return AsyncChatSession(self._http, _resume_request(self._state.require_final(), decision, self._state.request))
 
     async def _replay(self, *, reset_aware: bool) -> AsyncIterator[RunEvent]:

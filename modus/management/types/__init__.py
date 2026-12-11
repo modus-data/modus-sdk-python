@@ -22,6 +22,12 @@ from .conversations import Conversation, ConversationListItem, Message
 from .json_blob import JsonObject
 from .memories import Memory, MemorySearchRequest, MemoryUpdate
 from .ownership import PendingOwnershipTransfer
+from .scope_access_requests import (
+    CreateScopeAccessRequest,
+    ResolveScopeAccessRequest,
+    ScopeAccessRequest,
+    ScopeAccessRequestState,
+)
 from .scopes import Scope, ScopeStatus, ScopeVariation
 from .skills import Skill, SkillStatus
 from .toolset import Toolset
@@ -39,7 +45,6 @@ ActivateDirectorySync = _models.ActivateDirectorySyncDto
 ApproveAutomationRunStep = _models.ApproveAutomationRunStepDto
 ApproveSuggestion = _models.ApproveSuggestionDto
 AuditExportRequest = _models.ExportAuditEventsDto
-ConnectGitFork = _models.ConnectGitForkDto
 ConnectionSuggestionRequest = _models.ConnectionSuggestionRequestDto
 ContextSuggestion = _models.ContextSuggestionDto
 ContextSuggestionResolution = _models.SuggestionResolvedResponseDto
@@ -51,18 +56,17 @@ MapDirectorySyncGroup = _models.DirectoryMappingTargetDto
 MapDirectorySyncGroups = _models.DirectoryMappingsDto
 McpServerProbeRequest = _models.ProbeMcpServerDto
 McpServerUnsavedTest = _models.TestUnsavedMcpServerDto
+ModelAvailability = _models.ModelAvailabilityDto
 MutateMembers = _models.MutateMembersDto
-OrganizationModelSettings = _models.OrganizationModelSettingsDto
 RenameConnection = _models.RenameConnectionDto
 ReplaceGroupAccess = _models.ReplaceGroupAccessDto
-ReplaceModelRouting = _models.ReplaceMappingsDto
+UpdateModelRouting = _models.UpdateModelRoutingDto
 ReplaceSensitivityOverrides = _models.ReplaceSensitivityOverridesDto
 ResolveWorkspaceTreeDisplays = _models.ResolveWorkspaceTreeDisplaysDto
 ScopeGenerateDescriptionRequest = _models.GenerateDescriptionRequestDto
 ScopeMcpCreateRequest = _models.TestSaveRequestDto
 ScopeMcpDiscoverRequest = _models.DiscoverRequestDto
 SetOrgSetting = _models.SetOrgSettingDto
-StartConnectionDiscovery = _models.TriggerOrchestratorDto
 UpdateConnectionCachePolicy = _models.SaveCacheSettingsDto
 UpdateConnectionGroupAccess = _models.SaveConnectionGroupAccessDto
 UpdateConnectionProfiles = _models.SaveConnectionProfilesDto
@@ -70,16 +74,53 @@ UpdateConnectionSettings = _models.SaveConnectionSettingsDto
 UpdateMemberGroup = _models.UpdateMemberGroupDto
 UpdateOrganization = _models.UpdateOrganizationDto
 UpdateOrganizationProfile = _models.UpdateOrganizationProfileDto
+TransferAssistantOwnership = _models.TransferOwnershipDto
 UpdatePersonalAssistant = _models.AssistantSettingsDto
 UpdateWorkspaceAccess = _models.SaveWorkspaceAccessPreferencesDto
 UserPreferenceInput = _models.UserPreferenceInputDto
 
+CompleteMcpServerAuthorization = _models.CompleteMcpServerOAuthDto
+ConnectionAdminConsent = _models.AdminConsentRequestDto
+ConnectionAdminConsentResult = _models.AdminConsentResponseDto
+ConnectionAuthorization = _models.ConnectSessionResponseDto
+ConnectionAuthorizationRequest = _models.ConnectSessionRequestDto
+ConnectionCredentialTest = _models.ConnectionProbeRequestDto
+ConnectionCredentialValidation = _models.ConnectionProbeResponseDto
+ConnectionSetup = _models.ConnectionSetupResponseDto
+ConnectionSetupCompletion = _models.ConnectionCompletionRequestDto
+ConnectionSetupResult = _models.ConnectionCompletionResponseDto
+McpServerAuthorization = _models.McpServerAuthorizeResponseDto
+McpServerAuthorizationResult = _models.McpServerOAuthCompletionResponseDto
+McpServerConnected = _models.McpServerConnectedResponseDto
+McpServerCredential = _models.McpServerCredentialDto
+RemovedConnectionAuthentication = _models.RemovedAuthResponseDto
+SaveMcpServer = _models.SaveMcpServerDto
+SavedMcpServer = _models.SaveMcpServerResponseDto
+
 __all__ = [
+    "CompleteMcpServerAuthorization",
+    "ConnectionAdminConsent",
+    "ConnectionAdminConsentResult",
+    "ConnectionAuthorization",
+    "ConnectionAuthorizationRequest",
+    "ConnectionCredentialTest",
+    "ConnectionCredentialValidation",
+    "ConnectionSetup",
+    "ConnectionSetupCompletion",
+    "ConnectionSetupResult",
+    "IntegrationAppAuthorization",
+    "McpServerAuthorization",
+    "McpServerAuthorizationResult",
+    "McpServerConnected",
+    "McpServerCredential",
+    "RemovedConnectionAuthentication",
+    "SaveMcpServer",
+    "SavedMcpServer",
+
     "ActivateDirectorySync",
     "ApproveAutomationRunStep",
     "ApproveSuggestion",
     "AuditExportRequest",
-    "ConnectGitFork",
     "ConnectionSuggestionRequest",
     "ContextSuggestion",
     "ContextSuggestionResolution",
@@ -91,18 +132,17 @@ __all__ = [
     "MapDirectorySyncGroups",
     "McpServerProbeRequest",
     "McpServerUnsavedTest",
+    "ModelAvailability",
     "MutateMembers",
-    "OrganizationModelSettings",
     "RenameConnection",
     "ReplaceGroupAccess",
-    "ReplaceModelRouting",
+    "UpdateModelRouting",
     "ReplaceSensitivityOverrides",
     "ResolveWorkspaceTreeDisplays",
     "ScopeGenerateDescriptionRequest",
     "ScopeMcpCreateRequest",
     "ScopeMcpDiscoverRequest",
     "SetOrgSetting",
-    "StartConnectionDiscovery",
     "UpdateConnectionCachePolicy",
     "UpdateConnectionGroupAccess",
     "UpdateConnectionProfiles",
@@ -110,6 +150,7 @@ __all__ = [
     "UpdateMemberGroup",
     "UpdateOrganization",
     "UpdateOrganizationProfile",
+    "TransferAssistantOwnership",
     "UpdatePersonalAssistant",
     "UpdateWorkspaceAccess",
     "UserPreferenceInput",
@@ -138,6 +179,7 @@ __all__ = [
     "Conversation",
     "ConversationListItem",
     "CreatedContextItem",
+    "CreateScopeAccessRequest",
     "JsonObject",
     "ManualTrigger",
     "Memory",
@@ -146,8 +188,11 @@ __all__ = [
     "Message",
     "Page",
     "PendingOwnershipTransfer",
+    "ResolveScopeAccessRequest",
     "ScheduleTrigger",
     "Scope",
+    "ScopeAccessRequest",
+    "ScopeAccessRequestState",
     "ScopeStatus",
     "ScopeVariation",
     "Skill",

@@ -10,12 +10,15 @@ from .._generated.models import (
     ContextItemAncestorDto,
     ContextItemDto,
     ContextItemGroupPermissionDto,
+    ContextItemMutationDto,
     ContextItemSharedUserDto,
     ContextItemSharePermission,
     ContextItemVisibility,
     CreateCustomContextItemDto,
     CreateCustomContextItemRelationDto,
     CreatedContextItemResponseDto,
+    CreateScopeCustomContentDto,
+    CreateScopeUserContentDto,
     CustomAttributeDto,
     CustomContextItemKind,
     DeleteContextItemResponseDto,
@@ -23,9 +26,18 @@ from .._generated.models import (
     MoveContextItemResponseDto,
     QueryContextItemsRequestDto,
     QueryContextItemsResponseDto,
+    ScopeContextItemDto,
+    ScopeContextItemMutationDto,
     UpdateCustomContextItemDto,
+    UpdateScopeContextItemDto,
 )
 
+ContextItemMutation = ContextItemMutationDto
+ScopeContextItem = ScopeContextItemDto
+ScopeContextItemMutation = ScopeContextItemMutationDto
+CreateScopeUserContent = CreateScopeUserContentDto
+CreateScopeCustomContent = CreateScopeCustomContentDto
+UpdateScopeContextItem = UpdateScopeContextItemDto
 ContextItem = ContextItemDto
 ContextItemAncestor = ContextItemAncestorDto
 ContextItemLookupRow = LookupContextItemRowDto
@@ -64,6 +76,12 @@ class UpdatedCustomContextItem(TypedDict):
 ContextType = str
 
 __all__ = [
+    "ScopeContextItem",
+    "ScopeContextItemMutation",
+    "CreateScopeUserContent",
+    "CreateScopeCustomContent",
+    "UpdateScopeContextItem",
+
     "ContextItem",
     "ContextItemAccess",
     "ContextItemAccessUpdate",
@@ -74,6 +92,7 @@ __all__ = [
     "ContextItemAncestor",
     "ContextItemAncestorDto",
     "ContextItemDeletion",
+    "ContextItemMutation",
     "ContextItemMove",
     "ContextItemDto",
     "ContextItemLookupRow",

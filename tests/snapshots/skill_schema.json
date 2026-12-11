@@ -4,7 +4,7 @@
       "properties": {
         "visibility": {
           "$ref": "#/$defs/Visibility",
-          "description": "Visibility tier. `shared` applies the group-permission map; `private` ignores groups and uses owner + sharedWith for access.",
+          "description": "custom combines group and individual grants. Legacy shared uses groups only; private uses individuals only.",
           "examples": [
             "shared"
           ]
@@ -13,7 +13,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/GroupPermissionDto"
           },
-          "description": "Map of group UUID -> { use, manage } booleans. Empty object when visibility is `private`.",
+          "description": "Map of group UUID to use and manage permissions. Applies in custom and shared modes.",
           "examples": [
             {
               "group_eng_uuid": {
@@ -37,7 +37,7 @@
           "type": "array"
         },
         "sharedWith": {
-          "description": "Per-user share entries used for private-visibility scopes.",
+          "description": "Individual grants. Applies in custom and private modes.",
           "examples": [
             []
           ],
@@ -452,6 +452,20 @@
     },
     "SharedUserDto": {
       "properties": {
+        "expiresAt": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When this individual grant expires. Omit for permanent access.",
+          "title": "Expiresat"
+        },
         "email": {
           "description": "Lowercased email of a user explicitly granted access to a private scope.",
           "examples": [
@@ -502,7 +516,7 @@
             }
           ],
           "default": null,
-          "description": "Clerk user id of the invited user. Stored for display; access checks use email.",
+          "description": "Clerk user id of the invited user. Access checks match the user id or verified email.",
           "examples": [
             "user_2xyz"
           ],
@@ -518,7 +532,7 @@
             }
           ],
           "default": null,
-          "description": "Per-invitee access level for private scopes. `manage` grants edit / deploy / delete (implies use); `use` (default) grants run-only.",
+          "description": "Per-invitee access level. `manage` grants edit / deploy / delete (implies use); `use` (default) grants run-only.",
           "examples": [
             "use"
           ]
@@ -591,6 +605,22 @@
           },
           "title": "Instructions",
           "type": "array"
+        },
+        "citeSources": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether the scope cites its sources inline: each statement that relies on retrieved context is followed by a link to the item it came from, or by the item's name where the item has no URL. It has no effect while citations are not available to the organization, or in a workflow step that runs unattended. Off unless set.",
+          "examples": [
+            false
+          ],
+          "title": "Citesources"
         },
         "model": {
           "description": "Provider-prefixed model id. The orchestrator routes by prefix.",
@@ -714,7 +744,8 @@
     "Visibility": {
       "enum": [
         "shared",
-        "private"
+        "private",
+        "custom"
       ],
       "title": "Visibility",
       "type": "string"

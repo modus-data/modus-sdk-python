@@ -4,7 +4,7 @@
       "properties": {
         "visibility": {
           "$ref": "#/$defs/Visibility",
-          "description": "Visibility tier. `shared` applies the group-permission map; `private` ignores groups and uses owner + sharedWith for access.",
+          "description": "custom combines group and individual grants. Legacy shared uses groups only; private uses individuals only.",
           "examples": [
             "shared"
           ]
@@ -13,7 +13,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/AgentGroupPermissionDto"
           },
-          "description": "Map of group UUID -> { use, manage } booleans. Empty object when visibility is `private`.",
+          "description": "Map of group UUID to use and manage permissions. Applies in custom and shared modes.",
           "examples": [
             {
               "group_eng_uuid": {
@@ -26,7 +26,7 @@
           "type": "object"
         },
         "sharedWith": {
-          "description": "Per-user share entries used for private-visibility workflows.",
+          "description": "Individual grants. Applies in custom and private modes.",
           "examples": [
             []
           ],
@@ -250,7 +250,7 @@
     "AgentSharedUserDto": {
       "properties": {
         "email": {
-          "description": "Lowercased email of a user explicitly granted access to a private workflow.",
+          "description": "Lowercased email of a user explicitly granted access to a workflow.",
           "examples": [
             "alice@example.com"
           ],
@@ -304,6 +304,18 @@
             "user_2xyz"
           ],
           "title": "Userid"
+        },
+        "permission": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SharedUserPermission"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Individual access level. Manage includes use; omitted means use."
         }
       },
       "required": [
@@ -494,6 +506,14 @@
       "title": "SenderPolicy",
       "type": "string"
     },
+    "SharedUserPermission": {
+      "enum": [
+        "use",
+        "manage"
+      ],
+      "title": "SharedUserPermission",
+      "type": "string"
+    },
     "TriggerEmailDto": {
       "properties": {
         "senderPolicy": {
@@ -540,7 +560,8 @@
     "Visibility": {
       "enum": [
         "shared",
-        "private"
+        "private",
+        "custom"
       ],
       "title": "Visibility",
       "type": "string"

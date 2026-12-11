@@ -11,11 +11,7 @@ from modus._generated.models import (
     ConnectionIdResponseDto,
     ConnectionSuggestionResponseDto,
     ConnectionViewsResponseDto,
-    DisconnectPipedreamAccountResponse,
     EraLoadResponseDto,
-    ListPipedreamAccountsResponse,
-    ListPipedreamActionsResponse,
-    ListPipedreamAppsResponse,
     McpServerProbeResponseDto,
     McpServersResponseDto,
     McpServerToolCountResponseDto,
@@ -41,12 +37,28 @@ from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id
 from modus.management.types import (
+    CompleteMcpServerAuthorization,
+    ConnectionAdminConsent,
+    ConnectionAdminConsentResult,
+    ConnectionAuthorization,
+    ConnectionAuthorizationRequest,
+    ConnectionCredentialTest,
+    ConnectionCredentialValidation,
+    ConnectionSetup,
+    ConnectionSetupCompletion,
+    ConnectionSetupResult,
     ConnectionSuggestionRequest,
+    McpServerAuthorization,
+    McpServerAuthorizationResult,
+    McpServerConnected,
+    McpServerCredential,
     McpServerProbeRequest,
     McpServerUnsavedTest,
+    RemovedConnectionAuthentication,
     RenameConnection,
     ResolveWorkspaceTreeDisplays,
-    StartConnectionDiscovery,
+    SavedMcpServer,
+    SaveMcpServer,
     UpdateConnectionCachePolicy,
     UpdateConnectionGroupAccess,
     UpdateConnectionProfiles,
@@ -146,6 +158,7 @@ class _ConnectionsResourceBase:
         operation: Optional[str] = None,
         connection_ids: Optional[_List[str]] = None,
         include_disabled: Optional[bool] = None,
+        connection_type: Optional[str] = None,
     ) -> ConnectionViewsResponseDto:
         """
         List connection views.
@@ -168,6 +181,8 @@ class _ConnectionsResourceBase:
             query["connectionIds"] = connection_ids
         if include_disabled is not None:
             query["includeDisabled"] = include_disabled
+        if connection_type is not None:
+            query["connectionType"] = connection_type
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -228,73 +243,6 @@ class _ConnectionsResourceBase:
             self._config.max_retries,
         )
         return SaveConnectionGroupAccessResponseDto.model_validate(raw)
-
-    def list_apps(
-        self,
-        *,
-        search: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamAppsResponse:
-        """
-        List integration apps.
-
-        **Requires:** ``context:read``
-        """
-        query: dict = {}
-        if search is not None:
-            query["search"] = search
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_listApps",
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamAppsResponse.model_validate(raw)
-
-    def list_app_actions(
-        self,
-        slug: Union[int, str],
-        *,
-        q: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamActionsResponse:
-        """
-        List integration app actions.
-
-        **Requires:** ``context:read``
-        """
-        validate_id(slug, name="slug")
-        query: dict = {}
-        if q is not None:
-            query["q"] = q
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_listActions",
-                path_params={"slug": slug},
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamActionsResponse.model_validate(raw)
 
     def update_profiles(
         self,
@@ -653,48 +601,23 @@ class _ConnectionsResourceBase:
         )
         return ProbeConnectionResponseDto.model_validate(raw)
 
-    def start_discovery(
-        self,
-        connection_id: Union[int, str],
-        request: StartConnectionDiscovery,
-    ) -> TriggerOrchestratorResponseDto:
+    def start_discovery(self, connection_id: Union[int, str]) -> TriggerOrchestratorResponseDto:
         """
         Start connection discovery.
 
         **Requires:** one of ``connections:manage``, ``context:write``
-
-        Args:
-            request: Request body; see :class:`StartConnectionDiscovery`.
         """
         validate_id(connection_id, name="connection_id")
-        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
                 "ConnectionSettingsController_startDiscovery",
                 path_params={"connectionId": connection_id},
-                json_body=body,
+                json_body={},
             ),
             self._config.max_retries,
         )
         return TriggerOrchestratorResponseDto.model_validate(raw)
-
-    def disconnect_account(self, account_id: Union[int, str]) -> DisconnectPipedreamAccountResponse:
-        """
-        Disconnect an integration account.
-
-        **Requires:** one of ``connections:manage``, ``context:write``
-        """
-        validate_id(account_id, name="account_id")
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                "PipedreamController_disconnectAccount",
-                path_params={"accountId": account_id},
-            ),
-            self._config.max_retries,
-        )
-        return DisconnectPipedreamAccountResponse.model_validate(raw)
 
     def resolve_tree_displays(
         self,
@@ -796,40 +719,424 @@ class _ConnectionsResourceBase:
         )
         return ConnectionSuggestionResponseDto.model_validate(raw)
 
-    def list_account_summaries(
-        self,
-        *,
-        app: Optional[str] = None,
-        oauth_app_id: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamAccountsResponse:
+    def get_setup(self, platform: Union[int, str]) -> ConnectionSetup:
         """
-        List connected integration accounts.
+        Get integration connection setup requirements.
+
+        Returns supported authentication methods and their input schemas. Use these method names and
+        fields to test credentials or start authorization, then complete setup.
 
         **Requires:** ``context:read``
+
+        Example:
+            >>> result = mgmt.connections.get_setup('snowflake')
         """
-        query: dict = {}
-        if app is not None:
-            query["app"] = app
-        if oauth_app_id is not None:
-            query["oauthAppId"] = oauth_app_id
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
+        validate_id(platform, name="platform")
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
-                "PipedreamController_listAccountSummaries",
-                query=query,
+                "ConnectionLifecycleController_setup",
+                path_params={"platform": platform},
             ),
             self._config.max_retries,
         )
-        return ListPipedreamAccountsResponse.model_validate(raw)
+        return ConnectionSetup.model_validate(raw)
+
+    def start_authorization(
+        self,
+        platform: Union[int, str],
+        request: ConnectionAuthorizationRequest,
+    ) -> ConnectionAuthorization:
+        """
+        Start a connection setup session.
+
+        Returns an authorization URL and session ID. Open the URL, authorize with the provider, then
+        complete setup with the session ID. Supply connectionId to reconnect.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            platform: Catalog platform key.
+            request: Request body; see :class:`ConnectionAuthorizationRequest`.
+
+        Example:
+            >>> from modus.management.types import ConnectionAuthorizationRequest
+            >>> request = ConnectionAuthorizationRequest.model_validate({'method': 'app', 'mode': 'workspace'})
+            >>> result = mgmt.connections.start_authorization('github', request)
+        """
+        validate_id(platform, name="platform")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionLifecycleController_session",
+                path_params={"platform": platform},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionAuthorization.model_validate(raw)
+
+    def test_credentials(
+        self,
+        platform: Union[int, str],
+        request: ConnectionCredentialTest,
+    ) -> ConnectionCredentialValidation:
+        """
+        Test connection credentials.
+
+        Validates supplied connection details without saving a connection. Read the platform setup
+        requirements for its method names and input fields.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            platform: Catalog platform key.
+            request: Request body; see :class:`ConnectionCredentialTest`.
+
+        Example:
+            >>> from modus.management.types import ConnectionCredentialTest
+            >>> request = ConnectionCredentialTest.model_validate({'method': 'password', 'mode': 'workspace', 'inputs': {'account_identifier': 'YOUR_ACCOUNT', 'username': 'READER', 'warehouse_name': 'ANALYTICS_WH', 'password': 'YOUR_PASSWORD'}})
+            >>> result = mgmt.connections.test_credentials('snowflake', request)
+        """
+        validate_id(platform, name="platform")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionLifecycleController_probe",
+                path_params={"platform": platform},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionCredentialValidation.model_validate(raw)
+
+    def complete_setup(
+        self,
+        platform: Union[int, str],
+        request: ConnectionSetupCompletion,
+    ) -> ConnectionSetupResult:
+        """
+        Create or reconnect an integration connection.
+
+        Validates and saves supplied credentials or a completed authorization session. Omit
+        connectionId to create; supply it to update. Then save its workspace access preferences and
+        start its discovery.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            platform: Catalog platform key.
+            request: Request body; see :class:`ConnectionSetupCompletion`.
+
+        Example:
+            >>> from modus.management.types import ConnectionSetupCompletion
+            >>> request = ConnectionSetupCompletion.model_validate({'method': 'password', 'mode': 'workspace', 'submission': {'inputs': {'account_identifier': 'YOUR_ACCOUNT', 'username': 'READER', 'warehouse_name': 'ANALYTICS_WH', 'password': 'YOUR_PASSWORD'}}})
+            >>> result = mgmt.connections.complete_setup('snowflake', request)
+        """
+        validate_id(platform, name="platform")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionLifecycleController_complete",
+                path_params={"platform": platform},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionSetupResult.model_validate(raw)
+
+    def record_admin_consent(self, request: ConnectionAdminConsent) -> ConnectionAdminConsentResult:
+        """
+        Record connection admin consent.
+
+        Records the provider callback state and tenant for a pending Microsoft admin-consent
+        session. Complete setup after consent is recorded.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            request: Request body; see :class:`ConnectionAdminConsent`.
+
+        Example:
+            >>> from modus.management.types import ConnectionAdminConsent
+            >>> request = ConnectionAdminConsent.model_validate({'state': 'session', 'tenant': 'tenant'})
+            >>> result = mgmt.connections.record_admin_consent(request)
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionLifecycleController_recordConsent",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionAdminConsentResult.model_validate(raw)
+
+    def add_authentication(
+        self,
+        connection_id: Union[int, str],
+        method: Union[int, str],
+    ) -> ConnectionAuthorization:
+        """
+        Start adding connection authentication.
+
+        Returns an authorization URL for an additional authentication method on an existing
+        connection. Complete setup with the returned session ID.
+
+        **Requires:** one of ``connections:manage``, ``context:write``
+
+        Example:
+            >>> result = mgmt.connections.add_authentication('CONNECTION_ID', 'oauth')
+        """
+        validate_id(connection_id, name="connection_id")
+        validate_id(method, name="method")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionLifecycleController_addedAuthSession",
+                path_params={"connectionId": connection_id, "method": method},
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionAuthorization.model_validate(raw)
+
+    def reconnect_authentication(
+        self,
+        connection_id: Union[int, str],
+        method: Union[int, str],
+    ) -> ConnectionAuthorization:
+        """
+        Reconnect connection authentication.
+
+        Returns an authorization URL to reconnect an existing additional authentication method.
+        Complete setup with the returned session ID.
+
+        **Requires:** one of ``connections:manage``, ``context:write``
+
+        Example:
+            >>> result = mgmt.connections.reconnect_authentication('CONNECTION_ID', 'oauth')
+        """
+        validate_id(connection_id, name="connection_id")
+        validate_id(method, name="method")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionLifecycleController_addedAuthReconnectSession",
+                path_params={"connectionId": connection_id, "method": method},
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionAuthorization.model_validate(raw)
+
+    def remove_authentication(
+        self,
+        connection_id: Union[int, str],
+        auth_id: Union[int, str],
+    ) -> RemovedConnectionAuthentication:
+        """
+        Remove connection authentication.
+
+        Revokes an additional authentication method. Removing a required authentication method also
+        deletes the connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``
+
+        Example:
+            >>> result = mgmt.connections.remove_authentication('CONNECTION_ID', 'AUTH_ID')
+        """
+        validate_id(connection_id, name="connection_id")
+        validate_id(auth_id, name="auth_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionLifecycleController_removeAddedAuth",
+                path_params={"connectionId": connection_id, "authId": auth_id},
+            ),
+            self._config.max_retries,
+        )
+        return RemovedConnectionAuthentication.model_validate(raw)
+
+    def create_mcp_server(self, request: SaveMcpServer) -> SavedMcpServer:
+        """
+        Create an MCP server.
+
+        Creates an MCP server connection using the supplied configuration.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            request: Request body; see :class:`SaveMcpServer`.
+
+        Example:
+            >>> from modus.management.types import SaveMcpServer
+            >>> request = SaveMcpServer.model_validate({'name': 'Tools', 'mcp_url': 'https://example.com/mcp', 'auth_method': 'token', 'identity': 'workspace', 'token': 'example-secret'})
+            >>> result = mgmt.connections.create_mcp_server(request)
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "McpServersController_create",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return SavedMcpServer.model_validate(raw)
+
+    def update_mcp_server(
+        self,
+        connection_id: Union[int, str],
+        request: SaveMcpServer,
+    ) -> SavedMcpServer:
+        """
+        Update an MCP server.
+
+        Updates an MCP server connection the caller may manage.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            connection_id: MCP server connection UUID.
+            request: Request body; see :class:`SaveMcpServer`.
+
+        Example:
+            >>> from modus.management.types import SaveMcpServer
+            >>> request = SaveMcpServer.model_validate({'name': 'Tools', 'mcp_url': 'https://example.com/mcp', 'auth_method': 'token', 'identity': 'workspace', 'token': 'example-secret'})
+            >>> result = mgmt.connections.update_mcp_server('CONNECTION_ID', request)
+        """
+        validate_id(connection_id, name="connection_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "McpServersController_update",
+                path_params={"connectionId": connection_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return SavedMcpServer.model_validate(raw)
+
+    def save_mcp_server_credential(
+        self,
+        connection_id: Union[int, str],
+        request: McpServerCredential,
+    ) -> McpServerConnected:
+        """
+        Save a personal MCP credential.
+
+        Saves the caller’s personal credential for an MCP server connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            connection_id: MCP server connection UUID.
+            request: Request body; see :class:`McpServerCredential`.
+
+        Example:
+            >>> from modus.management.types import McpServerCredential
+            >>> request = McpServerCredential.model_validate({'token': 'example-secret'})
+            >>> result = mgmt.connections.save_mcp_server_credential('CONNECTION_ID', request)
+        """
+        validate_id(connection_id, name="connection_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "McpServersController_saveUserCredential",
+                path_params={"connectionId": connection_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return McpServerConnected.model_validate(raw)
+
+    def delete_mcp_server_credential(self, connection_id: Union[int, str]) -> McpServerConnected:
+        """
+        Delete a personal MCP credential.
+
+        Removes the caller’s personal credential from an MCP server connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            connection_id: MCP server connection UUID.
+
+        Example:
+            >>> result = mgmt.connections.delete_mcp_server_credential('CONNECTION_ID')
+        """
+        validate_id(connection_id, name="connection_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "McpServersController_deleteUserCredential",
+                path_params={"connectionId": connection_id},
+            ),
+            self._config.max_retries,
+        )
+        return McpServerConnected.model_validate(raw)
+
+    def start_mcp_server_authorization(
+        self,
+        connection_id: Union[int, str],
+    ) -> McpServerAuthorization:
+        """
+        Start MCP server authorization.
+
+        Starts the caller’s OAuth authorization for a personal MCP server connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            connection_id: MCP server connection UUID.
+
+        Example:
+            >>> result = mgmt.connections.start_mcp_server_authorization('CONNECTION_ID')
+        """
+        validate_id(connection_id, name="connection_id")
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "McpServersController_startOAuth",
+                path_params={"connectionId": connection_id},
+            ),
+            self._config.max_retries,
+        )
+        return McpServerAuthorization.model_validate(raw)
+
+    def complete_mcp_server_authorization(
+        self,
+        request: CompleteMcpServerAuthorization,
+    ) -> McpServerAuthorizationResult:
+        """
+        Complete MCP server authorization.
+
+        Completes the caller’s pending OAuth authorization for an MCP server connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            request: Request body; see :class:`CompleteMcpServerAuthorization`.
+
+        Example:
+            >>> from modus.management.types import CompleteMcpServerAuthorization
+            >>> request = CompleteMcpServerAuthorization.model_validate({'state': 'session', 'code': 'code'})
+            >>> result = mgmt.connections.complete_mcp_server_authorization(request)
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "McpServersController_completeOAuth",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return McpServerAuthorizationResult.model_validate(raw)
 
 
 class _AsyncConnectionsResourceBase:
@@ -926,6 +1233,7 @@ class _AsyncConnectionsResourceBase:
         operation: Optional[str] = None,
         connection_ids: Optional[_List[str]] = None,
         include_disabled: Optional[bool] = None,
+        connection_type: Optional[str] = None,
     ) -> ConnectionViewsResponseDto:
         """
         List connection views.
@@ -948,6 +1256,8 @@ class _AsyncConnectionsResourceBase:
             query["connectionIds"] = connection_ids
         if include_disabled is not None:
             query["includeDisabled"] = include_disabled
+        if connection_type is not None:
+            query["connectionType"] = connection_type
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -1008,73 +1318,6 @@ class _AsyncConnectionsResourceBase:
             self._config.max_retries,
         )
         return SaveConnectionGroupAccessResponseDto.model_validate(raw)
-
-    async def list_apps(
-        self,
-        *,
-        search: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamAppsResponse:
-        """
-        List integration apps.
-
-        **Requires:** ``context:read``
-        """
-        query: dict = {}
-        if search is not None:
-            query["search"] = search
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_listApps",
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamAppsResponse.model_validate(raw)
-
-    async def list_app_actions(
-        self,
-        slug: Union[int, str],
-        *,
-        q: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamActionsResponse:
-        """
-        List integration app actions.
-
-        **Requires:** ``context:read``
-        """
-        validate_id(slug, name="slug")
-        query: dict = {}
-        if q is not None:
-            query["q"] = q
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_listActions",
-                path_params={"slug": slug},
-                query=query,
-            ),
-            self._config.max_retries,
-        )
-        return ListPipedreamActionsResponse.model_validate(raw)
 
     async def update_profiles(
         self,
@@ -1442,48 +1685,23 @@ class _AsyncConnectionsResourceBase:
     async def start_discovery(
         self,
         connection_id: Union[int, str],
-        request: StartConnectionDiscovery,
     ) -> TriggerOrchestratorResponseDto:
         """
         Start connection discovery.
 
         **Requires:** one of ``connections:manage``, ``context:write``
-
-        Args:
-            request: Request body; see :class:`StartConnectionDiscovery`.
         """
         validate_id(connection_id, name="connection_id")
-        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "ConnectionSettingsController_startDiscovery",
                 path_params={"connectionId": connection_id},
-                json_body=body,
+                json_body={},
             ),
             self._config.max_retries,
         )
         return TriggerOrchestratorResponseDto.model_validate(raw)
-
-    async def disconnect_account(
-        self,
-        account_id: Union[int, str],
-    ) -> DisconnectPipedreamAccountResponse:
-        """
-        Disconnect an integration account.
-
-        **Requires:** one of ``connections:manage``, ``context:write``
-        """
-        validate_id(account_id, name="account_id")
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                "PipedreamController_disconnectAccount",
-                path_params={"accountId": account_id},
-            ),
-            self._config.max_retries,
-        )
-        return DisconnectPipedreamAccountResponse.model_validate(raw)
 
     async def resolve_tree_displays(
         self,
@@ -1585,37 +1803,369 @@ class _AsyncConnectionsResourceBase:
         )
         return ConnectionSuggestionResponseDto.model_validate(raw)
 
-    async def list_account_summaries(
-        self,
-        *,
-        app: Optional[str] = None,
-        oauth_app_id: Optional[str] = None,
-        after: Optional[str] = None,
-        before: Optional[str] = None,
-        limit: Optional[int] = None,
-    ) -> ListPipedreamAccountsResponse:
+    async def get_setup(self, platform: Union[int, str]) -> ConnectionSetup:
         """
-        List connected integration accounts.
+        Get integration connection setup requirements.
+
+        Returns supported authentication methods and their input schemas. Use these method names and
+        fields to test credentials or start authorization, then complete setup.
 
         **Requires:** ``context:read``
         """
-        query: dict = {}
-        if app is not None:
-            query["app"] = app
-        if oauth_app_id is not None:
-            query["oauthAppId"] = oauth_app_id
-        if after is not None:
-            query["after"] = after
-        if before is not None:
-            query["before"] = before
-        if limit is not None:
-            query["limit"] = limit
+        validate_id(platform, name="platform")
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
-                "PipedreamController_listAccountSummaries",
-                query=query,
+                "ConnectionLifecycleController_setup",
+                path_params={"platform": platform},
             ),
             self._config.max_retries,
         )
-        return ListPipedreamAccountsResponse.model_validate(raw)
+        return ConnectionSetup.model_validate(raw)
+
+    async def start_authorization(
+        self,
+        platform: Union[int, str],
+        request: ConnectionAuthorizationRequest,
+    ) -> ConnectionAuthorization:
+        """
+        Start a connection setup session.
+
+        Returns an authorization URL and session ID. Open the URL, authorize with the provider, then
+        complete setup with the session ID. Supply connectionId to reconnect.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            platform: Catalog platform key.
+            request: Request body; see :class:`ConnectionAuthorizationRequest`.
+        """
+        validate_id(platform, name="platform")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionLifecycleController_session",
+                path_params={"platform": platform},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionAuthorization.model_validate(raw)
+
+    async def test_credentials(
+        self,
+        platform: Union[int, str],
+        request: ConnectionCredentialTest,
+    ) -> ConnectionCredentialValidation:
+        """
+        Test connection credentials.
+
+        Validates supplied connection details without saving a connection. Read the platform setup
+        requirements for its method names and input fields.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            platform: Catalog platform key.
+            request: Request body; see :class:`ConnectionCredentialTest`.
+        """
+        validate_id(platform, name="platform")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionLifecycleController_probe",
+                path_params={"platform": platform},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionCredentialValidation.model_validate(raw)
+
+    async def complete_setup(
+        self,
+        platform: Union[int, str],
+        request: ConnectionSetupCompletion,
+    ) -> ConnectionSetupResult:
+        """
+        Create or reconnect an integration connection.
+
+        Validates and saves supplied credentials or a completed authorization session. Omit
+        connectionId to create; supply it to update. Then save its workspace access preferences and
+        start its discovery.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            platform: Catalog platform key.
+            request: Request body; see :class:`ConnectionSetupCompletion`.
+        """
+        validate_id(platform, name="platform")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionLifecycleController_complete",
+                path_params={"platform": platform},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionSetupResult.model_validate(raw)
+
+    async def record_admin_consent(
+        self,
+        request: ConnectionAdminConsent,
+    ) -> ConnectionAdminConsentResult:
+        """
+        Record connection admin consent.
+
+        Records the provider callback state and tenant for a pending Microsoft admin-consent
+        session. Complete setup after consent is recorded.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            request: Request body; see :class:`ConnectionAdminConsent`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionLifecycleController_recordConsent",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionAdminConsentResult.model_validate(raw)
+
+    async def add_authentication(
+        self,
+        connection_id: Union[int, str],
+        method: Union[int, str],
+    ) -> ConnectionAuthorization:
+        """
+        Start adding connection authentication.
+
+        Returns an authorization URL for an additional authentication method on an existing
+        connection. Complete setup with the returned session ID.
+
+        **Requires:** one of ``connections:manage``, ``context:write``
+        """
+        validate_id(connection_id, name="connection_id")
+        validate_id(method, name="method")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionLifecycleController_addedAuthSession",
+                path_params={"connectionId": connection_id, "method": method},
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionAuthorization.model_validate(raw)
+
+    async def reconnect_authentication(
+        self,
+        connection_id: Union[int, str],
+        method: Union[int, str],
+    ) -> ConnectionAuthorization:
+        """
+        Reconnect connection authentication.
+
+        Returns an authorization URL to reconnect an existing additional authentication method.
+        Complete setup with the returned session ID.
+
+        **Requires:** one of ``connections:manage``, ``context:write``
+        """
+        validate_id(connection_id, name="connection_id")
+        validate_id(method, name="method")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionLifecycleController_addedAuthReconnectSession",
+                path_params={"connectionId": connection_id, "method": method},
+            ),
+            self._config.max_retries,
+        )
+        return ConnectionAuthorization.model_validate(raw)
+
+    async def remove_authentication(
+        self,
+        connection_id: Union[int, str],
+        auth_id: Union[int, str],
+    ) -> RemovedConnectionAuthentication:
+        """
+        Remove connection authentication.
+
+        Revokes an additional authentication method. Removing a required authentication method also
+        deletes the connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``
+        """
+        validate_id(connection_id, name="connection_id")
+        validate_id(auth_id, name="auth_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionLifecycleController_removeAddedAuth",
+                path_params={"connectionId": connection_id, "authId": auth_id},
+            ),
+            self._config.max_retries,
+        )
+        return RemovedConnectionAuthentication.model_validate(raw)
+
+    async def create_mcp_server(self, request: SaveMcpServer) -> SavedMcpServer:
+        """
+        Create an MCP server.
+
+        Creates an MCP server connection using the supplied configuration.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            request: Request body; see :class:`SaveMcpServer`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "McpServersController_create",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return SavedMcpServer.model_validate(raw)
+
+    async def update_mcp_server(
+        self,
+        connection_id: Union[int, str],
+        request: SaveMcpServer,
+    ) -> SavedMcpServer:
+        """
+        Update an MCP server.
+
+        Updates an MCP server connection the caller may manage.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            connection_id: MCP server connection UUID.
+            request: Request body; see :class:`SaveMcpServer`.
+        """
+        validate_id(connection_id, name="connection_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "McpServersController_update",
+                path_params={"connectionId": connection_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return SavedMcpServer.model_validate(raw)
+
+    async def save_mcp_server_credential(
+        self,
+        connection_id: Union[int, str],
+        request: McpServerCredential,
+    ) -> McpServerConnected:
+        """
+        Save a personal MCP credential.
+
+        Saves the caller’s personal credential for an MCP server connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            connection_id: MCP server connection UUID.
+            request: Request body; see :class:`McpServerCredential`.
+        """
+        validate_id(connection_id, name="connection_id")
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "McpServersController_saveUserCredential",
+                path_params={"connectionId": connection_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return McpServerConnected.model_validate(raw)
+
+    async def delete_mcp_server_credential(
+        self,
+        connection_id: Union[int, str],
+    ) -> McpServerConnected:
+        """
+        Delete a personal MCP credential.
+
+        Removes the caller’s personal credential from an MCP server connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            connection_id: MCP server connection UUID.
+        """
+        validate_id(connection_id, name="connection_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "McpServersController_deleteUserCredential",
+                path_params={"connectionId": connection_id},
+            ),
+            self._config.max_retries,
+        )
+        return McpServerConnected.model_validate(raw)
+
+    async def start_mcp_server_authorization(
+        self,
+        connection_id: Union[int, str],
+    ) -> McpServerAuthorization:
+        """
+        Start MCP server authorization.
+
+        Starts the caller’s OAuth authorization for a personal MCP server connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            connection_id: MCP server connection UUID.
+        """
+        validate_id(connection_id, name="connection_id")
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "McpServersController_startOAuth",
+                path_params={"connectionId": connection_id},
+            ),
+            self._config.max_retries,
+        )
+        return McpServerAuthorization.model_validate(raw)
+
+    async def complete_mcp_server_authorization(
+        self,
+        request: CompleteMcpServerAuthorization,
+    ) -> McpServerAuthorizationResult:
+        """
+        Complete MCP server authorization.
+
+        Completes the caller’s pending OAuth authorization for an MCP server connection.
+
+        **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
+
+        Args:
+            request: Request body; see :class:`CompleteMcpServerAuthorization`.
+        """
+        body = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "McpServersController_completeOAuth",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return McpServerAuthorizationResult.model_validate(raw)

@@ -78,7 +78,9 @@ class _ContextArtifactCommentsResourceBase:
         """
         Add an artifact comment.
 
-        **Requires:** ``context:write``
+        Artifact viewers can comment without permission to edit artifact content.
+
+        **Requires:** one of ``context:read``, ``context:write``
 
         Args:
             id: Artifact ID.
@@ -114,7 +116,9 @@ class _ContextArtifactCommentsResourceBase:
         """
         Reply to an artifact comment thread.
 
-        **Requires:** ``context:write``
+        Artifact viewers can reply without permission to edit artifact content.
+
+        **Requires:** one of ``context:read``, ``context:write``
 
         Args:
             id: Artifact ID.
@@ -146,7 +150,11 @@ class _ContextArtifactCommentsResourceBase:
         """
         Update an artifact comment thread.
 
-        **Requires:** ``context:write``
+        Viewers can assign or resolve threads and edit their own messages. Message edits require the
+        exact current text, preserve the location, clear mention tags, and return 409 if the text
+        changed. Send message edits separately from assignment or resolution.
+
+        **Requires:** one of ``context:read``, ``context:write``
 
         Args:
             id: Artifact ID.
@@ -157,7 +165,7 @@ class _ContextArtifactCommentsResourceBase:
             >>> from modus.management.types.context_operations import UpdateThread
 
         Example:
-            >>> mgmt.context.artifact_comments.update("dashboard", "ID", "THREAD_ID", UpdateThread.model_validate({}))
+            >>> mgmt.context.artifact_comments.update("dashboard", "ID", "THREAD_ID", UpdateThread.model_validate({"message": {"id": "MESSAGE_ID", "expectedBody": "Original note", "body": "Revised note"}}))
         """
         validate_id(kind, name="kind")
         validate_id(id, name="id")
@@ -227,7 +235,9 @@ class _AsyncContextArtifactCommentsResourceBase:
         """
         Add an artifact comment.
 
-        **Requires:** ``context:write``
+        Artifact viewers can comment without permission to edit artifact content.
+
+        **Requires:** one of ``context:read``, ``context:write``
 
         Args:
             id: Artifact ID.
@@ -257,7 +267,9 @@ class _AsyncContextArtifactCommentsResourceBase:
         """
         Reply to an artifact comment thread.
 
-        **Requires:** ``context:write``
+        Artifact viewers can reply without permission to edit artifact content.
+
+        **Requires:** one of ``context:read``, ``context:write``
 
         Args:
             id: Artifact ID.
@@ -283,7 +295,11 @@ class _AsyncContextArtifactCommentsResourceBase:
         """
         Update an artifact comment thread.
 
-        **Requires:** ``context:write``
+        Viewers can assign or resolve threads and edit their own messages. Message edits require the
+        exact current text, preserve the location, clear mention tags, and return 409 if the text
+        changed. Send message edits separately from assignment or resolution.
+
+        **Requires:** one of ``context:read``, ``context:write``
 
         Args:
             id: Artifact ID.

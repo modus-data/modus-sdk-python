@@ -224,6 +224,13 @@ SAMPLE_EVAL_RUN: Dict[str, Any] = {
 
 SDK_AIP_LIST_OPERATIONS: List[ListOperationSpec] = [
     ListOperationSpec(
+        operation_id="ScopeContextItemsController_list",
+        mock_url_suffix="/api/v1/scopes/42/context-items",
+        items_key="contextItems", wrong_items_key="scopes", sample_item=SAMPLE_CONTEXT_ITEM,
+        client_kind="modus",
+        invoke=lambda c: c.scopes.context_items(42).list(page_size=25, page_token="tok_abc"),
+    ),
+    ListOperationSpec(
         operation_id="ContextSuggestionsController_list",
         mock_url_suffix="/api/v1/context/suggestions",
         items_key="suggestions",
@@ -231,6 +238,11 @@ SDK_AIP_LIST_OPERATIONS: List[ListOperationSpec] = [
         sample_item={'id': 'suggestion_1', 'fingerprint': 's-1', 'status': 'open', 'title': 'Sales', 'problem': 'Missing description', 'priority': 1, 'recommendedResolution': 'Add a description', 'alternativeResolutions': []},
         client_kind="management",
         invoke=lambda client: client.context.suggestions.list(page_size=25, page_token="tok_abc"),
+    ),
+    ListOperationSpec(
+        operation_id="ScopeAccessRequestsController_list", mock_url_suffix="/api/v1/scopes/42/access-requests",
+        items_key="requests", wrong_items_key="scopes", sample_item={'id': '00000000-0000-4000-a000-000000000001', 'scopeId': 42, 'requesterUserId': 'user_requester', 'requesterEmail': 'requester@example.com', 'requestedPermission': 'manage', 'message': 'Support review', 'status': 'pending', 'grantedPermission': None, 'responseMessage': '', 'createdAt': '2026-01-01T00:00:00Z', 'resolvedAt': None, 'ownerNotified': True, 'requesterNotified': False, 'durationMinutes': None, 'expiresAt': None}, client_kind="management",
+        invoke=lambda c: c.scopes.access_requests(42).list(page_size=25, page_token="tok_abc"),
     ),
     ListOperationSpec(
         operation_id="ConnectionsController_list",

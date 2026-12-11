@@ -26,6 +26,7 @@ from typing import Any, AsyncIterator, Dict, Iterator, Optional
 from .types.runs import (
     ApprovalRequiredEvent,
     AssistantContentResetEvent,
+    AuthorizationRequiredEvent,
     BrowserDraftEvent,
     CancelledEvent,
     DoneEvent,
@@ -97,6 +98,10 @@ def _events(data: Dict[str, Any], event_id: Optional[str]) -> Iterator[RunEvent]
         target_id, expected_value, text = (proposal.get(key) for key in ("targetId", "expectedValue", "text"))
         if isinstance(target_id, str) and isinstance(expected_value, str) and isinstance(text, str) and len(text) <= 100_000:
             yield BrowserDraftEvent(target_id=target_id, expected_value=expected_value, text=text, id=event_id)
+    elif event_type == "authorization_required":
+        interrupt_id = data.get("interruptId")
+        if isinstance(interrupt_id, str) and interrupt_id:
+            yield AuthorizationRequiredEvent(interrupt_id=interrupt_id, id=event_id)
     elif event_type == "approval_required":
         yield ApprovalRequiredEvent(
             tool_id=_optional_str(data.get("toolId")),

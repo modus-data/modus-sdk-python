@@ -7,11 +7,15 @@ from .._generated.models import (
     ConversationDto,
     ConversationListItemDto,
     ConversationMessageDto,
+    ForkConversationDto,
+    ForkConversationResponseDto,
 )
 
 Conversation = ConversationDto
 ConversationListItem = ConversationListItemDto
 Message = ConversationMessageDto
+ForkConversationRequest = ForkConversationDto
+ForkConversationResult = ForkConversationResponseDto
 
 
 def conversation_scope_id(item: ConversationListItem) -> int | None:
@@ -36,6 +40,8 @@ __all__ = [
     "ConversationListItemDto",
     "ConversationMessageDto",
     "Message",
+    "ForkConversationRequest",
+    "ForkConversationResult",
     "conversation_scope_id",
     "conversation_skill_id",
 ]

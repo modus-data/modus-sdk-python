@@ -18,9 +18,11 @@ Create, update, and deploy scopes, workflows, and context.
    scopes
    workflows
    context
+   connections
    tools
    usage
    users
+   llm
 
 .. autoclass:: modus.management.ModusManagement
    :members:
