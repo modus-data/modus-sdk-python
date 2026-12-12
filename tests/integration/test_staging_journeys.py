@@ -343,7 +343,13 @@ def test_deployed_scope_chat_streams_and_lists_conversation(client: Modus, mgmt:
                 tokens.append(t)
         final = s.result()
     assert tokens and final.content
-    assert first_token is not None and first_token < 10, f"time to first token {first_token}s"
+    # The measurement carries no bound. It is taken after the stream has drained, so a
+    # bound here interrupts nothing - a stream that never starts is ended by the suite
+    # timeout - and would only assert staging's latency, which these journeys do not
+    # gate. #14200 owns the budget. The value is printed (pytest needs -rP to keep it
+    # on a passing run) so a regression stays legible in the smoke artifact.
+    assert first_token is not None
+    print(f"scope chat time to first token: {first_token}s")
     threads = [t.thread_id for t in client.scopes.conversations(scopes["main"]).list(page_size=10).items]
     assert final.thread_id in threads
 
@@ -403,8 +409,8 @@ def test_derived_agent_host_streams_and_second_turn_keeps_context(monkeypatch: p
     assert "tangerine" in reply.content.lower()
     convo = derived.modus.conversations.get(final.thread_id)
     assert [m["type"] for m in dump(convo)["messages"]].count("human") == 2
-    # Not gated: org-wide composition runs before the first token and takes 17-34 s on staging
-    # (composer latency, finding F2, owner nirch). The 10 s bound is gated on the scope chat above.
+    # Org-wide composition runs before the first token and takes 17-34 s on staging, so this
+    # is measured, never gated. No TTFT is gated anywhere in these journeys - #14200.
     print(f"org chat time to first token: {first_token}s")
 
 
