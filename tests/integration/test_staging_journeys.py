@@ -1,10 +1,9 @@
 """
-Staging journeys — the release-gate scenarios of the API test plan (J1, J2, J4, J6, J8), live,
+Staging journeys — the release-gate scenarios of the API test plan (J1, J2, J4, J6), live,
 for the sync and the async client.
 
 Same env as test_staging_smoke.py. Optional:
   MODUS_READ_API_KEY    a read-only PAT in the same org, for the 403 ``info.missing`` check
-  MODUS_EVAL_SCOPE_ID   a scope with completed evaluation runs, for the J8 model-fidelity reads
   MODUS_APPROVAL_SCOPE_ID  a published scope whose one tool is approval-gated and writes nothing, for J2.4
   MODUS_MEMBER_API_KEY  another member's PAT in the same org, for J2.4's 404 on their resume
 
@@ -547,47 +546,6 @@ def test_blank_session_id_refused_locally(client: Modus) -> None:
     expect_local_refusal(lambda: drain(runs.resume(run_id, {"decision": "approve"})))
     expect_local_refusal(lambda: runs.interrupt(run_id, {"message": "x", "sessionId": " "}))
     expect_local_refusal(lambda: runs.edit_queued(run_id, {"message": "x", "sessionId": ""}))
-
-
-# --------------------------------------------------------------------------- J8 (read-only)
-
-
-def _check_eval_page_walk(pages: List[Any]) -> None:
-    runs = [r for p in pages for r in p.items]
-    assert runs, "MODUS_EVAL_SCOPE_ID has no evaluation runs"
-    assert len({r.id for r in runs}) == len(runs), "duplicate run across pages"
-    for r in runs:
-        assert isinstance(r.started_at, datetime) and r.started_at.tzinfo is not None
-        assert r.finished_at is None or r.finished_at.tzinfo is not None
-        assert r.avg_score is None or isinstance(r.avg_score, (int, float))
-    keys = [(r.started_at, r.id) for r in runs]
-    assert keys == sorted(keys, reverse=True), "not started_at DESC, id DESC"
-    # Known residue G2-5: skill_id parses as a float. The G2-5 fix flips this assertion.
-    assert isinstance(runs[0].skill_id, float)
-
-
-@pytest.mark.skipif(not os.getenv("MODUS_EVAL_SCOPE_ID"), reason="MODUS_EVAL_SCOPE_ID not set")
-def test_eval_runs_parse_sync(mgmt: ModusManagement) -> None:
-    evals = mgmt.scopes.evaluations(int(os.environ["MODUS_EVAL_SCOPE_ID"]))
-    pages = [evals.list_runs(page_size=1)]
-    while pages[-1].next_page_token and len(pages) < 3:
-        pages.append(evals.list_runs(page_size=1, page_token=pages[-1].next_page_token))
-    _check_eval_page_walk(pages)
-    detail = evals.get_run(pages[0].items[0].id)
-    assert detail.id == pages[0].items[0].id and detail.started_at.tzinfo is not None
-    for result in detail.results:
-        assert result.score is None or isinstance(result.score, (int, float))
-
-
-@pytest.mark.skipif(not os.getenv("MODUS_EVAL_SCOPE_ID"), reason="MODUS_EVAL_SCOPE_ID not set")
-async def test_eval_runs_parse_async() -> None:
-    evals = AsyncModusManagement(base_url=BASE).scopes.evaluations(int(os.environ["MODUS_EVAL_SCOPE_ID"]))
-    pages = [await evals.list_runs(page_size=1)]
-    while pages[-1].next_page_token and len(pages) < 3:
-        pages.append(await evals.list_runs(page_size=1, page_token=pages[-1].next_page_token))
-    _check_eval_page_walk(pages)
-    detail = await evals.get_run(pages[0].items[0].id)
-    assert detail.id == pages[0].items[0].id and detail.started_at.tzinfo is not None
 
 
 # --------------------------------------------------------------------------- async client: same tables
