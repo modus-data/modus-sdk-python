@@ -802,32 +802,6 @@ class ConnectionMode(str, Enum):
     personal = 'personal'
 
 
-class ConnectionCompletionResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    success: Success
-    connection_id: UUID = Field(..., alias='connectionId')
-    is_new: bool = Field(..., alias='isNew')
-    connection_mode: ConnectionMode = Field(..., alias='connectionMode')
-    category: str | None = Field(
-        None,
-        description='The platform key; absent when the method was added as an auth of a saved connection.',
-    )
-    auth_id: UUID | None = Field(
-        None,
-        alias='authId',
-        description='The added auth, when the method was added to a saved connection.',
-    )
-    method: str = Field(..., description='The auth method the connection was completed with.')
-    validation: dict[str, Any] | None = Field(
-        None,
-        description='The shared connection validation result, when the completion validated posted inputs.',
-    )
-    validation_failed: bool | None = Field(None, alias='validationFailed')
-    warnings: list[str] | None = Field(
-        None, description='Non-blocking warnings from the validation.'
-    )
-
-
 class ConnectionGroupAccessResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     group_access: dict[str, Any] = Field(..., alias='groupAccess')
@@ -969,9 +943,15 @@ class ConnectionSetupResponseDto(BaseModel):
     preferences_required: bool = Field(
         ...,
         alias='preferencesRequired',
-        description='Save workspace access preferences before starting data discovery.',
+        description='Whether workspace connections require saved access preferences for Context mining. Personal connections use tools only.',
     )
     methods: list[ConnectionSetupMethodDto]
+
+
+class ConnectionSetupStepDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    operation: str = Field(..., description='Management operation to perform next.')
+    description: str = Field(..., description='What the user needs to choose or correct.')
 
 
 class ConnectionSuggestionRequestDto(BaseModel):
@@ -3553,6 +3533,21 @@ class SaveMcpServerResponseDto(BaseModel):
 
 class SaveWorkspaceAccessPreferencesResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    setup_complete: bool | None = Field(
+        None,
+        alias='setupComplete',
+        description='Whether the connection passed validation and has all required settings and workspace access. Omitted when adding a separate authentication.',
+    )
+    mining_ready: bool | None = Field(
+        None,
+        alias='miningReady',
+        description='Whether the connection is configured for Context mining. Personal connections are never eligible. Check discovery results separately.',
+    )
+    remaining_steps: list[ConnectionSetupStepDto] | None = Field(
+        None,
+        alias='remainingSteps',
+        description='Required steps in order. Saving credentials alone may leave workspace setup incomplete.',
+    )
     success: bool
     workspace_access_preferences: dict[str, Any] = Field(..., alias='workspaceAccessPreferences')
     orchestrator_triggered: bool = Field(..., alias='orchestratorTriggered')
@@ -4457,6 +4452,21 @@ class TriggerEvaluationRunResponseDto(BaseModel):
 
 class TriggerOrchestratorResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    setup_complete: bool | None = Field(
+        None,
+        alias='setupComplete',
+        description='Whether the connection passed validation and has all required settings and workspace access. Omitted when adding a separate authentication.',
+    )
+    mining_ready: bool | None = Field(
+        None,
+        alias='miningReady',
+        description='Whether the connection is configured for Context mining. Personal connections are never eligible. Check discovery results separately.',
+    )
+    remaining_steps: list[ConnectionSetupStepDto] | None = Field(
+        None,
+        alias='remainingSteps',
+        description='Required steps in order. Saving credentials alone may leave workspace setup incomplete.',
+    )
     workflow_id: str = Field(..., alias='workflowId')
     run_id: str = Field(..., alias='runId')
     already_started: bool | None = Field(None, alias='alreadyStarted')
@@ -5865,6 +5875,47 @@ class BulkUploadUrlsResponseDto(BaseModel):
     failed: list[FailedUploadUrlDto] = Field(
         ...,
         description='Per-item failures (bad MIME type, oversize, etc). Empty when every file succeeded.',
+    )
+
+
+class ConnectionCompletionResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    setup_complete: bool | None = Field(
+        None,
+        alias='setupComplete',
+        description='Whether the connection passed validation and has all required settings and workspace access. Omitted when adding a separate authentication.',
+    )
+    mining_ready: bool | None = Field(
+        None,
+        alias='miningReady',
+        description='Whether the connection is configured for Context mining. Personal connections are never eligible. Check discovery results separately.',
+    )
+    remaining_steps: list[ConnectionSetupStepDto] | None = Field(
+        None,
+        alias='remainingSteps',
+        description='Required steps in order. Saving credentials alone may leave workspace setup incomplete.',
+    )
+    success: Success
+    connection_id: UUID = Field(..., alias='connectionId')
+    is_new: bool = Field(..., alias='isNew')
+    connection_mode: ConnectionMode = Field(..., alias='connectionMode')
+    category: str | None = Field(
+        None,
+        description='The platform key; absent when the method was added as an auth of a saved connection.',
+    )
+    auth_id: UUID | None = Field(
+        None,
+        alias='authId',
+        description='The added auth, when the method was added to a saved connection.',
+    )
+    method: str = Field(..., description='The auth method the connection was completed with.')
+    validation: dict[str, Any] | None = Field(
+        None,
+        description='The shared connection validation result, when the completion validated posted inputs.',
+    )
+    validation_failed: bool | None = Field(None, alias='validationFailed')
+    warnings: list[str] | None = Field(
+        None, description='Non-blocking warnings from the validation.'
     )
 
 

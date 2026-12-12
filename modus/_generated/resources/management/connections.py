@@ -163,10 +163,9 @@ class _ConnectionsResourceBase:
         """
         List connection views.
 
-        Lists saved connections. A row with ``accessDenied: true`` (no Use) carries only its
-        identity. ``canManage: true`` means you hold Manage, which lets you edit the connection and
-        wire it into scopes; a usable row with no ``error`` and ``canManage: false`` returns
-        ``settings: {}``.
+        Lists saved connections. Managers can verify setupComplete, miningReady and remainingSteps
+        by connection ID with includeDisabled enabled. A row with accessDenied carries only its
+        identity. Callers without Manage receive no settings.
 
         **Requires:** ``context:read``
         """
@@ -277,6 +276,10 @@ class _ConnectionsResourceBase:
     ) -> SaveWorkspaceAccessPreferencesResponseDto:
         """
         Update workspace access.
+
+        Save the approved selection for a workspace connection. Use all with empty include and
+        exclude arrays for all access, or manual with explicit include rules. Changed preferences
+        trigger discovery. Check miningReady and orchestratorTriggered before starting another run.
 
         **Requires:** one of ``connections:manage``, ``context:write``
 
@@ -605,6 +608,9 @@ class _ConnectionsResourceBase:
         """
         Start connection discovery.
 
+        Request discovery for an existing connection. A run ID confirms dispatch only. If
+        miningReady is false, follow remainingSteps before expecting Context items.
+
         **Requires:** one of ``connections:manage``, ``context:write``
         """
         validate_id(connection_id, name="connection_id")
@@ -723,8 +729,9 @@ class _ConnectionsResourceBase:
         """
         Get integration connection setup requirements.
 
-        Returns supported authentication methods and their input schemas. Use these method names and
-        fields to test credentials or start authorization, then complete setup.
+        Returns supported authentication methods, input schemas and workspace setup requirements.
+        When preferencesRequired is true, ask which data to include and save workspace access before
+        expecting Context items.
 
         **Requires:** ``context:read``
 
@@ -820,9 +827,9 @@ class _ConnectionsResourceBase:
         """
         Create or reconnect an integration connection.
 
-        Validates and saves supplied credentials or a completed authorization session. Omit
-        connectionId to create; supply it to update. Then save its workspace access preferences and
-        start its discovery.
+        Validates and saves credentials or an authorization session. Omit connectionId to create or
+        supply it to update, then follow remainingSteps and verify setupComplete before reporting
+        success. Ask the user to choose workspace access before saving it.
 
         **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
 
@@ -1238,10 +1245,9 @@ class _AsyncConnectionsResourceBase:
         """
         List connection views.
 
-        Lists saved connections. A row with ``accessDenied: true`` (no Use) carries only its
-        identity. ``canManage: true`` means you hold Manage, which lets you edit the connection and
-        wire it into scopes; a usable row with no ``error`` and ``canManage: false`` returns
-        ``settings: {}``.
+        Lists saved connections. Managers can verify setupComplete, miningReady and remainingSteps
+        by connection ID with includeDisabled enabled. A row with accessDenied carries only its
+        identity. Callers without Manage receive no settings.
 
         **Requires:** ``context:read``
         """
@@ -1352,6 +1358,10 @@ class _AsyncConnectionsResourceBase:
     ) -> SaveWorkspaceAccessPreferencesResponseDto:
         """
         Update workspace access.
+
+        Save the approved selection for a workspace connection. Use all with empty include and
+        exclude arrays for all access, or manual with explicit include rules. Changed preferences
+        trigger discovery. Check miningReady and orchestratorTriggered before starting another run.
 
         **Requires:** one of ``connections:manage``, ``context:write``
 
@@ -1689,6 +1699,9 @@ class _AsyncConnectionsResourceBase:
         """
         Start connection discovery.
 
+        Request discovery for an existing connection. A run ID confirms dispatch only. If
+        miningReady is false, follow remainingSteps before expecting Context items.
+
         **Requires:** one of ``connections:manage``, ``context:write``
         """
         validate_id(connection_id, name="connection_id")
@@ -1807,8 +1820,9 @@ class _AsyncConnectionsResourceBase:
         """
         Get integration connection setup requirements.
 
-        Returns supported authentication methods and their input schemas. Use these method names and
-        fields to test credentials or start authorization, then complete setup.
+        Returns supported authentication methods, input schemas and workspace setup requirements.
+        When preferencesRequired is true, ask which data to include and save workspace access before
+        expecting Context items.
 
         **Requires:** ``context:read``
         """
@@ -1891,9 +1905,9 @@ class _AsyncConnectionsResourceBase:
         """
         Create or reconnect an integration connection.
 
-        Validates and saves supplied credentials or a completed authorization session. Omit
-        connectionId to create; supply it to update. Then save its workspace access preferences and
-        start its discovery.
+        Validates and saves credentials or an authorization session. Omit connectionId to create or
+        supply it to update, then follow remainingSteps and verify setupComplete before reporting
+        success. Ask the user to choose workspace access before saving it.
 
         **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
 
