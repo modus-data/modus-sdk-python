@@ -218,7 +218,8 @@ class ContextItemsResource(_ContextItemsResourceBase):
             content_projection:  Optional projection filter for content fields.
 
         Returns:
-            ContextItemLookupRow if found, ``None`` if not found (404).
+            ContextItemLookupRow if found, ``None`` when no item matches: the API
+            then answers 200 with ``{"item": null}``, not 404.
 
         Example:
             >>> found = client.context.items.lookup("note", ["finance", "arr-definition"])
@@ -447,7 +448,8 @@ class AsyncContextItemsResource(_AsyncContextItemsResourceBase):
             content_projection:  Optional projection filter for content.
 
         Returns:
-            ContextItemLookupRow if found, None if not found (404).
+            ContextItemLookupRow if found, None when no item matches: the API
+            then answers 200 with ``{"item": null}``, not 404.
         """
         projection: ContentProjectionDto | None = None
         if content_projection is not None:
