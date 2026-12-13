@@ -609,6 +609,13 @@ class ChatInterfaceType(str, Enum):
     teams = 'teams'
 
 
+class ClassificationSensitivity(str, Enum):
+    __str__ = str.__str__
+    non_sensitive = 'non_sensitive'
+    flagged = 'flagged'
+    sensitive = 'sensitive'
+
+
 class ClearConnectionErrorsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     context_type: str = Field(
@@ -1943,6 +1950,22 @@ class DataAssetsResponseDto(BaseModel):
     offset: int
 
 
+class DataClassificationStatus(str, Enum):
+    __str__ = str.__str__
+    pending = 'pending'
+    complete = 'complete'
+    sampled = 'sampled'
+    budget_exhausted = 'budget_exhausted'
+    disabled = 'disabled'
+    unavailable = 'unavailable'
+    failed = 'failed'
+    empty = 'empty'
+
+
+class DataClassificationVersion(float, Enum):
+    number_1 = 1
+
+
 class DeleteContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uid: str = Field(
@@ -2063,6 +2086,13 @@ class EmailDashboardDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     email: EmailStr
     request_id: UUID = Field(..., alias='requestId')
+
+
+class EmailDomainRelation(str, Enum):
+    __str__ = str.__str__
+    internal = 'internal'
+    external = 'external'
+    unresolved = 'unresolved'
 
 
 class EnableDirectorySyncResponseDto(BaseModel):
@@ -3073,6 +3103,72 @@ class OrganizationProfileDto(BaseModel):
     )
 
 
+class InfoTypes(str, Enum):
+    __str__ = str.__str__
+    all = 'all'
+
+
+class InfoTypes1Item(RootModel[str]):
+    root: str = Field(..., pattern='^[A-Z][A-Z0-9_/&]+$')
+
+
+class InfoTypes1(RootModel[list[InfoTypes1Item]]):
+    root: list[InfoTypes1Item] = Field(..., max_length=1000, min_length=1)
+
+
+class MinLikelihood(str, Enum):
+    __str__ = str.__str__
+    possible = 'POSSIBLE'
+    likely = 'LIKELY'
+    very_likely = 'VERY_LIKELY'
+
+
+class SampleStrategy(str, Enum):
+    __str__ = str.__str__
+    stratified = 'stratified'
+    head_tail = 'head_tail'
+    head = 'head'
+
+
+class DataClassification(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    enabled: bool | None = None
+    info_types: InfoTypes | InfoTypes1 | None = Field(None, alias='infoTypes')
+    min_likelihood: MinLikelihood | None = Field(None, alias='minLikelihood')
+    max_bytes: int | None = Field(None, alias='maxBytes', ge=256, le=400000)
+    sample_strategy: SampleStrategy | None = Field(None, alias='sampleStrategy')
+    overlap_chars: int | None = Field(None, alias='overlapChars', ge=0, le=5000)
+    window_chars: int | None = Field(None, alias='windowChars', ge=128, le=50000)
+    windows_per_value: int | None = Field(None, alias='windowsPerValue', ge=1, le=20)
+    max_sources_per_item: int | None = Field(None, alias='maxSourcesPerItem', ge=1, le=1000)
+    max_values: int | None = Field(None, alias='maxValues', ge=1, le=100)
+    max_rows: int | None = Field(None, alias='maxRows', ge=1, le=1000)
+    max_depth: int | None = Field(None, alias='maxDepth', ge=1, le=30)
+    max_findings: int | None = Field(None, alias='maxFindings', ge=1, le=3000)
+    timeout_ms: int | None = Field(None, alias='timeoutMs', ge=100, le=30000)
+    retries: int | None = Field(None, ge=0, le=3)
+    concurrency: int | None = Field(None, ge=1, le=100)
+    requests_per_minute: int | None = Field(None, alias='requestsPerMinute', ge=1, le=10000)
+    daily_bytes: int | None = Field(None, alias='dailyBytes', ge=0, le=9007199254740991)
+    monthly_bytes: int | None = Field(None, alias='monthlyBytes', ge=0, le=9007199254740991)
+    connection_daily_bytes: int | None = Field(
+        None, alias='connectionDailyBytes', ge=0, le=9007199254740991
+    )
+    retry_after_ms: int | None = Field(None, alias='retryAfterMs', ge=60000, le=9007199254740991)
+    retry_max_age_ms: int | None = Field(None, alias='retryMaxAgeMs', ge=60000, le=7776000000)
+    retry_max_attempts: int | None = Field(None, alias='retryMaxAttempts', ge=1, le=100)
+    retry_max_delay_ms: int | None = Field(None, alias='retryMaxDelayMs', ge=60000, le=86400000)
+    retry_jitter_ms: int | None = Field(None, alias='retryJitterMs', ge=0, le=300000)
+    source_read_chars: int | None = Field(None, alias='sourceReadChars', ge=1024, le=1000000)
+    source_read_pages: int | None = Field(None, alias='sourceReadPages', ge=1, le=100)
+    maintenance_interval_ms: int | None = Field(
+        None, alias='maintenanceIntervalMs', ge=60000, le=9007199254740991
+    )
+    maintenance_batch_size: int | None = Field(None, alias='maintenanceBatchSize', ge=1, le=100)
+    rescan_after_ms: int | None = Field(None, alias='rescanAfterMs', ge=60000, le=9007199254740991)
+    sample_seed: str | None = Field(None, alias='sampleSeed', max_length=100)
+
+
 class IntegrationToolExclusion(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     platform: str = Field(..., max_length=200, min_length=1)
@@ -3090,6 +3186,7 @@ class InternalDomain(RootModel[str]):
 
 class OrganizationSettingsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    data_classification: DataClassification
     integration_tool_exclusions: list[IntegrationToolExclusion] = Field(..., max_length=100000)
     internal_domains: list[InternalDomain]
     memory_enabled: bool
@@ -5855,6 +5952,36 @@ class BulkUploadUrlsResponseDto(BaseModel):
     )
 
 
+class ClassificationFindingDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    info_type: str = Field(
+        ..., alias='infoType', description='Google DLP detector name.', examples=['EMAIL_ADDRESS']
+    )
+    likelihood: str = Field(..., description='Detection confidence.', examples=['LIKELY'])
+    sensitivity: ClassificationSensitivity
+    locator: str = Field(
+        ...,
+        description='Field or source-part location. Contains no matched text.',
+        examples=['/body'],
+    )
+    byte_offset: int | None = Field(
+        None, alias='byteOffset', description='UTF-8 byte offset within the field.'
+    )
+    byte_length: int | None = Field(
+        None, alias='byteLength', description='Length of the match in UTF-8 bytes.'
+    )
+    email_domain: str | None = Field(
+        None,
+        alias='emailDomain',
+        description='Normalized email domain; the address is never included.',
+        examples=['example.com'],
+    )
+    email_domain_relation: EmailDomainRelation | None = Field(None, alias='emailDomainRelation')
+    stale: bool | None = Field(
+        None, description='An earlier finding retained because a later inspection was incomplete.'
+    )
+
+
 class ConnectionCompletionResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     setup_complete: bool | None = Field(
@@ -6592,6 +6719,27 @@ class DashboardVersionDto(BaseModel):
     )
     created_by_user_id: str = Field(..., alias='createdByUserId')
     created_at: str = Field(..., alias='createdAt', examples=['2026-09-16T10:00:00.000Z'])
+
+
+class DataClassificationDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    version: DataClassificationVersion
+    status: DataClassificationStatus = Field(
+        ...,
+        description='Coverage of the available content. Sampled results cannot prove the absence of sensitive data.',
+    )
+    findings: list[ClassificationFindingDto]
+    sensitive_info_types: list[str] = Field(..., alias='sensitiveInfoTypes')
+    flagged_info_types: list[str] = Field(..., alias='flaggedInfoTypes')
+    inspected_bytes: int = Field(..., alias='inspectedBytes')
+    sampled_values: int = Field(..., alias='sampledValues')
+    findings_truncated: bool = Field(..., alias='findingsTruncated')
+    inspected_at: AwareDatetime = Field(..., alias='inspectedAt')
+    policy_hash: str = Field(
+        ...,
+        alias='policyHash',
+        description='Fingerprint of the organization domain policy used for the findings.',
+    )
 
 
 class DirectoryGroupDto(BaseModel):
@@ -7454,6 +7602,11 @@ class ScopeAccessRequestStateDto(BaseModel):
 
 class ScopeContextItemDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    data_classification: DataClassificationDto | None = Field(
+        None,
+        alias='dataClassification',
+        description='Informational sensitive-data findings and inspection coverage. Does not change access or redact content.',
+    )
     file: FileUploadResourceDto | None = Field(
         None,
         description='Processing status and file metadata for an uploaded file on a scoped read.',
@@ -8421,6 +8574,11 @@ class ConnectionDto(BaseModel):
 
 class ContextItemDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    data_classification: DataClassificationDto | None = Field(
+        None,
+        alias='dataClassification',
+        description='Informational sensitive-data findings and inspection coverage. Does not change access or redact content.',
+    )
     file: FileUploadResourceDto | None = Field(
         None,
         description='Processing status and file metadata for an uploaded file on a scoped read.',

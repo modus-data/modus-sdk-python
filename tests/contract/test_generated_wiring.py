@@ -178,7 +178,7 @@ _SAMPLES: Dict[str, Dict[str, Any]] = {
     'MutateMembers': {'clerkUserIds': ['clerk-user-id']},
     'MyMemberGroupIdsResponse': {'group_ids': []},
     'OrganizationProfile': {'description': None},
-    'OrganizationSettings': {'integration_tool_exclusions': [], 'internal_domains': [], 'memory_enabled': True, 'context_suggestions_enabled': True, 'directory_sync_map_step_dismissed': False},
+    'OrganizationSettings': {'data_classification': {}, 'integration_tool_exclusions': [], 'internal_domains': [], 'memory_enabled': True, 'context_suggestions_enabled': True, 'directory_sync_map_step_dismissed': False},
     'ReplaceGroupAccess': {'entries': []},
     'ReplaceSensitivityOverrides': {'overrides': []},
     'ReportedIssueStreaksResponse': {'agentIds': [42]},

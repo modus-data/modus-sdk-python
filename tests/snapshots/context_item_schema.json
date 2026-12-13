@@ -1,5 +1,119 @@
 {
   "$defs": {
+    "ClassificationFindingDto": {
+      "properties": {
+        "infoType": {
+          "description": "Google DLP detector name.",
+          "examples": [
+            "EMAIL_ADDRESS"
+          ],
+          "title": "Infotype",
+          "type": "string"
+        },
+        "likelihood": {
+          "description": "Detection confidence.",
+          "examples": [
+            "LIKELY"
+          ],
+          "title": "Likelihood",
+          "type": "string"
+        },
+        "sensitivity": {
+          "$ref": "#/$defs/ClassificationSensitivity"
+        },
+        "locator": {
+          "description": "Field or source-part location. Contains no matched text.",
+          "examples": [
+            "/body"
+          ],
+          "title": "Locator",
+          "type": "string"
+        },
+        "byteOffset": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "UTF-8 byte offset within the field.",
+          "title": "Byteoffset"
+        },
+        "byteLength": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Length of the match in UTF-8 bytes.",
+          "title": "Bytelength"
+        },
+        "emailDomain": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Normalized email domain; the address is never included.",
+          "examples": [
+            "example.com"
+          ],
+          "title": "Emaildomain"
+        },
+        "emailDomainRelation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmailDomainRelation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stale": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An earlier finding retained because a later inspection was incomplete.",
+          "title": "Stale"
+        }
+      },
+      "required": [
+        "infoType",
+        "likelihood",
+        "sensitivity",
+        "locator"
+      ],
+      "title": "ClassificationFindingDto",
+      "type": "object"
+    },
+    "ClassificationSensitivity": {
+      "enum": [
+        "non_sensitive",
+        "flagged",
+        "sensitive"
+      ],
+      "title": "ClassificationSensitivity",
+      "type": "string"
+    },
     "ContextItemAccessDto": {
       "properties": {
         "visibility": {
@@ -181,6 +295,104 @@
         "custom"
       ],
       "title": "ContextItemVisibility",
+      "type": "string"
+    },
+    "DataClassificationDto": {
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/DataClassificationVersion"
+        },
+        "status": {
+          "$ref": "#/$defs/DataClassificationStatus",
+          "description": "Coverage of the available content. Sampled results cannot prove the absence of sensitive data."
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/ClassificationFindingDto"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "sensitiveInfoTypes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sensitiveinfotypes",
+          "type": "array"
+        },
+        "flaggedInfoTypes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Flaggedinfotypes",
+          "type": "array"
+        },
+        "inspectedBytes": {
+          "title": "Inspectedbytes",
+          "type": "integer"
+        },
+        "sampledValues": {
+          "title": "Sampledvalues",
+          "type": "integer"
+        },
+        "findingsTruncated": {
+          "title": "Findingstruncated",
+          "type": "boolean"
+        },
+        "inspectedAt": {
+          "format": "date-time",
+          "title": "Inspectedat",
+          "type": "string"
+        },
+        "policyHash": {
+          "description": "Fingerprint of the organization domain policy used for the findings.",
+          "title": "Policyhash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "status",
+        "findings",
+        "sensitiveInfoTypes",
+        "flaggedInfoTypes",
+        "inspectedBytes",
+        "sampledValues",
+        "findingsTruncated",
+        "inspectedAt",
+        "policyHash"
+      ],
+      "title": "DataClassificationDto",
+      "type": "object"
+    },
+    "DataClassificationStatus": {
+      "enum": [
+        "pending",
+        "complete",
+        "sampled",
+        "budget_exhausted",
+        "disabled",
+        "unavailable",
+        "failed",
+        "empty"
+      ],
+      "title": "DataClassificationStatus",
+      "type": "string"
+    },
+    "DataClassificationVersion": {
+      "enum": [
+        1.0
+      ],
+      "title": "DataClassificationVersion",
+      "type": "number"
+    },
+    "EmailDomainRelation": {
+      "enum": [
+        "internal",
+        "external",
+        "unresolved"
+      ],
+      "title": "EmailDomainRelation",
       "type": "string"
     },
     "FileUploadResourceDto": {
@@ -395,6 +607,18 @@
     }
   },
   "properties": {
+    "dataClassification": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DataClassificationDto"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Informational sensitive-data findings and inspection coverage. Does not change access or redact content."
+    },
     "file": {
       "anyOf": [
         {
