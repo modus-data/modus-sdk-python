@@ -183,6 +183,207 @@
       "title": "ContextItemVisibility",
       "type": "string"
     },
+    "FileUploadResourceDto": {
+      "properties": {
+        "inScope": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether the supplied scope selects the created item.",
+          "title": "Inscope"
+        },
+        "id": {
+          "description": "The upload's id, the same value as `uploadId`; the audit log names the upload by it.",
+          "examples": [
+            "7a3f9d2c-1111-4000-a000-000000000abc"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "uploadId": {
+          "description": "Upload id \u2014 same value returned by `uploadUrl`/`uploadUrls`.",
+          "examples": [
+            "7a3f9d2c-1111-4000-a000-000000000abc"
+          ],
+          "title": "Uploadid",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/FileUploadResourceStatus",
+          "description": "Current processing status.",
+          "examples": [
+            "ready"
+          ]
+        },
+        "fileName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "Q3-churn-report.pdf"
+          ],
+          "title": "Filename"
+        },
+        "folderPath": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Relative folder path within Files. Null at the Files root.",
+          "examples": [
+            "reports/2026/Q3"
+          ],
+          "title": "Folderpath"
+        },
+        "contentType": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "application/pdf"
+          ],
+          "title": "Contenttype"
+        },
+        "fileSize": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            1048576
+          ],
+          "title": "Filesize"
+        },
+        "s3Key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "context_uploads/7a3f9d2c.../Q3-churn-report.pdf"
+          ],
+          "title": "S3Key"
+        },
+        "createdAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "2026-08-12T14:00:00.000Z"
+          ],
+          "title": "Createdat"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Generated summary once parsing completes. Null until then.",
+          "title": "Summary"
+        },
+        "parsed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether the file was successfully parsed. Null while pending/processing.",
+          "title": "Parsed"
+        },
+        "documentCount": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            1
+          ],
+          "title": "Documentcount"
+        },
+        "errorMessage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Populated when `status` is `failed`.",
+          "title": "Errormessage"
+        }
+      },
+      "required": [
+        "id",
+        "uploadId",
+        "status"
+      ],
+      "title": "FileUploadResourceDto",
+      "type": "object"
+    },
+    "FileUploadResourceStatus": {
+      "enum": [
+        "processing",
+        "ready",
+        "failed"
+      ],
+      "title": "FileUploadResourceStatus",
+      "type": "string"
+    },
     "UserFeedback": {
       "enum": [
         "negative",
@@ -194,6 +395,18 @@
     }
   },
   "properties": {
+    "file": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FileUploadResourceDto"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Processing status and file metadata for an uploaded file on a scoped read."
+    },
     "uid": {
       "description": "Stable UUID for the context item. Use this on PATCH / DELETE / values endpoints.",
       "examples": [

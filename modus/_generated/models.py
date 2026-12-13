@@ -1502,6 +1502,9 @@ class CreateSupportTicketDto(BaseModel):
 
 class CreatedContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    in_scope: bool | None = Field(
+        None, alias='inScope', description='Whether the supplied scope selects the created item.'
+    )
     uid: str = Field(
         ...,
         description='UUID of the newly-created context item. Use it on subsequent GET / PATCH / DELETE calls.',
@@ -1532,6 +1535,9 @@ class CreatedContextItemResponseDto(BaseModel):
 
 class CreatedCustomContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    in_scope: bool | None = Field(
+        None, alias='inScope', description='Whether the supplied scope selects the created item.'
+    )
     uid: str = Field(
         ...,
         description='Stable uid of the created or updated custom context item.',
@@ -4560,35 +4566,6 @@ class UpdateContextItemAccessDto(BaseModel):
     )
 
 
-class UpdateContextItemDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_type: str | None = Field(
-        None,
-        alias='contextType',
-        description='Required when `content` is supplied — selects which partition to update against. Free-form string (e.g. `note`, `saved_query`).',
-        examples=['note'],
-    )
-    content: dict[str, Any] | None = Field(
-        None, description='Replacement type-specific JSON content. Shape varies by `contextType`.'
-    )
-    description: str | None = Field(
-        None,
-        description='Replacement description text. `null` clears it.',
-        examples=['Updated description after review'],
-    )
-    user_feedback: UserFeedback | None = Field(
-        None,
-        alias='userFeedback',
-        description='User-supplied verification verdict. `null` resets it to `neutral`.',
-        examples=['positive'],
-    )
-    topics: list[str] | None = Field(
-        None,
-        description='Replacement topic tags. Pass `[]` or `null` to clear all tags.',
-        examples=[['analytics', 'verified']],
-    )
-
-
 class UpdateCustomContextItemDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     name: str | None = Field(
@@ -4780,12 +4757,12 @@ class UpdateScopeContextItemDto(BaseModel):
         description='Replacement topic tags. Pass `[]` or `null` to clear all tags.',
         examples=[['analytics', 'verified']],
     )
+    custom: UpdateCustomContextItemDto | None = Field(
+        None, description='Safe mode only. Typed custom edits must be supplied alone.'
+    )
     content: dict[str, Any] | None = Field(
         None,
         description='Changed user-content fields only: note title/content, saved-query name/query/path, link title, or upload fileName. Other stored fields are preserved. For custom items use custom.',
-    )
-    custom: UpdateCustomContextItemDto | None = Field(
-        None, description='Typed edits for a custom context item.'
     )
 
 
@@ -5950,124 +5927,6 @@ class ContextItemAccessResponseDto(BaseModel):
     )
 
 
-class ContextItemDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    uid: str = Field(
-        ...,
-        description='Stable UUID for the context item. Use this on PATCH / DELETE / values endpoints.',
-        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
-    )
-    org_id: str = Field(
-        ...,
-        alias='orgId',
-        description='Org UUID this item belongs to. Matches the caller’s principal.',
-        examples=['00000000-0000-0000-0000-000000000001'],
-    )
-    context_type: str = Field(
-        ...,
-        alias='contextType',
-        description='Per-row context type identifier — one of `note`, `link`, `saved_query`, plus the dozens of integration-driven types (e.g. `looker_dashboard_metadata`, `salesforce_object_field`).',
-        examples=['note'],
-    )
-    content: dict[str, Any] = Field(
-        ...,
-        description='Type-specific JSON content. Shape varies by `contextType`; treat as opaque unless you know the kind.',
-    )
-    description: str | None = Field(
-        None,
-        description='Human-readable description (separate from the type-specific `content` blob).',
-        examples=['Q3 churn analysis notes'],
-    )
-    user_feedback: UserFeedback = Field(
-        ...,
-        alias='userFeedback',
-        description='User-supplied verification verdict. `positive` ≈ approved/verified; `negative` ≈ rejected/dismissed; `neutral` is the default.',
-        examples=['neutral'],
-    )
-    topics: list[str] = Field(
-        ...,
-        description='Free-form topic tags. Used for sidebar filtering on the SPA.',
-        examples=[['analytics', 'q3']],
-    )
-    connection_id: str | None = Field(
-        None,
-        alias='connectionId',
-        description='Originating integration connection id, or a virtual connection id such as `custom` or `files` for org-owned context.',
-        examples=['00000000-0000-4000-a000-000000000111'],
-    )
-    data_path: list[str] = Field(
-        ...,
-        alias='dataPath',
-        description='Hierarchical path that places the item inside the data map (used for filtering by data asset).',
-        examples=[['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']],
-    )
-    ancestry: list[ContextItemAncestorDto] | None = Field(
-        None,
-        description='Ordered ancestors. Omitted on older responses that do not yet include the field. Null means stored ancestry is unknown. An empty array means the item has no ancestors. Each entry uses `uid`, `display_name`, and `type`.',
-    )
-    created_at: str = Field(
-        ...,
-        alias='createdAt',
-        description='Creation timestamp.',
-        examples=['2026-05-01T10:00:00.000Z'],
-    )
-    updated_at: str = Field(
-        ...,
-        alias='updatedAt',
-        description='Most recent update timestamp.',
-        examples=['2026-05-11T10:00:00.000Z'],
-    )
-    last_update_metadata: dict[str, Any] | None = Field(
-        None,
-        alias='lastUpdateMetadata',
-        description='Audit blob recording who/what last edited the item (`action`, `user_id`/`editedByName`/`editedByEmail`, `timestamp`). Used by the SPA to render the "Last Update" column.',
-        examples=[{'action': 'auto_analysis', 'timestamp': '2026-05-11T10:00:00.000Z'}],
-    )
-    quality_score: float | None = Field(
-        None,
-        alias='qualityScore',
-        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions unless `userFeedback` is `positive`; `null` means it has no score and is used.',
-        examples=[None],
-        ge=0.0,
-        le=1.0,
-    )
-    entity_type: str | None = Field(
-        None,
-        alias='entityType',
-        description='Kind of thing the item describes as its source names it, such as `table`, `dashboard` or `account`.',
-        examples=['table'],
-    )
-    integration: str | None = Field(
-        None,
-        description='Key of the platform the item came from; `user_content` for context added in Modus.',
-        examples=['user_content'],
-    )
-    managed_by: str | None = Field(
-        None,
-        alias='managedBy',
-        description='What maintains the item, such as `user` or `usage_mining` (generated from query history).',
-        examples=['user'],
-    )
-    access: ContextItemAccessDto | None = Field(
-        None, description='Present for notes, saved queries, links and uploaded files.'
-    )
-    can_manage: bool | None = Field(
-        None,
-        alias='canManage',
-        description='Present for notes, saved queries, links and uploaded files.',
-    )
-    can_delete: bool | None = Field(
-        None,
-        alias='canDelete',
-        description='Whether deleting the item is expected to succeed for the caller. It does not check the `context:write` scope the delete requires, nor the files inside a Files folder; the delete itself stays authoritative. Present on item reads.',
-    )
-    can_move: bool | None = Field(
-        None,
-        alias='canMove',
-        description='Whether moving the item to another Files folder is expected to succeed for the caller. It does not check the `context:write` scope the move requires, nor the files inside a Files folder; the move itself stays authoritative. Present on item reads.',
-    )
-
-
 class ConversationMessageDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     type: ConversationMessageType = Field(
@@ -6878,6 +6737,9 @@ class EvaluationRunDto(BaseModel):
 
 class FileUploadResourceDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    in_scope: bool | None = Field(
+        None, alias='inScope', description='Whether the supplied scope selects the created item.'
+    )
     id: str = Field(
         ...,
         description="The upload's id, the same value as `uploadId`; the audit log names the upload by it.",
@@ -7071,44 +6933,6 @@ class ListAuditEventsResponseDto(BaseModel):
         ...,
         alias='nextPageToken',
         description='Opaque token for the next page; `null` on the last page. Pass as `pageToken`, with the same filters and `orderBy`.',
-    )
-
-
-class ListContextItemsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_items: list[ContextItemDto] = Field(
-        ...,
-        alias='contextItems',
-        description='Page of context items. Empty when no items match the filter.',
-    )
-    next_page_token: str | None = Field(
-        ...,
-        alias='nextPageToken',
-        description='Opaque token for the next page; `null` when this was the last page. Pass as `pageToken` on the next request. Required-but-nullable — the field is always present on every response.',
-        examples=['eyJjcmVhdGVkQXQiOiIyMDI2LTA1LTAxIiwidWlkIjoiYWJjIn0'],
-    )
-    total_count: int | None = Field(
-        None,
-        alias='totalCount',
-        description='Approximate total count of matching items (when known). Some filter combinations skip this for cost reasons.',
-        examples=[142],
-    )
-
-
-class ListCustomContextItemsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_items: list[ContextItemDto] = Field(
-        ..., alias='contextItems', description='Page of custom context items.'
-    )
-    next_page_token: str | None = Field(
-        ...,
-        alias='nextPageToken',
-        description='Opaque token for the next page; `null` when this was the last page.',
-    )
-    total_count: int | None = Field(
-        ...,
-        alias='totalCount',
-        description='Approximate total count of matching custom context items, when known.',
     )
 
 
@@ -7630,6 +7454,10 @@ class ScopeAccessRequestStateDto(BaseModel):
 
 class ScopeContextItemDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    file: FileUploadResourceDto | None = Field(
+        None,
+        description='Processing status and file metadata for an uploaded file on a scoped read.',
+    )
     uid: str = Field(
         ...,
         description='Stable UUID for the context item. Use this on PATCH / DELETE / values endpoints.',
@@ -7743,9 +7571,6 @@ class ScopeContextItemDto(BaseModel):
         None,
         alias='canMove',
         description='Whether moving the item to another Files folder is expected to succeed for the caller. It does not check the `context:write` scope the move requires, nor the files inside a Files folder; the move itself stays authoritative. Present on item reads.',
-    )
-    file: FileUploadResourceDto | None = Field(
-        None, description='Processing status and file metadata for an uploaded file.'
     )
 
 
@@ -8069,6 +7894,39 @@ class TriggerDto(BaseModel):
     email: TriggerEmailDto | None = Field(
         None,
         description='Sender policy. Required when trigger_type=email. Null for every other trigger.',
+    )
+
+
+class UpdateContextItemDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_type: str | None = Field(
+        None,
+        alias='contextType',
+        description='Required when replacing content. Omit in safe mode, which infers the stored type.',
+        examples=['note'],
+    )
+    content: dict[str, Any] | None = Field(
+        None,
+        description='Replacement content by type. In safe mode supply only changed note title/content, saved query name/query/path, link title or upload fileName.',
+    )
+    description: str | None = Field(
+        None,
+        description='Replacement description text. `null` clears it.',
+        examples=['Updated description after review'],
+    )
+    user_feedback: UserFeedback | None = Field(
+        None,
+        alias='userFeedback',
+        description='User-supplied verification verdict. `null` resets it to `neutral`.',
+        examples=['positive'],
+    )
+    topics: list[str] | None = Field(
+        None,
+        description='Replacement topic tags. Pass `[]` or `null` to clear all tags.',
+        examples=[['analytics', 'verified']],
+    )
+    custom: UpdateCustomContextItemDto | None = Field(
+        None, description='Safe mode only. Typed custom edits must be supplied alone.'
     )
 
 
@@ -8509,11 +8367,6 @@ class BatchCreateCustomContextItemsDto(BaseModel):
     )
 
 
-class BatchGetContextItemsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_items: list[ContextItemDto] = Field(..., alias='contextItems')
-
-
 class BulkFinalizeDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uploads: list[BulkFinalizeItemDto] = Field(
@@ -8563,6 +8416,128 @@ class ConnectionDto(BaseModel):
         None,
         alias='rootModel',
         description='How a scope selects units on this connection. Omitted when the connection has none.',
+    )
+
+
+class ContextItemDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    file: FileUploadResourceDto | None = Field(
+        None,
+        description='Processing status and file metadata for an uploaded file on a scoped read.',
+    )
+    uid: str = Field(
+        ...,
+        description='Stable UUID for the context item. Use this on PATCH / DELETE / values endpoints.',
+        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
+    )
+    org_id: str = Field(
+        ...,
+        alias='orgId',
+        description='Org UUID this item belongs to. Matches the caller’s principal.',
+        examples=['00000000-0000-0000-0000-000000000001'],
+    )
+    context_type: str = Field(
+        ...,
+        alias='contextType',
+        description='Per-row context type identifier — one of `note`, `link`, `saved_query`, plus the dozens of integration-driven types (e.g. `looker_dashboard_metadata`, `salesforce_object_field`).',
+        examples=['note'],
+    )
+    content: dict[str, Any] = Field(
+        ...,
+        description='Type-specific JSON content. Shape varies by `contextType`; treat as opaque unless you know the kind.',
+    )
+    description: str | None = Field(
+        None,
+        description='Human-readable description (separate from the type-specific `content` blob).',
+        examples=['Q3 churn analysis notes'],
+    )
+    user_feedback: UserFeedback = Field(
+        ...,
+        alias='userFeedback',
+        description='User-supplied verification verdict. `positive` ≈ approved/verified; `negative` ≈ rejected/dismissed; `neutral` is the default.',
+        examples=['neutral'],
+    )
+    topics: list[str] = Field(
+        ...,
+        description='Free-form topic tags. Used for sidebar filtering on the SPA.',
+        examples=[['analytics', 'q3']],
+    )
+    connection_id: str | None = Field(
+        None,
+        alias='connectionId',
+        description='Originating integration connection id, or a virtual connection id such as `custom` or `files` for org-owned context.',
+        examples=['00000000-0000-4000-a000-000000000111'],
+    )
+    data_path: list[str] = Field(
+        ...,
+        alias='dataPath',
+        description='Hierarchical path that places the item inside the data map (used for filtering by data asset).',
+        examples=[['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']],
+    )
+    ancestry: list[ContextItemAncestorDto] | None = Field(
+        None,
+        description='Ordered ancestors. Omitted on older responses that do not yet include the field. Null means stored ancestry is unknown. An empty array means the item has no ancestors. Each entry uses `uid`, `display_name`, and `type`.',
+    )
+    created_at: str = Field(
+        ...,
+        alias='createdAt',
+        description='Creation timestamp.',
+        examples=['2026-05-01T10:00:00.000Z'],
+    )
+    updated_at: str = Field(
+        ...,
+        alias='updatedAt',
+        description='Most recent update timestamp.',
+        examples=['2026-05-11T10:00:00.000Z'],
+    )
+    last_update_metadata: dict[str, Any] | None = Field(
+        None,
+        alias='lastUpdateMetadata',
+        description='Audit blob recording who/what last edited the item (`action`, `user_id`/`editedByName`/`editedByEmail`, `timestamp`). Used by the SPA to render the "Last Update" column.',
+        examples=[{'action': 'auto_analysis', 'timestamp': '2026-05-11T10:00:00.000Z'}],
+    )
+    quality_score: float | None = Field(
+        None,
+        alias='qualityScore',
+        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions unless `userFeedback` is `positive`; `null` means it has no score and is used.',
+        examples=[None],
+        ge=0.0,
+        le=1.0,
+    )
+    entity_type: str | None = Field(
+        None,
+        alias='entityType',
+        description='Kind of thing the item describes as its source names it, such as `table`, `dashboard` or `account`.',
+        examples=['table'],
+    )
+    integration: str | None = Field(
+        None,
+        description='Key of the platform the item came from; `user_content` for context added in Modus.',
+        examples=['user_content'],
+    )
+    managed_by: str | None = Field(
+        None,
+        alias='managedBy',
+        description='What maintains the item, such as `user` or `usage_mining` (generated from query history).',
+        examples=['user'],
+    )
+    access: ContextItemAccessDto | None = Field(
+        None, description='Present for notes, saved queries, links and uploaded files.'
+    )
+    can_manage: bool | None = Field(
+        None,
+        alias='canManage',
+        description='Present for notes, saved queries, links and uploaded files.',
+    )
+    can_delete: bool | None = Field(
+        None,
+        alias='canDelete',
+        description='Whether deleting the item is expected to succeed for the caller. It does not check the `context:write` scope the delete requires, nor the files inside a Files folder; the delete itself stays authoritative. Present on item reads.',
+    )
+    can_move: bool | None = Field(
+        None,
+        alias='canMove',
+        description='Whether moving the item to another Files folder is expected to succeed for the caller. It does not check the `context:write` scope the move requires, nor the files inside a Files folder; the move itself stays authoritative. Present on item reads.',
     )
 
 
@@ -8850,6 +8825,44 @@ class ListConnectionsResponseDto(BaseModel):
         ...,
         alias='nextPageToken',
         description='Opaque token for the next page; `null` when this was the last page. Pass as `pageToken` on the next request.',
+    )
+
+
+class ListContextItemsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_items: list[ContextItemDto] = Field(
+        ...,
+        alias='contextItems',
+        description='Page of context items. Empty when no items match the filter.',
+    )
+    next_page_token: str | None = Field(
+        ...,
+        alias='nextPageToken',
+        description='Opaque token for the next page; `null` when this was the last page. Pass as `pageToken` on the next request. Required-but-nullable — the field is always present on every response.',
+        examples=['eyJjcmVhdGVkQXQiOiIyMDI2LTA1LTAxIiwidWlkIjoiYWJjIn0'],
+    )
+    total_count: int | None = Field(
+        None,
+        alias='totalCount',
+        description='Approximate total count of matching items (when known). Some filter combinations skip this for cost reasons.',
+        examples=[142],
+    )
+
+
+class ListCustomContextItemsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_items: list[ContextItemDto] = Field(
+        ..., alias='contextItems', description='Page of custom context items.'
+    )
+    next_page_token: str | None = Field(
+        ...,
+        alias='nextPageToken',
+        description='Opaque token for the next page; `null` when this was the last page.',
+    )
+    total_count: int | None = Field(
+        ...,
+        alias='totalCount',
+        description='Approximate total count of matching custom context items, when known.',
     )
 
 
@@ -9404,6 +9417,11 @@ class AgentDeployResponseDto(BaseModel):
         description='Server-side timestamp at which the deploy completed.',
         examples=['2026-05-11T10:00:00.000Z'],
     )
+
+
+class BatchGetContextItemsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_items: list[ContextItemDto] = Field(..., alias='contextItems')
 
 
 class ContextSuggestionDto(BaseModel):
