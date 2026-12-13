@@ -2135,6 +2135,18 @@ class EvaluationCaseDto(BaseModel):
     )
 
 
+class EvaluationCaseInProgressDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    case_id: str = Field(..., alias='caseId', description='Evaluation case ID')
+    task: str = Field(..., description='Task being evaluated')
+    scope_run_id: str | None = Field(
+        ..., alias='scopeRunId', description='ID of the scope run answering the task'
+    )
+    session_id: str | None = Field(
+        ..., alias='sessionId', description='Conversation session of that scope run'
+    )
+
+
 class EvaluationCaseInputDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: str | None = Field(
@@ -2176,6 +2188,14 @@ class EvaluationResultDto(BaseModel):
         alias='wasPassingBefore',
         description='Whether this case was passing in the previous run',
     )
+    scope_run_id: str | None = Field(
+        None, alias='scopeRunId', description='ID of the scope run that produced this result'
+    )
+    session_id: str | None = Field(
+        None,
+        alias='sessionId',
+        description='Conversation session of the scope run that produced this result',
+    )
 
 
 class EvaluationRunStatus(str, Enum):
@@ -2215,7 +2235,14 @@ class EvaluationRunWithResultsDto(BaseModel):
     error_message: str | None = Field(
         None, alias='errorMessage', description='Error message if failed'
     )
-    results: list[EvaluationResultDto] = Field(..., description='Per-case results')
+    results: list[EvaluationResultDto] = Field(
+        ..., description='Per-case results of the cases judged so far'
+    )
+    in_progress: list[EvaluationCaseInProgressDto] | None = Field(
+        None,
+        alias='inProgress',
+        description='Cases that are running now and not yet judged; present only while the run is running',
+    )
 
 
 class EvaluationSlackChannelDto(BaseModel):
@@ -4536,6 +4563,16 @@ class TriggerEmailDto(BaseModel):
         ...,
         description='Exact addresses or `@domain` entries (that domain only). Stored lowercase; at most 100. Kept when `sender_policy` is `any`.',
         examples=[['@acme.com', 'billing@supplier.com']],
+    )
+
+
+class TriggerEvaluationRunDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    case_ids: list[str] | None = Field(
+        None,
+        alias='caseIds',
+        description='Run only these evaluation case IDs. Omit to run every case.',
+        examples=[['case-1']],
     )
 
 

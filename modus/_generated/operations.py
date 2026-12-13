@@ -1962,7 +1962,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         "server_url": 'https://api.getmodus.com',
         "path_params": ('id',),
         "query_params": (),
-        "request_schema": None,
+        "request_schema": 'TriggerEvaluationRunDto',
         "response_schema": 'TriggerEvaluationRunResponseDto',
         "idempotent": False,
     },
