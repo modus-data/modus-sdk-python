@@ -2235,6 +2235,11 @@ class EvaluationRunWithResultsDto(BaseModel):
     error_message: str | None = Field(
         None, alias='errorMessage', description='Error message if failed'
     )
+    triggered_by_user_id: str | None = Field(
+        None,
+        alias='triggeredByUserId',
+        description='The user, or service account (sat_…), that started a manual run. Null for a scheduled run, and for a run whose starter was not recorded.',
+    )
     results: list[EvaluationResultDto] = Field(
         ..., description='Per-case results of the cases judged so far'
     )
@@ -6917,6 +6922,11 @@ class EvaluationRunDto(BaseModel):
     judge_model: str | None = Field(None, alias='judgeModel', description='Judge model used')
     error_message: str | None = Field(
         None, alias='errorMessage', description='Error message if failed'
+    )
+    triggered_by_user_id: str | None = Field(
+        None,
+        alias='triggeredByUserId',
+        description='The user, or service account (sat_…), that started a manual run. Null for a scheduled run, and for a run whose starter was not recorded.',
     )
 
 
