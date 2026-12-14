@@ -205,6 +205,52 @@
       "title": "GroupPermissionDto",
       "type": "object"
     },
+    "InstructionRuleDto": {
+      "properties": {
+        "text": {
+          "description": "Instruction text for the matching viewers.",
+          "examples": [
+            "Summarize business impact."
+          ],
+          "title": "Text",
+          "type": "string"
+        },
+        "include": {
+          "description": "Match any group ID or verified email. An empty list means all scope viewers.",
+          "examples": [
+            [
+              "group:de366028-13d2-4cb7-83e2-404a0b1b6b33",
+              "email:alex@example.com"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Include",
+          "type": "array"
+        },
+        "exclude": {
+          "description": "Skip anyone matching these groups or emails, even if included. Requires a nonempty include list.",
+          "examples": [
+            [
+              "email:lee@example.com"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclude",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "include",
+        "exclude"
+      ],
+      "title": "InstructionRuleDto",
+      "type": "object"
+    },
     "ManageDenial": {
       "enum": [
         "not_owner",
@@ -605,6 +651,22 @@
           },
           "title": "Instructions",
           "type": "array"
+        },
+        "instructionRules": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/InstructionRuleDto"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Full ordered list for managers when instructions have audiences. The instructions field contains only lines applicable to the caller.",
+          "title": "Instructionrules"
         },
         "model": {
           "description": "Provider-prefixed model id. The orchestrator routes by prefix.",

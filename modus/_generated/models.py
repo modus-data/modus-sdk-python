@@ -2553,6 +2553,25 @@ class IngestedDataResponseFormat(str, Enum):
     text = 'text'
 
 
+class InstructionRuleDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    text: str = Field(
+        ...,
+        description='Instruction text for the matching viewers.',
+        examples=['Summarize business impact.'],
+    )
+    include: list[str] = Field(
+        ...,
+        description='Match any group ID or verified email. An empty list means all scope viewers.',
+        examples=[['group:de366028-13d2-4cb7-83e2-404a0b1b6b33', 'email:alex@example.com']],
+    )
+    exclude: list[str] = Field(
+        ...,
+        description='Skip anyone matching these groups or emails, even if included. Requires a nonempty include list.',
+        examples=[['email:lee@example.com']],
+    )
+
+
 class InvokeConnectionActionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     input: dict[str, Any]
@@ -8876,6 +8895,11 @@ class CreateSkillDto(BaseModel):
         description='Ordered list of system-prompt instruction fragments. Joined at run time.',
         examples=[['You are a senior data analyst.', 'Always cite the SQL you used.']],
     )
+    instruction_rules: list[InstructionRuleDto] | None = Field(
+        None,
+        alias='instructionRules',
+        description='Full ordered instruction list with audiences. Use instead of instructions. Targeting never grants scope access.',
+    )
     toolset: dict[str, Any] | None = Field(
         None,
         description="Map of tool key to configuration; unknown keys are rejected. Integrations require `<platform>.byConnection[connectionUuid] = { actions, rules? }`; actions are catalog action names and SQL platforms grant `query`. A platform people connect personally also takes `<platform>.personal = { actions, rules? }`, which runs on each runner’s own personal connection; a save that newly adds a personal connection's UUID to `byConnection` (or grants it new actions there) is rejected with HTTP 422. Flat entries, action-string arrays and retired keys are rejected with HTTP 422.",
@@ -9160,6 +9184,11 @@ class SkillVariationDto(BaseModel):
         description='Ordered list of instruction blocks. Each entry is a free-form string the builder rendered into the system prompt.',
         examples=[['Be concise.', 'Always justify the score.']],
     )
+    instruction_rules: list[InstructionRuleDto] | None = Field(
+        None,
+        alias='instructionRules',
+        description='Full ordered list for managers when instructions have audiences. The instructions field contains only lines applicable to the caller.',
+    )
     model: str = Field(
         ...,
         description='Provider-prefixed model id. The orchestrator routes by prefix.',
@@ -9306,6 +9335,11 @@ class UpdateSkillDto(BaseModel):
         None,
         description='Updated instruction fragments. Replaces the prior list when present; `null` clears it.',
         examples=[['You are a senior data analyst.']],
+    )
+    instruction_rules: list[InstructionRuleDto] | None = Field(
+        None,
+        alias='instructionRules',
+        description='Full ordered instruction list with audiences. Use instead of instructions. Targeting never grants scope access.',
     )
     toolset: dict[str, Any] | None = Field(
         None,
