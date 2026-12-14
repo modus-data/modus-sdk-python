@@ -8953,7 +8953,7 @@ class DashboardDefinitionDto(BaseModel):
     query_timeout_seconds: int | None = Field(
         None,
         alias='queryTimeoutSeconds',
-        description='Query timeout in seconds for tiles and query dropdowns. Defaults to 15 seconds. Publish the draft to apply to viewers.',
+        description='Tile and dropdown queries time out after 30 seconds by default. Publish the draft to apply changes to viewers.',
         ge=1,
         le=30,
     )
