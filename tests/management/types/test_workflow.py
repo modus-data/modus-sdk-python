@@ -1,6 +1,6 @@
 """GET workflow graphs must parse into the editable request model."""
 
-from modus._generated.models import AgentVariationDto
+from modus._generated.models import AgentVariationDto, WorkflowNodeDto
 from modus.management.types.workflow import (
     WorkflowGraph,
     dump_workflow_structure,
@@ -13,6 +13,20 @@ CONDITIONAL_EDGE = {
     "target": "done",
     "sourceHandle": "branch_0",
 }
+
+
+def test_agent_timeout_can_be_edited_without_losing_open_node_data() -> None:
+    node = WorkflowNodeDto.model_validate({
+        "id": "1",
+        "type": "agent",
+        "data": {"agent": {"task": "Research", "timeoutMinutes": 45}, "label": "Report"},
+    })
+    assert node.data is not None
+    node.data["agent"]["timeoutMinutes"] = 50
+    assert node.model_dump(by_alias=True, exclude_none=True)["data"] == {
+        "agent": {"task": "Research", "timeoutMinutes": 50},
+        "label": "Report",
+    }
 
 
 def test_parse_workflow_structure_from_get_response_serializes_request() -> None:
