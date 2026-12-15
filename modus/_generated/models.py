@@ -2055,6 +2055,23 @@ class DocumentArtifactKind(str, Enum):
     presentation = 'presentation'
 
 
+class DownloadManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    handle: str = Field(
+        ...,
+        description='Opaque handle returned by the export operation.',
+        max_length=4096,
+        min_length=1,
+    )
+
+
 class EditCommentMessageDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: UUID = Field(..., description='Id of your message to edit, from the thread list.')
@@ -2268,19 +2285,36 @@ class ExecuteDashboardFilterOptionsDto(BaseModel):
     refresh_cache: bool | None = Field(None, alias='refreshCache')
 
 
-class ExecuteDashboardTileDto(BaseModel):
+class ExecuteManagedTableDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    draft_revision: int | None = Field(None, alias='draftRevision')
-    tile_id: str = Field(..., alias='tileId')
-    filters: dict[str, Any]
-    execution_id: str | None = Field(None, alias='executionId')
-    skip_cache: bool | None = Field(None, alias='skipCache')
-    refresh_cache: bool | None = Field(None, alias='refreshCache')
-    view: DashboardView | None = None
-    connection_id: str | None = Field(None, alias='connectionId')
-    sql: str | None = None
-    timeout_ms: int | None = Field(None, alias='timeoutMs')
-    version_id: str | None = Field(None, alias='versionId')
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    sql: str = Field(
+        ...,
+        description='An atomic SQL batch on one table. Use its SQL name from the table list.',
+        examples=["INSERT INTO renewal_tracker VALUES ('acme', '2027-01-15'); SELECT * FROM renewal_tracker"],
+        max_length=32768,
+        min_length=1,
+    )
+    expected_revision: int | None = Field(
+        None,
+        alias='expectedRevision',
+        description='Current table revision. Required when the batch edits rows or schema.',
+        ge=1,
+        le=9007199254740991,
+    )
+    operation_id: str | None = Field(
+        None,
+        alias='operationId',
+        description='Client-generated retry identifier. Required when the batch edits rows or schema.',
+        max_length=128,
+        min_length=1,
+    )
 
 
 class ActorTypeEnum(str, Enum):
@@ -2350,6 +2384,20 @@ class ExportAuditEventsDto(BaseModel):
     outcome: list[AuditOutcome] | None = Field(
         None,
         description='Only events with any of these outcomes: `success` or `failure`. Repeat the parameter for several values.',
+    )
+
+
+class ExportManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    table_id: UUID = Field(
+        ..., alias='tableId', description='The table ID returned by create or list.'
     )
 
 
@@ -2746,6 +2794,105 @@ class LookupContextItemRowDto(BaseModel):
         alias='connectionId',
         description='Origin connection id if the row was emitted by an integration, otherwise null.',
     )
+
+
+class ManagedTableColumnDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(..., description='Stable ID of the column.')
+    name: str = Field(..., description='Current column name.')
+    type: str = Field(..., description='SQL column type.')
+    nullable: bool = Field(..., description='Whether the column accepts NULL.')
+    default_expression: str | None = Field(
+        None, alias='defaultExpression', description='SQL default expression, if specified.'
+    )
+    primary_key: bool | None = Field(
+        None, alias='primaryKey', description='Whether the column is a primary key.'
+    )
+    unique: bool | None = Field(None, description='Whether the column has a uniqueness constraint.')
+
+
+class ManagedTableDownloadResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    url: AnyUrl | None = Field(None, description='Short-lived URL to download a file-backed CSV.')
+    csv: str | None = Field(
+        None, description='Complete CSV when the pinned revision is stored inline.'
+    )
+    revision: int = Field(..., description='The pinned table revision in the CSV.', ge=1)
+    expires_at: AwareDatetime = Field(
+        ..., alias='expiresAt', description='When the download authorization expires.'
+    )
+
+
+class ManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: UUID = Field(..., description='Stable table ID.')
+    name: str = Field(..., description='Table display name.')
+    sql_name: str = Field(
+        ...,
+        alias='sqlName',
+        description='SQL identifier to use for this table in queries and edits.',
+    )
+    revision: int = Field(..., description='The current committed revision.', ge=1)
+    columns: list[ManagedTableColumnDto] = Field(
+        ..., description='Ordered columns in the committed schema.'
+    )
+    row_count: int = Field(..., alias='rowCount', description='Number of rows in the table.', ge=0)
+    context_item_uid: str = Field(
+        ..., alias='contextItemUid', description='UID of the associated Context item.'
+    )
+    can_manage: bool = Field(
+        ..., alias='canManage', description='Whether the caller can manage this table.'
+    )
+
+
+class ManagedTableExportResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    handle: str = Field(
+        ..., description='Opaque handle redeemable at the authenticated table download endpoint.'
+    )
+    revision: int = Field(..., description='The pinned table revision in the CSV.', ge=1)
+    id: UUID = Field(..., description='Table ID to send with the handle.')
+    expires_at: AwareDatetime = Field(
+        ..., alias='expiresAt', description='When the export handle expires.'
+    )
+
+
+class ManagedTableJoinDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    table_id: UUID = Field(
+        ..., alias='tableId', description='ID of another readable managed table.'
+    )
+    alias: str | None = Field(
+        None,
+        description='SQL name for this input. Defaults to the table SQL name.',
+        max_length=128,
+        pattern='^[A-Za-z_][A-Za-z0-9_]*$',
+    )
+
+
+class ManagedTableQueryColumnDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    name: str = Field(..., description='Column name or SELECT alias.')
+    type: str = Field(..., description='SQL type of the result column.')
+
+
+class ManagedTableQueryInputRevisionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    table_id: UUID = Field(..., alias='tableId', description='ID of the queried table.')
+    sql_name: str = Field(
+        ..., alias='sqlName', description='SQL name or alias used to bind this table.'
+    )
+    revision: int = Field(..., description='Revision of this query input.', ge=1)
+
+
+class ManagedTableQueryResultSetDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    columns: list[ManagedTableQueryColumnDto] = Field(..., description='Columns in result order.')
+    rows: list[list[float | str | bool | None]] = Field(
+        ...,
+        description='Bounded SQL results. Each row is an array corresponding to columns in result order.',
+    )
+    truncated: bool = Field(..., description='Whether the result exceeded its row or byte limit.')
 
 
 class McpAuthType(str, Enum):
@@ -3417,6 +3564,30 @@ class RawObjectResponseDto(BaseModel):
     )
     metadata: dict[str, str] | None = Field(
         None, description='Object metadata, when set on the S3 object.'
+    )
+
+
+class ReadManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    sql: str = Field(
+        ...,
+        description='One read-only SELECT statement. Use the table SQL names in the query.',
+        examples=['SELECT * FROM renewal_tracker LIMIT 25'],
+        max_length=32768,
+        min_length=1,
+    )
+    join_tables: list[ManagedTableJoinDto] | None = Field(
+        None,
+        alias='joinTables',
+        description='Additional managed tables available to this SELECT statement.',
+        max_length=7,
     )
 
 
@@ -6385,6 +6556,35 @@ class CreateLinkDto(BaseModel):
     )
 
 
+class CreateManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int = Field(
+        ...,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    name: str = Field(
+        ...,
+        description='Display name. Its normalized SQL name must be unique in the organization.',
+        examples=['Renewal tracker'],
+        max_length=200,
+        min_length=1,
+    )
+    sql: str = Field(
+        ...,
+        description='Define the columns of an empty table with CREATE TABLE. Use the display name in lowercase with underscores.',
+        examples=['CREATE TABLE "renewal_tracker" (customer_id VARCHAR NOT NULL, renewal_date DATE)'],
+        max_length=32768,
+        min_length=1,
+    )
+    access: UpdateContextItemAccessDto | None = Field(
+        None,
+        description='Who can view and manage the table. By default, everyone in the organization can view the table.',
+    )
+
+
 class CreateNoteDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     title: str = Field(
@@ -6625,130 +6825,6 @@ class DashboardChartConfigDto(BaseModel):
     )
 
 
-class DashboardElementDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    display: dict[str, Any] | None = Field(
-        None,
-        description='KPI number formatting and secondary value, or markdown banner colors and alignment.',
-    )
-    description: str | None = Field(
-        None, description='Plain-language explanation displayed below a tile.'
-    )
-    id: str
-    kind: DashboardElementKind
-    title: str | None = None
-    layout: dict[str, Any] | None = Field(
-        ..., description='Grid position (x, y, w, h), or null when the element has none.'
-    )
-    connection_id: str | None = Field(
-        None, alias='connectionId', description='Chart, KPI and table tiles.'
-    )
-    sql: str | None = Field(None, description='Chart, KPI and table tiles.')
-    chart_config: dict[str, Any] | None = Field(
-        None,
-        alias='chartConfig',
-        description='Chart tiles: the chart settings, or null when none are set.',
-    )
-    format: str | None = Field(None, description='KPI tiles: display format of the value.')
-    markdown: str | None = Field(None, description='Markdown tiles.')
-    filter_type: str | None = Field(
-        None,
-        alias='filterType',
-        description='Filters: the filter type as stored, which can also be a storage type such as string_list.',
-    )
-    required: bool | None = None
-    options: list[str] | None = None
-    allow_multiple: bool | None = Field(None, alias='allowMultiple')
-    quotation: str | None = Field(None, description='Filters: how the value is quoted in SQL.')
-    regex: str | None = None
-    options_query: dict[str, Any] | None = Field(
-        None,
-        alias='optionsQuery',
-        description='Query dropdown filters: connectionId, sql, valueColumn and labelColumn.',
-    )
-    default_value: str | float | bool | list[str | float] | dict[str, Any] | None = Field(
-        None,
-        alias='defaultValue',
-        description='Default filter value; a { start, end } object for date and datetime ranges.',
-    )
-    sql_references: list[str] | None = Field(
-        None,
-        alias='sqlReferences',
-        description='Filters: the exact {{ ... }} templates tile SQL uses to reference this filter.',
-    )
-
-
-class DashboardElementPatchDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    display: dict[str, Any] | None = Field(
-        None,
-        description='KPI display: decimalPlaces (0–20), currency (three-letter code), notation (standard/compact), color (hex), secondaryValue (column, label, format and number settings). Markdown display: backgroundColor, textColor (hex), align (left/center/right). Replaces all display settings; null clears them.',
-    )
-    description: str | None = Field(
-        None,
-        description='Plain-language explanation displayed below the tile. An empty string clears it.',
-        max_length=10000,
-    )
-    title: str | None = Field(
-        None, description='Element title. Must contain a non-whitespace character.', max_length=500
-    )
-    connection_id: str | None = Field(
-        None, alias='connectionId', description='Connection the tile query runs on.', max_length=200
-    )
-    sql: str | None = Field(
-        None, description='SQL query of a chart, KPI or table tile.', max_length=100000
-    )
-    chart_config: DashboardChartConfigDto | None = Field(
-        None, alias='chartConfig', description='Chart settings of a chart tile; null clears them.'
-    )
-    format: DashboardValueFormat | None = Field(None, description='Display format of a KPI value.')
-    markdown: str | None = Field(
-        None, description='Content of a markdown tile.', max_length=1000000
-    )
-    filter_type: DashboardFilterType | None = Field(
-        None,
-        alias='filterType',
-        description='Use only the listed editor filter types. Configure a compatible defaultValue in the same patch.',
-    )
-    required: bool | None = Field(
-        None, description='Whether the filter needs a value before tiles run.'
-    )
-    options: list[Option] | None = Field(None, description='Fixed choices of a dropdown filter.')
-    allow_multiple: bool | None = Field(
-        None, alias='allowMultiple', description='Whether a dropdown filter accepts several values.'
-    )
-    quotation: DashboardQuotationStyle | None = Field(
-        None, description='How the filter value is quoted when inserted into SQL.'
-    )
-    regex: str | None = Field(
-        None, description='Pattern a text filter value must match.', max_length=500
-    )
-    options_query: DashboardFilterOptionsQueryPatchDto | None = Field(
-        None,
-        alias='optionsQuery',
-        description='Query that supplies the choices of a query dropdown filter.',
-    )
-    default_value: str | float | bool | DefaultValue | DefaultValue1 | None = Field(
-        None,
-        alias='defaultValue',
-        description='Use { start, end } for date/datetime ranges; null clears the default. The value must match the filterType and allowMultiple setting.',
-    )
-    layout: DashboardElementLayoutDto | None = Field(
-        None, description='New grid position of the element.'
-    )
-
-
-class DashboardElementResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    dashboard_id: str = Field(..., alias='dashboardId')
-    draft_revision: int = Field(
-        ...,
-        alias='draftRevision',
-        description='Current draft revision; pass it as expectedRevision on the next write.',
-    )
-    element: DashboardElementDto
-
-
 class DashboardElementsListResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     tabs: list[DashboardTabDto] | None = Field(
@@ -6788,6 +6864,24 @@ class DashboardHistoryEntryResponseDto(BaseModel):
     pin_name: str | None = Field(..., alias='pinName')
 
 
+class DashboardManagedTableReferenceDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    table_id: UUID = Field(..., alias='tableId', description='Managed table ID.')
+    scope_id: int = Field(
+        ...,
+        alias='scopeId',
+        description='Published scope in which the dashboard viewer queries the table.',
+        ge=1,
+        le=2147483647,
+    )
+    join_tables: list[ManagedTableJoinDto] | None = Field(
+        None,
+        alias='joinTables',
+        description='Additional managed tables available to the same query in this scope.',
+        max_length=7,
+    )
+
+
 class DashboardSelectedVersionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: str | None = Field(..., description='Null for the draft.')
@@ -6823,6 +6917,7 @@ class DashboardTileDto(BaseModel):
     title: str
     kind: DashboardTileKind
     connection_id: str | None = Field(None, alias='connectionId')
+    managed_table: DashboardManagedTableReferenceDto | None = Field(None, alias='managedTable')
     sql: str | None = None
     config: dict[str, Any]
 
@@ -7012,6 +7107,22 @@ class EvaluationRunDto(BaseModel):
         alias='triggeredByUserId',
         description='The user, or service account (sat_…), that started a manual run. Null for a scheduled run, and for a run whose starter was not recorded.',
     )
+
+
+class ExecuteDashboardTileDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    draft_revision: int | None = Field(None, alias='draftRevision')
+    tile_id: str = Field(..., alias='tileId')
+    filters: dict[str, Any]
+    execution_id: str | None = Field(None, alias='executionId')
+    skip_cache: bool | None = Field(None, alias='skipCache')
+    refresh_cache: bool | None = Field(None, alias='refreshCache')
+    view: DashboardView | None = None
+    connection_id: str | None = Field(None, alias='connectionId')
+    managed_table: DashboardManagedTableReferenceDto | None = Field(None, alias='managedTable')
+    sql: str | None = None
+    timeout_ms: int | None = Field(None, alias='timeoutMs')
+    version_id: str | None = Field(None, alias='versionId')
 
 
 class FileUploadResourceDto(BaseModel):
@@ -7259,6 +7370,16 @@ class ListInboundEmailsResponseDto(BaseModel):
     summary: InboundEmailsSummaryDto | None = Field(None, description='First page only.')
 
 
+class ListManagedTablesResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tables: list[ManagedTableDto] = Field(..., description='A page of accessible managed tables.')
+    next_page_token: str | None = Field(
+        ...,
+        alias='nextPageToken',
+        description='Opaque next-page token, or null when this is the last page.',
+    )
+
+
 class ListMemoriesResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     memories: list[MemoryDto] = Field(..., description='Memories belonging to the scope.')
@@ -7322,6 +7443,17 @@ class LookupContextItemResponseDto(BaseModel):
     item: LookupContextItemRowDto | None = Field(
         ...,
         description="The matched row, or null when no row in the caller's tenant matches the supplied `(contextType, dataPath)`.",
+    )
+
+
+class ManagedTableQueryResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    revision: int = Field(..., description='Revision read or committed by this operation.', ge=1)
+    results: list[ManagedTableQueryResultSetDto] = Field(
+        ..., description='Bounded SELECT results in statement order.'
+    )
+    inputs: list[ManagedTableQueryInputRevisionDto] | None = Field(
+        None, description='Pinned revisions of all inputs when the query joins tables.'
     )
 
 
@@ -8214,19 +8346,6 @@ class UpdateContextItemDto(BaseModel):
     )
 
 
-class UpdateDashboardElementDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    expected_revision: int = Field(
-        ...,
-        alias='expectedRevision',
-        description='Draft revision the change is based on; a stale value is rejected with 409.',
-        ge=1,
-    )
-    patch: DashboardElementPatchDto = Field(
-        ..., description='Fields to change; include at least one.'
-    )
-
-
 class UpdateEvaluationConfigDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     enabled: bool | None = Field(None, description='Whether scheduled evaluations are enabled')
@@ -9013,18 +9132,6 @@ class CreateSkillDto(BaseModel):
     )
 
 
-class CreatedDashboardElementResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    dashboard_id: str = Field(..., alias='dashboardId')
-    draft_revision: int = Field(
-        ...,
-        alias='draftRevision',
-        description='Current draft revision; pass it as expectedRevision on the next write.',
-    )
-    element: DashboardElementDto
-    id: str = Field(..., description='Id of the created element; the same as `element.id`.')
-
-
 class DashboardDefinitionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     allow_published_comments: bool | None = Field(
@@ -9077,6 +9184,132 @@ class DashboardDto(BaseModel):
     )
     can_use: bool = Field(..., alias='canUse')
     can_manage: bool = Field(..., alias='canManage')
+
+
+class DashboardElementDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    display: dict[str, Any] | None = Field(
+        None,
+        description='KPI number formatting and secondary value, or markdown banner colors and alignment.',
+    )
+    description: str | None = Field(
+        None, description='Plain-language explanation displayed below a tile.'
+    )
+    id: str
+    kind: DashboardElementKind
+    title: str | None = None
+    layout: dict[str, Any] | None = Field(
+        ..., description='Grid position (x, y, w, h), or null when the element has none.'
+    )
+    connection_id: str | None = Field(
+        None, alias='connectionId', description='Chart, KPI and table tiles.'
+    )
+    managed_table: DashboardManagedTableReferenceDto | None = Field(None, alias='managedTable')
+    sql: str | None = Field(None, description='Chart, KPI and table tiles.')
+    chart_config: dict[str, Any] | None = Field(
+        None,
+        alias='chartConfig',
+        description='Chart tiles: the chart settings, or null when none are set.',
+    )
+    format: str | None = Field(None, description='KPI tiles: display format of the value.')
+    markdown: str | None = Field(None, description='Markdown tiles.')
+    filter_type: str | None = Field(
+        None,
+        alias='filterType',
+        description='Filters: the filter type as stored, which can also be a storage type such as string_list.',
+    )
+    required: bool | None = None
+    options: list[str] | None = None
+    allow_multiple: bool | None = Field(None, alias='allowMultiple')
+    quotation: str | None = Field(None, description='Filters: how the value is quoted in SQL.')
+    regex: str | None = None
+    options_query: dict[str, Any] | None = Field(
+        None,
+        alias='optionsQuery',
+        description='Query dropdown filters: connectionId, sql, valueColumn and labelColumn.',
+    )
+    default_value: str | float | bool | list[str | float] | dict[str, Any] | None = Field(
+        None,
+        alias='defaultValue',
+        description='Default filter value; a { start, end } object for date and datetime ranges.',
+    )
+    sql_references: list[str] | None = Field(
+        None,
+        alias='sqlReferences',
+        description='Filters: the exact {{ ... }} templates tile SQL uses to reference this filter.',
+    )
+
+
+class DashboardElementPatchDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    display: dict[str, Any] | None = Field(
+        None,
+        description='KPI display: decimalPlaces (0–20), currency (three-letter code), notation (standard/compact), color (hex), secondaryValue (column, label, format and number settings). Markdown display: backgroundColor, textColor (hex), align (left/center/right). Replaces all display settings; null clears them.',
+    )
+    description: str | None = Field(
+        None,
+        description='Plain-language explanation displayed below the tile. An empty string clears it.',
+        max_length=10000,
+    )
+    title: str | None = Field(
+        None, description='Element title. Must contain a non-whitespace character.', max_length=500
+    )
+    connection_id: str | None = Field(
+        None, alias='connectionId', description='Connection the tile query runs on.', max_length=200
+    )
+    managed_table: DashboardManagedTableReferenceDto | None = Field(None, alias='managedTable')
+    sql: str | None = Field(
+        None, description='SQL query of a chart, KPI or table tile.', max_length=100000
+    )
+    chart_config: DashboardChartConfigDto | None = Field(
+        None, alias='chartConfig', description='Chart settings of a chart tile; null clears them.'
+    )
+    format: DashboardValueFormat | None = Field(None, description='Display format of a KPI value.')
+    markdown: str | None = Field(
+        None, description='Content of a markdown tile.', max_length=1000000
+    )
+    filter_type: DashboardFilterType | None = Field(
+        None,
+        alias='filterType',
+        description='Use only the listed editor filter types. Configure a compatible defaultValue in the same patch.',
+    )
+    required: bool | None = Field(
+        None, description='Whether the filter needs a value before tiles run.'
+    )
+    options: list[Option] | None = Field(None, description='Fixed choices of a dropdown filter.')
+    allow_multiple: bool | None = Field(
+        None, alias='allowMultiple', description='Whether a dropdown filter accepts several values.'
+    )
+    quotation: DashboardQuotationStyle | None = Field(
+        None, description='How the filter value is quoted when inserted into SQL.'
+    )
+    regex: str | None = Field(
+        None, description='Pattern a text filter value must match.', max_length=500
+    )
+    options_query: DashboardFilterOptionsQueryPatchDto | None = Field(
+        None,
+        alias='optionsQuery',
+        description='Query that supplies the choices of a query dropdown filter.',
+    )
+    default_value: str | float | bool | DefaultValue | DefaultValue1 | None = Field(
+        None,
+        alias='defaultValue',
+        description='Use { start, end } for date/datetime ranges; null clears the default. The value must match the filterType and allowMultiple setting.',
+    )
+    layout: DashboardElementLayoutDto | None = Field(
+        None, description='New grid position of the element.'
+    )
+
+
+class DashboardElementResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    dashboard_id: str = Field(..., alias='dashboardId')
+    draft_revision: int = Field(
+        ...,
+        alias='draftRevision',
+        description='Current draft revision; pass it as expectedRevision on the next write.',
+    )
+    element: DashboardElementDto
 
 
 class DiscoverRequestDto(BaseModel):
@@ -9373,6 +9606,19 @@ class UpdateDashboardDraftDto(BaseModel):
     )
     definition: DashboardDefinitionDto = Field(
         ..., description='Replaces the whole draft definition.'
+    )
+
+
+class UpdateDashboardElementDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    expected_revision: int = Field(
+        ...,
+        alias='expectedRevision',
+        description='Draft revision the change is based on; a stale value is rejected with 409.',
+        ge=1,
+    )
+    patch: DashboardElementPatchDto = Field(
+        ..., description='Fields to change; include at least one.'
     )
 
 
@@ -9784,6 +10030,18 @@ class CreateDashboardDto(BaseModel):
     access: DashboardAccessDto | None = Field(
         None, description='Who can use and manage the dashboard.'
     )
+
+
+class CreatedDashboardElementResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    dashboard_id: str = Field(..., alias='dashboardId')
+    draft_revision: int = Field(
+        ...,
+        alias='draftRevision',
+        description='Current draft revision; pass it as expectedRevision on the next write.',
+    )
+    element: DashboardElementDto
+    id: str = Field(..., description='Id of the created element; the same as `element.id`.')
 
 
 class GetAutomationRunResponseDto(BaseModel):

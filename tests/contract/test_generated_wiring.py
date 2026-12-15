@@ -21,6 +21,7 @@ import respx
 from modus import AsyncModus, Modus
 from modus._generated.operations import OPERATIONS
 from modus.management import AsyncModusManagement, ModusManagement
+from modus.types.tables import ManagedTableQueryResult
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from emit_sdk_resources import (  # noqa: E402
@@ -45,6 +46,14 @@ _QUERY_SAMPLES: Dict[str, Any] = {"string": "q", "integer": 7, "number": 1.5, "b
 _SPEC_DOCS = _spec_docs(json.loads(DEFAULT_SPEC.read_text()))
 
 
+def test_managed_table_select_preserves_sql_null() -> None:
+    result = ManagedTableQueryResult.model_validate({
+        "revision": 4,
+        "results": [{"columns": [{"name": "amount", "type": "INTEGER"}], "rows": [[None], [42]], "truncated": False}],
+    })
+    assert result.results[0].rows == [[None], [42]]
+
+
 def _query_sample(operation_id: str, name: str) -> Any:
     """The argument a query parameter is called with, chosen by the scalar the spec gives it."""
     schema = _SPEC_DOCS.get(operation_id, {}).get("schemas", {}).get(name) or {}
@@ -66,6 +75,17 @@ def _wire_values(operation_id: str, name: str) -> list[str]:
 # Minimal valid payloads for the body and return types a generated exposure names. A new
 # generated type without an entry fails ``test_every_generated_type_has_a_sample``.
 _SAMPLES: Dict[str, Dict[str, Any]] = {
+    'CreateManagedTable': {'scopeId': 21, 'name': 'Inventory', 'sql': 'CREATE TABLE inventory (id INTEGER)'},
+    'DownloadManagedTable': {'scopeId': 21, 'handle': '53f43a5b-3836-4e9b-aa71-64ea501b6523'},
+    'ExecuteManagedTable': {'scopeId': 21, 'sql': 'INSERT INTO data VALUES (1)', 'expectedRevision': 1, 'operationId': 'stock-update'},
+    'ExportManagedTable': {'scopeId': 21, 'tableId': '23f43a5b-3836-4e9b-aa71-64ea501b6523'},
+    'ReadManagedTable': {'scopeId': 21, 'sql': 'SELECT * FROM data'},
+    'ManagedTable': {'id': '23f43a5b-3836-4e9b-aa71-64ea501b6523', 'name': 'Inventory', 'sqlName': 'inventory',
+                     'revision': 1, 'columns': [], 'rowCount': 0, 'contextItemUid': 'table-inventory', 'canManage': True},
+    'ManagedTableDownload': {'csv': 'id\n1\n', 'revision': 2, 'expiresAt': '2030-01-01T00:00:00Z'},
+    'ManagedTableExport': {'id': '23f43a5b-3836-4e9b-aa71-64ea501b6523', 'handle': '53f43a5b-3836-4e9b-aa71-64ea501b6523',
+                           'revision': 2, 'expiresAt': '2030-01-01T00:00:00Z'},
+    'ManagedTableQueryResult': {'results': [{'columns': [{'name': 'id', 'type': 'INTEGER'}], 'rows': [[None]], 'truncated': False}], 'revision': 2},
     'WorkflowWebhook': {'endpointPath': '/api/v1/workflows/42/webhook/receive?orgId=org_example', 'configured': True, 'active': True},
     'WorkflowWebhookSecret': {'endpointPath': '/api/v1/workflows/42/webhook/receive?orgId=org_example', 'configured': True, 'active': True, 'secret': 'modus_wh_example'},
     'ConnectionSetup': {'platform': 'snowflake', 'name': 'Snowflake', 'description': 'Warehouse', 'supportsScopedAccess': True, 'preferencesRequired': True, 'methods': []},

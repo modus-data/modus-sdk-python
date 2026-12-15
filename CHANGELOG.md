@@ -21,6 +21,8 @@ release, including pre-1.0 (`0.x`) releases.
 - A scoped Context item read can include optional `file` metadata and processing status for an uploaded file. (CU-z93r0bdnuq)
 - Connection setup, workspace access and discovery responses now report remaining setup steps and whether the connection is configured for Context mining.
 - Context items carry `entityType`, `integration` and `managedBy` as stored, and `canDelete` and `canMove` saying whether deleting or moving the item is expected to succeed for the caller (they do not check the `context:write` scope those operations require). Deleting a dashboard's Context item deletes the dashboard and attempts to delete its alert Workflows. (CU-z93r0be33v)
+- Create, list, query, edit, and export managed tables with `client.tables` from either client. Queries can join other readable tables by SQL name and return the source revisions.
+- Dashboard tiles and dashboard elements accept an optional `managed_table` reference (`managedTable` in JSON). Pass the table ID `table_id` (`tableId`), the published scope ID `scope_id` (`scopeId`), and optional `join_tables` (`joinTables`) to query additional tables.
 - `scopes.apply_selection_ops` accepts `connectionId: "custom"` for `setConnectionPreferences` and `removeConnection`: a scope's custom context is selected as one preferences entry, and `mode: "all"` also covers custom sources pushed later. (CU-z93r0be2zw)
 - Manage organization-wide integration tool exclusions separately for personal and workspace connections through the security resource. Empty exclusions restore access to every tool.
 

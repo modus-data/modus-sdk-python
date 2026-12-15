@@ -35,6 +35,7 @@ from .resources import (
     AsyncModusResource,
     AsyncScopesResource,
     AsyncSuggestionsResource,
+    AsyncTablesResource,
     AsyncWorkflowsResource,
     CompletionsResource,
     ConnectionsResource,
@@ -43,6 +44,7 @@ from .resources import (
     ModusResource,
     ScopesResource,
     SuggestionsResource,
+    TablesResource,
     WorkflowsResource,
 )
 
@@ -128,6 +130,7 @@ class Modus:
         self.connections: ConnectionsResource = ConnectionsResource(self._http, self._config)
         self.completions: CompletionsResource = CompletionsResource(self._http, self._config)
         self.suggestions: SuggestionsResource = SuggestionsResource(self._http, self._config)
+        self.tables: TablesResource = TablesResource(self._http, self._config)
         self.ingested_data: IngestedDataResource = IngestedDataResource(
             self._http, self._config
         )
@@ -230,6 +233,7 @@ class AsyncModus:
         self.suggestions: AsyncSuggestionsResource = AsyncSuggestionsResource(
             self._http, self._config
         )
+        self.tables: AsyncTablesResource = AsyncTablesResource(self._http, self._config)
         self.ingested_data: AsyncIngestedDataResource = AsyncIngestedDataResource(
             self._http, self._config
         )

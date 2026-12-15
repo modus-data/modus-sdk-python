@@ -5,6 +5,7 @@ from .ingested_data import AsyncIngestedDataResource, IngestedDataResource
 from .modus import AsyncModusResource, ModusResource
 from .scopes import AsyncScopesResource, ScopesResource
 from .suggestions import AsyncSuggestionsResource, SuggestionsResource
+from .tables import AsyncTablesResource, TablesResource
 from .workflows import AsyncWorkflowsResource, WorkflowsResource
 
 __all__ = [
@@ -16,6 +17,7 @@ __all__ = [
     "AsyncModusResource",
     "AsyncScopesResource",
     "AsyncSuggestionsResource",
+    "AsyncTablesResource",
     "AsyncWorkflowsResource",
     "ConnectionsResource",
     "ContextResource",
@@ -23,5 +25,6 @@ __all__ = [
     "ModusResource",
     "ScopesResource",
     "SuggestionsResource",
+    "TablesResource",
     "WorkflowsResource",
 ]

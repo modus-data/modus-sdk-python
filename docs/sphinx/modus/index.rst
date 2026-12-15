@@ -26,6 +26,7 @@ Operational writes such as ``client.ingested_data.upload()`` stay on ``Modus``.
    chat
    suggestions
    ingested-data
+   tables
 
 .. autoclass:: modus.Modus
    :members:
