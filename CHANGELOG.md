@@ -11,6 +11,7 @@ release, including pre-1.0 (`0.x`) releases.
 
 ### Added
 
+- Manage the tenant directory and name a tenant in the chat message when using a guided scope. Guidance leaves data access unchanged.
 - Workflow agent steps accept `data.agent.timeoutMinutes` from 1 to 60 whole minutes. The default is 20 minutes.
 - `gpt-6.3-astra` and `muse-ember-1.1` models. The chat request `model` enum accepts both ids.
 - Scope instructions can target groups and email addresses, with exclusions for overlapping audiences. Scope use permissions still apply.

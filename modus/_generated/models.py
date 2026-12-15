@@ -3237,6 +3237,7 @@ class InternalDomain(RootModel[str]):
 
 class OrganizationSettingsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenant_guidance_enabled: bool
     data_classification: DataClassification
     integration_tool_exclusions: list[IntegrationToolExclusion] = Field(..., max_length=100000)
     internal_domains: list[InternalDomain]
@@ -3685,6 +3686,22 @@ class SaveMcpServerResponseDto(BaseModel):
     )
 
 
+class SaveScopeTenantDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenant_id: UUID | None = Field(
+        None,
+        alias='tenantId',
+        description='Omit to create. Supply together with expectedRevision to edit or archive.',
+    )
+    expected_revision: int | None = Field(None, alias='expectedRevision')
+    tenant_name: str = Field(..., alias='tenantName')
+    values: dict[str, str] = Field(
+        ...,
+        description='Text by column key. Empty text clears a cell. Omitted cells are unchanged.',
+    )
+    archived: bool | None = None
+
+
 class SaveWorkspaceAccessPreferencesResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     setup_complete: bool | None = Field(
@@ -3803,6 +3820,54 @@ class ScopeInterfaceDto(BaseModel):
 class ScopeMcpInterfaceType(str, Enum):
     __str__ = str.__str__
     mcp = 'mcp'
+
+
+class ScopeTenantColumnDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    key: str = Field(
+        ..., description='Stable mention key, e.g. internal_org_id. tenant_name is reserved.'
+    )
+    label: str
+    position: int
+    archived: bool | None = Field(
+        None, description='Archive this column if no scope references it.'
+    )
+
+
+class ScopeTenantDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenant_id: UUID = Field(..., alias='tenantId')
+    tenant_name: str = Field(..., alias='tenantName')
+    revision: int
+    values: dict[str, str] = Field(..., description='Text values by active column key.')
+
+
+class ScopeTenantOptionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenant_id: UUID = Field(..., alias='tenantId')
+    tenant_name: str = Field(..., alias='tenantName')
+
+
+class ScopeTenantOptionsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    required: bool
+    bound_tenant: ScopeTenantOptionDto | None = Field(None, alias='boundTenant')
+    tenants: list[ScopeTenantOptionDto]
+    columns: list[ScopeTenantColumnDto]
+    next_page_token: str | None = Field(None, alias='nextPageToken')
+
+
+class ScopeTenantPageDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenants: list[ScopeTenantDto]
+    columns: list[ScopeTenantColumnDto]
+    next_page_token: str | None = Field(None, alias='nextPageToken')
+
+
+class ScopeTenantWriteResultDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: UUID = Field(..., description='Stable identifier of the saved tenant or column.')
+    revision: int | None = Field(None, description='Current revision after a tenant row write.')
 
 
 class ScopeUserContentKind(str, Enum):
