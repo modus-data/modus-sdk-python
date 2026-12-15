@@ -1708,6 +1708,10 @@ class DashboardElementLayoutDto(BaseModel):
     y: int = Field(..., description='Top row, starting at 0.', ge=0)
     w: int = Field(..., description='Width in grid columns.', ge=1, le=12)
     h: int = Field(..., description='Height in grid rows.', ge=1)
+    sticky: bool | None = Field(
+        None,
+        description='Set true on a filter to keep it in the top bar across tabs while scrolling. The grid coordinates apply when the filter returns to the grid. Defaults to false.',
+    )
 
 
 class Option(RootModel[str]):
