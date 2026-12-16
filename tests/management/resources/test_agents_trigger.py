@@ -6,7 +6,12 @@ import httpx
 import respx
 from modus.management import ModusManagement
 from modus.management.types.agents import Agent
-from modus.management.types.triggers import AgentTrigger, parse_trigger
+from modus.management.types.triggers import (
+    AgentTrigger,
+    AppEventFilter,
+    dump_trigger,
+    parse_trigger,
+)
 
 BASE = "https://api.modus.com"
 
@@ -63,3 +68,22 @@ def test_agents_get_parses_trigger() -> None:
     trigger = parse_trigger(agent.variation.trigger)
     assert trigger is not None
     assert trigger.trigger_type == "manual"
+
+
+def test_app_event_round_trip() -> None:
+    connection = "8f323398-f125-4c18-867c-a3bbf6484679"
+    trigger = AgentTrigger.app_event(
+        connection,
+        "issue.created",
+        filters=[AppEventFilter(field="repository", operator="equals", value="512")],
+    )
+    raw = dump_trigger(trigger)
+    assert raw == {
+        "trigger_type": "app_event",
+        "app_event": {
+            "connection_id": connection,
+            "event_key": "issue.created",
+            "filters": [{"field": "repository", "operator": "equals", "value": "512"}],
+        },
+    }
+    assert parse_trigger(raw) == trigger

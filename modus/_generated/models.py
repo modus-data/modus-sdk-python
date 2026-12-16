@@ -209,6 +209,28 @@ class ApiErrorStatus(str, Enum):
     deadline_exceeded = 'DEADLINE_EXCEEDED'
 
 
+class Operator(str, Enum):
+    __str__ = str.__str__
+    equals = 'equals'
+    contains = 'contains'
+
+
+class AppEventFilterDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    field: str = Field(..., description='Filter key from the event definition.')
+    operator: Operator
+    value: str = Field(..., description='Stable option ID or literal text.')
+
+
+class AppEventTriggerDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    connection_id: UUID = Field(..., description='The workspace connection receiving this event.')
+    event_key: str = Field(..., description='Event key advertised by the connection.')
+    filters: list[AppEventFilterDto] = Field(
+        ..., description='Every filter must match for a run to start.'
+    )
+
+
 class ApproveAutomationRunStepDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     option_id: str = Field(
@@ -4808,6 +4830,7 @@ class TriggerType(str, Enum):
     slack = 'slack'
     manual = 'manual'
     email = 'email'
+    app_event = 'app_event'
 
 
 class SenderPolicy(str, Enum):
@@ -5469,6 +5492,12 @@ class WorkflowEmailAddressStatus(str, Enum):
     disabled = 'disabled'
 
 
+class WorkflowEventFieldType(str, Enum):
+    __str__ = str.__str__
+    id = 'id'
+    string = 'string'
+
+
 class WorkflowNodePositionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     x: float = Field(..., examples=[0])
@@ -5790,6 +5819,7 @@ class RunSource(str, Enum):
     dashboard_assistant = 'dashboard_assistant'
     email = 'email'
     webhook = 'webhook'
+    app_event = 'app_event'
     other = 'other'
 
 
@@ -8304,7 +8334,7 @@ class TriggerDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     trigger_type: TriggerType = Field(
         ...,
-        description='Trigger kind. `schedule` and `email` carry a nested payload; the rest are opaque.',
+        description='Trigger kind. `schedule`, `email` and `app_event` carry a nested payload; the rest are opaque.',
         examples=['schedule'],
     )
     schedule: TriggerScheduleDto | None = Field(
@@ -8314,6 +8344,9 @@ class TriggerDto(BaseModel):
     email: TriggerEmailDto | None = Field(
         None,
         description='Sender policy. Required when trigger_type=email. Null for every other trigger.',
+    )
+    app_event: AppEventTriggerDto | None = Field(
+        None, description='Required for an app_event trigger.'
     )
 
 
@@ -8380,6 +8413,16 @@ class UsageEntityDto(BaseModel):
     )
 
 
+class WorkflowEventFieldDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    key: str
+    title: str
+    type: WorkflowEventFieldType
+    required: bool
+    picker: str | None = None
+    operators: list[str]
+
+
 class WorkflowNodeDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: str = Field(..., description='Stable node id, unique within the graph.', examples=['1'])
@@ -8430,7 +8473,7 @@ class WorkflowTriggerResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     trigger_type: TriggerType = Field(
         ...,
-        description='Trigger kind. `schedule` and `email` carry a nested payload; the rest are opaque.',
+        description='Trigger kind. `schedule`, `email` and `app_event` carry a nested payload; the rest are opaque.',
         examples=['schedule'],
     )
     schedule: WorkflowTriggerScheduleResponseDto | None = Field(
@@ -8440,6 +8483,9 @@ class WorkflowTriggerResponseDto(BaseModel):
     email: TriggerEmailDto | None = Field(
         None,
         description='Sender policy. Present when trigger_type=email. Null for every other trigger.',
+    )
+    app_event: AppEventTriggerDto | None = Field(
+        None, description='Event binding. Null if its connection was deleted.'
     )
 
 
@@ -8694,7 +8740,7 @@ class AgentVariationDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     trigger: WorkflowTriggerResponseDto | None = Field(
         None,
-        description='`trigger_type` is `schedule`, `webhook`, `api`, `slack`, `email`, or `manual`. `schedule` is present only for a schedule trigger. Null until a trigger is saved.',
+        description='`trigger_type` is `schedule`, `webhook`, `api`, `slack`, `email`, `app_event`, or `manual`. `schedule` is present only for a schedule trigger. Null until a trigger is saved.',
     )
     workflow_structure: WorkflowStructureResponseDto | None = Field(
         None,
@@ -9827,6 +9873,18 @@ class WorkflowDto(BaseModel):
         alias='dashboardAlert',
         description='Set when a dashboard KPI alert generated this workflow. Changing its definition requires disconnectDashboardAlert.',
     )
+
+
+class WorkflowEventDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    key: str
+    title: str
+    filters: list[WorkflowEventFieldDto]
+
+
+class WorkflowEventsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    workflow_events: list[WorkflowEventDto] = Field(..., alias='workflowEvents')
 
 
 class WorkflowRunAttachmentDto(BaseModel):

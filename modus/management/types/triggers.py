@@ -170,7 +170,34 @@ class EmailTrigger(BaseModel):
     email: TriggerEmail
 
 
+class AppEventFilter(BaseModel):
+    """One literal condition from the connected app's event catalog."""
+
+    model_config = ConfigDict(extra="forbid")
+    field: str
+    operator: Literal["equals", "contains"]
+    value: str
+
+
+class AppEventBinding(BaseModel):
+    """A saved connection, event key and its required matches."""
+
+    model_config = ConfigDict(extra="forbid")
+    connection_id: str
+    event_key: str
+    filters: List[AppEventFilter]
+
+
+class AppEventTrigger(BaseModel):
+    """Run when a matching event arrives on a workspace connection."""
+
+    model_config = ConfigDict(extra="forbid")
+    trigger_type: Literal["app_event"] = "app_event"
+    app_event: Optional[AppEventBinding]
+
+
 AgentTriggerValue = Union[
+    AppEventTrigger,
     ScheduleTrigger,
     ManualTrigger,
     WebhookTrigger,
@@ -219,6 +246,11 @@ def parse_trigger(raw: object) -> Optional[AgentTriggerValue]:
                 **dto.schedule.model_dump(by_alias=False)
             ),
         )
+    if trigger_type == "app_event":
+        binding = dto.app_event
+        return AppEventTrigger(
+            app_event=AppEventBinding.model_validate(binding.model_dump(mode="json", by_alias=False)) if binding else None
+        )
     if trigger_type == "manual":
         return ManualTrigger()
     if trigger_type == "webhook":
@@ -250,6 +282,16 @@ class AgentTrigger:
     def manual(cls) -> ManualTrigger:
         """Run the workflow only when started manually."""
         return ManualTrigger()
+
+    @classmethod
+    def app_event(
+        cls, connection_id: str, event_key: str, *,
+        filters: Optional[List[AppEventFilter]] = None,
+    ) -> AppEventTrigger:
+        """Run on an event advertised by the connection. All filters must match."""
+        return AppEventTrigger(app_event=AppEventBinding(
+            connection_id=connection_id, event_key=event_key, filters=filters or [],
+        ))
 
     @classmethod
     def webhook(cls) -> WebhookTrigger:

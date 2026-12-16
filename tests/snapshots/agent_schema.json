@@ -344,7 +344,7 @@
             }
           ],
           "default": null,
-          "description": "`trigger_type` is `schedule`, `webhook`, `api`, `slack`, `email`, or `manual`. `schedule` is present only for a schedule trigger. Null until a trigger is saved."
+          "description": "`trigger_type` is `schedule`, `webhook`, `api`, `slack`, `email`, `app_event`, or `manual`. `schedule` is present only for a schedule trigger. Null until a trigger is saved."
         },
         "workflowStructure": {
           "anyOf": [
@@ -372,6 +372,60 @@
         }
       },
       "title": "AgentVariationDto",
+      "type": "object"
+    },
+    "AppEventFilterDto": {
+      "properties": {
+        "field": {
+          "description": "Filter key from the event definition.",
+          "title": "Field",
+          "type": "string"
+        },
+        "operator": {
+          "$ref": "#/$defs/Operator"
+        },
+        "value": {
+          "description": "Stable option ID or literal text.",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "operator",
+        "value"
+      ],
+      "title": "AppEventFilterDto",
+      "type": "object"
+    },
+    "AppEventTriggerDto": {
+      "properties": {
+        "connectionId": {
+          "description": "The workspace connection receiving this event.",
+          "format": "uuid",
+          "title": "Connectionid",
+          "type": "string"
+        },
+        "eventKey": {
+          "description": "Event key advertised by the connection.",
+          "title": "Eventkey",
+          "type": "string"
+        },
+        "filters": {
+          "description": "Every filter must match for a run to start.",
+          "items": {
+            "$ref": "#/$defs/AppEventFilterDto"
+          },
+          "title": "Filters",
+          "type": "array"
+        }
+      },
+      "required": [
+        "connectionId",
+        "eventKey",
+        "filters"
+      ],
+      "title": "AppEventTriggerDto",
       "type": "object"
     },
     "Frequency": {
@@ -424,6 +478,14 @@
       },
       "title": "ModelSettingsDto",
       "type": "object"
+    },
+    "Operator": {
+      "enum": [
+        "equals",
+        "contains"
+      ],
+      "title": "Operator",
+      "type": "string"
     },
     "PendingOwnershipTransferDto": {
       "properties": {
@@ -552,7 +614,8 @@
         "api",
         "slack",
         "manual",
-        "email"
+        "email",
+        "app_event"
       ],
       "title": "TriggerType",
       "type": "string"
@@ -766,7 +829,7 @@
       "properties": {
         "triggerType": {
           "$ref": "#/$defs/TriggerType",
-          "description": "Trigger kind. `schedule` and `email` carry a nested payload; the rest are opaque.",
+          "description": "Trigger kind. `schedule`, `email` and `app_event` carry a nested payload; the rest are opaque.",
           "examples": [
             "schedule"
           ]
@@ -794,6 +857,18 @@
           ],
           "default": null,
           "description": "Sender policy. Present when trigger_type=email. Null for every other trigger."
+        },
+        "appEvent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AppEventTriggerDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Event binding. Null if its connection was deleted."
         }
       },
       "required": [

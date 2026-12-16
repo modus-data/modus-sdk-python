@@ -29,6 +29,7 @@ from modus._generated.models import (
     SlackChannelsResponseDto,
     SlackConnectionRulesResponseDto,
     TriggerOrchestratorResponseDto,
+    WorkflowEventsDto,
     WorkspaceTreeDisplayLabelsResponseDto,
     WorkspaceTreePageResponseDto,
 )
@@ -351,6 +352,29 @@ class _ConnectionsResourceBase:
         )
         return RenameConnectionResponseDto.model_validate(raw)
 
+    def list_workflow_events(self, *, platform: str) -> WorkflowEventsDto:
+        """
+        List platform workflow events.
+
+        Returns the event definitions and filters for a platform. Connection eligibility is checked
+        when choosing filter values and saving a trigger.
+
+        **Requires:** ``context:read``
+
+        Args:
+            platform: Platform key.
+        """
+        query: dict = {"platform": platform}
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionCapabilitiesController_workflowEvents",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return WorkflowEventsDto.model_validate(raw)
+
     def list_tree_children(
         self,
         connection_id: Union[int, str],
@@ -359,6 +383,7 @@ class _ConnectionsResourceBase:
         cursor: Optional[str] = None,
         page_size: Optional[int] = None,
         parent: Optional[str] = None,
+        allowed_only: Optional[bool] = None,
     ) -> WorkspaceTreePageResponseDto:
         """
         List workspace tree children.
@@ -369,6 +394,8 @@ class _ConnectionsResourceBase:
             object_type: The tree family whose nodes are listed.
             cursor: Continuation token from a previous page.
             parent: Typed id-path of the parent node; omit for the roots.
+            allowed_only: Limit items to saved workspace preferences. Continue with nextCursor even
+                when a page is empty.
         """
         validate_id(connection_id, name="connection_id")
         query: dict = {"objectType": object_type}
@@ -378,6 +405,8 @@ class _ConnectionsResourceBase:
             query["pageSize"] = page_size
         if parent is not None:
             query["parent"] = parent
+        if allowed_only is not None:
+            query["allowedOnly"] = allowed_only
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -1433,6 +1462,29 @@ class _AsyncConnectionsResourceBase:
         )
         return RenameConnectionResponseDto.model_validate(raw)
 
+    async def list_workflow_events(self, *, platform: str) -> WorkflowEventsDto:
+        """
+        List platform workflow events.
+
+        Returns the event definitions and filters for a platform. Connection eligibility is checked
+        when choosing filter values and saving a trigger.
+
+        **Requires:** ``context:read``
+
+        Args:
+            platform: Platform key.
+        """
+        query: dict = {"platform": platform}
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionCapabilitiesController_workflowEvents",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return WorkflowEventsDto.model_validate(raw)
+
     async def list_tree_children(
         self,
         connection_id: Union[int, str],
@@ -1441,6 +1493,7 @@ class _AsyncConnectionsResourceBase:
         cursor: Optional[str] = None,
         page_size: Optional[int] = None,
         parent: Optional[str] = None,
+        allowed_only: Optional[bool] = None,
     ) -> WorkspaceTreePageResponseDto:
         """
         List workspace tree children.
@@ -1451,6 +1504,8 @@ class _AsyncConnectionsResourceBase:
             object_type: The tree family whose nodes are listed.
             cursor: Continuation token from a previous page.
             parent: Typed id-path of the parent node; omit for the roots.
+            allowed_only: Limit items to saved workspace preferences. Continue with nextCursor even
+                when a page is empty.
         """
         validate_id(connection_id, name="connection_id")
         query: dict = {"objectType": object_type}
@@ -1460,6 +1515,8 @@ class _AsyncConnectionsResourceBase:
             query["pageSize"] = page_size
         if parent is not None:
             query["parent"] = parent
+        if allowed_only is not None:
+            query["allowedOnly"] = allowed_only
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
