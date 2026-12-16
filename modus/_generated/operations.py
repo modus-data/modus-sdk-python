@@ -3385,6 +3385,17 @@ OPERATIONS: dict[str, OperationSpec] = {
         "response_schema": 'ScopeWriteApprovalsDto',
         "idempotent": False,
     },
+    "SecurityController_getFindingCounts": {
+        "method": "GET",
+        "path": '/api/v1/security/finding-counts',
+        "service": 'modus-api',
+        "server_url": 'https://api.getmodus.com',
+        "path_params": (),
+        "query_params": (),
+        "request_schema": None,
+        "response_schema": 'LevelCountsDto',
+        "idempotent": False,
+    },
     "SecurityController_getSummary": {
         "method": "GET",
         "path": '/api/v1/security/summary',

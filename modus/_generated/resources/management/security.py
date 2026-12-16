@@ -5,6 +5,7 @@ from __future__ import annotations
 from modus._config import ModusConfig
 from modus._generated.models import (
     GroupAccessResponseDto,
+    LevelCountsDto,
     SecuritySummaryDto,
     SensitivityOverridesResponseDto,
     ToolAccessDto,
@@ -22,6 +23,27 @@ class _SecurityResourceBase:
     def __init__(self, http: HttpClient, config: ModusConfig) -> None:
         self._http = http
         self._config = config
+
+    def get_finding_counts(self) -> LevelCountsDto:
+        """
+        Get sensitive and flagged item counts.
+
+        Returns distinct Context item counts after applying organization classification overrides.
+        An item with both sensitive and flagged findings counts once in each total.
+
+        **Requires:** ``security:read``
+
+        Example:
+            >>> mgmt.security.get_finding_counts()
+        """
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "SecurityController_getFindingCounts",
+            ),
+            self._config.max_retries,
+        )
+        return LevelCountsDto.model_validate(raw)
 
     def get_summary(self) -> SecuritySummaryDto:
         """
@@ -207,6 +229,24 @@ class _AsyncSecurityResourceBase:
     def __init__(self, http: AsyncHttpClient, config: ModusConfig) -> None:
         self._http = http
         self._config = config
+
+    async def get_finding_counts(self) -> LevelCountsDto:
+        """
+        Get sensitive and flagged item counts.
+
+        Returns distinct Context item counts after applying organization classification overrides.
+        An item with both sensitive and flagged findings counts once in each total.
+
+        **Requires:** ``security:read``
+        """
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "SecurityController_getFindingCounts",
+            ),
+            self._config.max_retries,
+        )
+        return LevelCountsDto.model_validate(raw)
 
     async def get_summary(self) -> SecuritySummaryDto:
         """
