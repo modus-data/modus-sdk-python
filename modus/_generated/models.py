@@ -2281,7 +2281,7 @@ class EvaluationRunWithResultsDto(BaseModel):
     triggered_by_user_id: str | None = Field(
         None,
         alias='triggeredByUserId',
-        description='The user, or service account (sat_…), that started a manual run. Null for a scheduled run, and for a run whose starter was not recorded.',
+        description='The user, or service account (sat_…), that started a manual run, or the scope owner a scheduled run ran as. Null when the run recorded nobody.',
     )
     results: list[EvaluationResultDto] = Field(
         ..., description='Per-case results of the cases judged so far'
@@ -7139,7 +7139,7 @@ class EvaluationRunDto(BaseModel):
     triggered_by_user_id: str | None = Field(
         None,
         alias='triggeredByUserId',
-        description='The user, or service account (sat_…), that started a manual run. Null for a scheduled run, and for a run whose starter was not recorded.',
+        description='The user, or service account (sat_…), that started a manual run, or the scope owner a scheduled run ran as. Null when the run recorded nobody.',
     )
 
 
