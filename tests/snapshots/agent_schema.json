@@ -434,7 +434,8 @@
         "daily",
         "weekly",
         "monthly",
-        "custom"
+        "custom",
+        "once"
       ],
       "title": "Frequency",
       "type": "string"
@@ -897,11 +898,38 @@
             }
           ],
           "default": null,
-          "description": "Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom.",
+          "description": "Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom and once.",
           "examples": [
             "09:00"
           ],
           "title": "Timeofday"
+        },
+        "runAt": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.",
+          "title": "Runat"
+        },
+        "autoRemove": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For once only. Remove the Workflow after its scheduled run succeeds. Defaults to false. Run history remains available.",
+          "title": "Autoremove"
         },
         "timezone": {
           "description": "IANA timezone identifier.",

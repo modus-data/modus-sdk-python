@@ -4906,6 +4906,7 @@ class Frequency(str, Enum):
     weekly = 'weekly'
     monthly = 'monthly'
     custom = 'custom'
+    once = 'once'
 
 
 class Weekday(str, Enum):
@@ -4924,9 +4925,17 @@ class TriggerScheduleDto(BaseModel):
     frequency: Frequency = Field(..., description='Cadence of the schedule.', examples=['daily'])
     time_of_day: str | None = Field(
         None,
-        description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom.',
+        description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom and once.',
         examples=['09:00'],
         pattern='^([01]\\d|2[0-3]):[0-5]\\d$',
+    )
+    run_at: AwareDatetime | None = Field(
+        None,
+        description='Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.',
+    )
+    auto_remove: bool | None = Field(
+        None,
+        description='For once only. Remove the Workflow after its scheduled run succeeds. Defaults to false. Run history remains available.',
     )
     timezone: str = Field(..., description='IANA timezone identifier.', examples=['UTC'])
     weekdays: list[Weekday] | None = Field(
@@ -5548,9 +5557,17 @@ class WorkflowTriggerScheduleResponseDto(BaseModel):
     frequency: Frequency = Field(..., description='Cadence of the schedule.', examples=['daily'])
     time_of_day: str | None = Field(
         None,
-        description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom.',
+        description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom and once.',
         examples=['09:00'],
         pattern='^([01]\\d|2[0-3]):[0-5]\\d$',
+    )
+    run_at: AwareDatetime | None = Field(
+        None,
+        description='Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.',
+    )
+    auto_remove: bool | None = Field(
+        None,
+        description='For once only. Remove the Workflow after its scheduled run succeeds. Defaults to false. Run history remains available.',
     )
     timezone: str = Field(..., description='IANA timezone identifier.', examples=['UTC'])
     weekdays: list[Weekday] | None = Field(

@@ -1,16 +1,17 @@
 """Agent trigger types — Option B (Pydantic models + factories)."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
 from modus._generated.models import TriggerDto
 
 from ..._exceptions import ValidationError
 
-ScheduleFrequency = Literal["hourly", "daily", "weekly", "monthly", "custom"]
+ScheduleFrequency = Literal["hourly", "daily", "weekly", "monthly", "custom", "once"]
 TriggerType = Literal["schedule", "webhook", "api", "slack", "manual", "email"]
 SenderPolicy = Literal["allowlist", "any"]
 Weekday = Literal[
@@ -39,6 +40,14 @@ class TriggerSchedule(BaseModel):
         default=None,
         description="24-hour HH:MM. Required for hourly, daily, weekly, and monthly.",
     )
+    run_at: Optional[AwareDatetime] = Field(
+        default=None,
+        description="For once, a future timestamp with a UTC offset.",
+    )
+    auto_remove: Optional[bool] = Field(
+        default=None,
+        description="Remove after a successful one-time run. Defaults to false. History remains available.",
+    )
     weekdays: Optional[List[Weekday]] = Field(
         default=None,
         description="Required when frequency is weekly.",
@@ -61,6 +70,11 @@ class TriggerSchedule(BaseModel):
     @model_validator(mode="after")
     def _validate_cadence(self) -> TriggerSchedule:
         freq = self.frequency
+        if freq == "once":
+            if self.run_at is None:
+                raise ValueError("run_at is required when frequency is 'once'")
+        elif self.run_at is not None or self.auto_remove:
+            raise ValueError("Only frequency 'once' can specify run_at or enable auto_remove")
         if freq in ("hourly", "daily", "weekly", "monthly") and not self.time_of_day:
             raise ValueError(f"time_of_day is required when frequency is {freq!r}")
         if freq == "weekly" and not self.weekdays:
@@ -222,7 +236,7 @@ def dump_trigger(value: Optional[TriggerInput]) -> Optional[Dict[str, Any]]:
     # The agents API validates the trigger blob with snake_case keys
     # (trigger_type, schedule.time_of_day, ...), unlike the camelCase top-level
     # body. Dump by field name so AgentTrigger.* matches TriggerDto.
-    return value.model_dump(by_alias=False, exclude_none=True)
+    return value.model_dump(mode="json", by_alias=False, exclude_none=True)
 
 
 def parse_trigger(raw: object) -> Optional[AgentTriggerValue]:
@@ -325,6 +339,23 @@ class AgentTrigger:
             email=TriggerEmail(
                 sender_policy="any" if any_sender else "allowlist",
                 allowed_senders=list(allowed_senders or []),
+            )
+        )
+
+    @classmethod
+    def schedule_once(
+        cls, *, run_at: datetime, timezone: str, auto_remove: bool = False
+    ) -> ScheduleTrigger:
+        """Run the workflow once at a specific instant.
+
+        Args:
+            run_at: Future timezone-aware datetime with an explicit UTC offset.
+            timezone: IANA timezone name used to display the time.
+            auto_remove: Remove the workflow after success while keeping run history.
+        """
+        return ScheduleTrigger(
+            schedule=TriggerSchedule(
+                frequency="once", run_at=run_at, timezone=timezone, auto_remove=auto_remove
             )
         )
 
