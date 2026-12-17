@@ -4922,7 +4922,11 @@ class Weekday(str, Enum):
 
 class TriggerScheduleDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    frequency: Frequency = Field(..., description='Cadence of the schedule.', examples=['daily'])
+    frequency: Frequency = Field(
+        ...,
+        description='How often the Workflow runs. For "once", a successful scheduled run removes the Workflow and preserves run history.',
+        examples=['daily'],
+    )
     time_of_day: str | None = Field(
         None,
         description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom and once.',
@@ -4932,10 +4936,6 @@ class TriggerScheduleDto(BaseModel):
     run_at: AwareDatetime | None = Field(
         None,
         description='Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.',
-    )
-    auto_remove: bool | None = Field(
-        None,
-        description='For once only. Remove the Workflow after its scheduled run succeeds. Defaults to false. Run history remains available.',
     )
     timezone: str = Field(..., description='IANA timezone identifier.', examples=['UTC'])
     weekdays: list[Weekday] | None = Field(
@@ -5554,7 +5554,11 @@ class WorkflowRunSkippedAttachmentReason(str, Enum):
 
 class WorkflowTriggerScheduleResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    frequency: Frequency = Field(..., description='Cadence of the schedule.', examples=['daily'])
+    frequency: Frequency = Field(
+        ...,
+        description='How often the Workflow runs. For "once", a successful scheduled run removes the Workflow and preserves run history.',
+        examples=['daily'],
+    )
     time_of_day: str | None = Field(
         None,
         description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom and once.',
@@ -5564,10 +5568,6 @@ class WorkflowTriggerScheduleResponseDto(BaseModel):
     run_at: AwareDatetime | None = Field(
         None,
         description='Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.',
-    )
-    auto_remove: bool | None = Field(
-        None,
-        description='For once only. Remove the Workflow after its scheduled run succeeds. Defaults to false. Run history remains available.',
     )
     timezone: str = Field(..., description='IANA timezone identifier.', examples=['UTC'])
     weekdays: list[Weekday] | None = Field(
