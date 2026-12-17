@@ -42,11 +42,7 @@ class TriggerSchedule(BaseModel):
     )
     run_at: Optional[AwareDatetime] = Field(
         default=None,
-        description="For once, a future timestamp with a UTC offset.",
-    )
-    auto_remove: Optional[bool] = Field(
-        default=None,
-        description="Remove after a successful one-time run. Defaults to false. History remains available.",
+        description="For once, a future timestamp with a UTC offset. Success removes the workflow and keeps run history.",
     )
     weekdays: Optional[List[Weekday]] = Field(
         default=None,
@@ -73,8 +69,8 @@ class TriggerSchedule(BaseModel):
         if freq == "once":
             if self.run_at is None:
                 raise ValueError("run_at is required when frequency is 'once'")
-        elif self.run_at is not None or self.auto_remove:
-            raise ValueError("Only frequency 'once' can specify run_at or enable auto_remove")
+        elif self.run_at is not None:
+            raise ValueError("Only frequency 'once' can specify run_at")
         if freq in ("hourly", "daily", "weekly", "monthly") and not self.time_of_day:
             raise ValueError(f"time_of_day is required when frequency is {freq!r}")
         if freq == "weekly" and not self.weekdays:
@@ -343,20 +339,17 @@ class AgentTrigger:
         )
 
     @classmethod
-    def schedule_once(
-        cls, *, run_at: datetime, timezone: str, auto_remove: bool = False
-    ) -> ScheduleTrigger:
+    def schedule_once(cls, *, run_at: datetime, timezone: str) -> ScheduleTrigger:
         """Run the workflow once at a specific instant.
+
+        A successful scheduled run removes the workflow and preserves run history.
 
         Args:
             run_at: Future timezone-aware datetime with an explicit UTC offset.
             timezone: IANA timezone name used to display the time.
-            auto_remove: Remove the workflow after success while keeping run history.
         """
         return ScheduleTrigger(
-            schedule=TriggerSchedule(
-                frequency="once", run_at=run_at, timezone=timezone, auto_remove=auto_remove
-            )
+            schedule=TriggerSchedule(frequency="once", run_at=run_at, timezone=timezone)
         )
 
     @classmethod

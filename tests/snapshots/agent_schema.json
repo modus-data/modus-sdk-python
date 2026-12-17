@@ -882,7 +882,7 @@
       "properties": {
         "frequency": {
           "$ref": "#/$defs/Frequency",
-          "description": "Cadence of the schedule.",
+          "description": "How often the Workflow runs. For \"once\", a successful scheduled run removes the Workflow and preserves run history.",
           "examples": [
             "daily"
           ]
@@ -917,19 +917,6 @@
           "default": null,
           "description": "Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.",
           "title": "Runat"
-        },
-        "autoRemove": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "For once only. Remove the Workflow after its scheduled run succeeds. Defaults to false. Run history remains available.",
-          "title": "Autoremove"
         },
         "timezone": {
           "description": "IANA timezone identifier.",
