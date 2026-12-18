@@ -340,6 +340,7 @@ class ArtifactKind(str, Enum):
     dashboard = 'dashboard'
     report = 'report'
     presentation = 'presentation'
+    data_app = 'data_app'
 
 
 class ArtifactPublishedResponseDto(BaseModel):
@@ -680,6 +681,7 @@ class CommentArtifactKind(str, Enum):
     dashboard = 'dashboard'
     report = 'report'
     presentation = 'presentation'
+    data_app = 'data_app'
 
 
 class CompleteMcpServerOAuthDto(BaseModel):
@@ -2079,6 +2081,7 @@ class DocumentArtifactKind(str, Enum):
     __str__ = str.__str__
     report = 'report'
     presentation = 'presentation'
+    data_app = 'data_app'
 
 
 class DownloadManagedTableDto(BaseModel):
