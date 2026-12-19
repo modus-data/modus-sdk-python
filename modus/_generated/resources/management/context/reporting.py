@@ -330,6 +330,7 @@ class _ContextReportingResourceBase:
         time_bucket: Optional[str] = None,
         created_within_hours: Optional[int] = None,
         sensitive_info_types: Optional[_List[str]] = None,
+        sensitivity_levels: Optional[_List[str]] = None,
         sensitive_info_type_limit: Optional[int] = None,
         sensitive_info_type_offset: Optional[int] = None,
         sensitive_info_type_search: Optional[str] = None,
@@ -354,6 +355,8 @@ class _ContextReportingResourceBase:
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
             created_within_hours: Count only items created in the last N hours.
+            sensitivity_levels: Match any selected sensitivity level. Non-sensitive requires a
+                completed inspection without sensitive or flagged findings.
             exclude_context_types: Leave out items of these context types. Repeat the parameter or
                 separate values with commas.
             source_kinds: Also match items people added (uploads) or Modus learned (learnings), in
@@ -396,6 +399,8 @@ class _ContextReportingResourceBase:
             query["createdWithinHours"] = created_within_hours
         if sensitive_info_types is not None:
             query["sensitiveInfoTypes"] = sensitive_info_types
+        if sensitivity_levels is not None:
+            query["sensitivityLevels"] = sensitivity_levels
         if sensitive_info_type_limit is not None:
             query["sensitiveInfoTypeLimit"] = sensitive_info_type_limit
         if sensitive_info_type_offset is not None:
@@ -435,6 +440,7 @@ class _ContextReportingResourceBase:
         topics: Optional[_List[str]] = None,
         time_bucket: Optional[str] = None,
         sensitive_info_types: Optional[_List[str]] = None,
+        sensitivity_levels: Optional[_List[str]] = None,
         exclude_context_types: Optional[_List[str]] = None,
     ) -> DataAssetsResponse:
         """
@@ -462,6 +468,8 @@ class _ContextReportingResourceBase:
             search: Case-insensitive substring search over display_name or path.
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
+            sensitivity_levels: Match any selected sensitivity level. Non-sensitive requires a
+                completed inspection without sensitive or flagged findings.
             exclude_context_types: Leave out items of these context types. Repeat the parameter or
                 separate values with commas.
 
@@ -500,6 +508,8 @@ class _ContextReportingResourceBase:
             query["timeBucket"] = time_bucket
         if sensitive_info_types is not None:
             query["sensitiveInfoTypes"] = sensitive_info_types
+        if sensitivity_levels is not None:
+            query["sensitivityLevels"] = sensitivity_levels
         if exclude_context_types is not None:
             query["excludeContextTypes"] = exclude_context_types
         raw = with_retry(
@@ -1024,6 +1034,7 @@ class _AsyncContextReportingResourceBase:
         time_bucket: Optional[str] = None,
         created_within_hours: Optional[int] = None,
         sensitive_info_types: Optional[_List[str]] = None,
+        sensitivity_levels: Optional[_List[str]] = None,
         sensitive_info_type_limit: Optional[int] = None,
         sensitive_info_type_offset: Optional[int] = None,
         sensitive_info_type_search: Optional[str] = None,
@@ -1048,6 +1059,8 @@ class _AsyncContextReportingResourceBase:
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
             created_within_hours: Count only items created in the last N hours.
+            sensitivity_levels: Match any selected sensitivity level. Non-sensitive requires a
+                completed inspection without sensitive or flagged findings.
             exclude_context_types: Leave out items of these context types. Repeat the parameter or
                 separate values with commas.
             source_kinds: Also match items people added (uploads) or Modus learned (learnings), in
@@ -1087,6 +1100,8 @@ class _AsyncContextReportingResourceBase:
             query["createdWithinHours"] = created_within_hours
         if sensitive_info_types is not None:
             query["sensitiveInfoTypes"] = sensitive_info_types
+        if sensitivity_levels is not None:
+            query["sensitivityLevels"] = sensitivity_levels
         if sensitive_info_type_limit is not None:
             query["sensitiveInfoTypeLimit"] = sensitive_info_type_limit
         if sensitive_info_type_offset is not None:
@@ -1126,6 +1141,7 @@ class _AsyncContextReportingResourceBase:
         topics: Optional[_List[str]] = None,
         time_bucket: Optional[str] = None,
         sensitive_info_types: Optional[_List[str]] = None,
+        sensitivity_levels: Optional[_List[str]] = None,
         exclude_context_types: Optional[_List[str]] = None,
     ) -> DataAssetsResponse:
         """
@@ -1153,6 +1169,8 @@ class _AsyncContextReportingResourceBase:
             search: Case-insensitive substring search over display_name or path.
             time_bucket: URL-encoded JSON ``{ lowerHours, upperHours }``. ``upperHours: null`` for
                 open-ended.
+            sensitivity_levels: Match any selected sensitivity level. Non-sensitive requires a
+                completed inspection without sensitive or flagged findings.
             exclude_context_types: Leave out items of these context types. Repeat the parameter or
                 separate values with commas.
 
@@ -1188,6 +1206,8 @@ class _AsyncContextReportingResourceBase:
             query["timeBucket"] = time_bucket
         if sensitive_info_types is not None:
             query["sensitiveInfoTypes"] = sensitive_info_types
+        if sensitivity_levels is not None:
+            query["sensitivityLevels"] = sensitivity_levels
         if exclude_context_types is not None:
             query["excludeContextTypes"] = exclude_context_types
         raw = await async_with_retry(

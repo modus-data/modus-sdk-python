@@ -4185,6 +4185,13 @@ class SourceKind(str, Enum):
     learnings = 'learnings'
 
 
+class SensitivityLevel(str, Enum):
+    __str__ = str.__str__
+    sensitive = 'sensitive'
+    flagged = 'flagged'
+    non_sensitive = 'non_sensitive'
+
+
 class SearchConversationsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     title_matches: list[ConversationSearchMatchDto] = Field(
@@ -4290,13 +4297,6 @@ class SensitivityDataAssetDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     connection_id: str
     path: list[str]
-
-
-class SensitivityLevel(str, Enum):
-    __str__ = str.__str__
-    sensitive = 'sensitive'
-    flagged = 'flagged'
-    non_sensitive = 'non_sensitive'
 
 
 class SensitivityOverrideDto(BaseModel):
@@ -7241,6 +7241,7 @@ class FilterCountsResponseDto(BaseModel):
     total_unique_topics: int | None = Field(None, alias='totalUniqueTopics')
     topic_total_count: int | None = Field(None, alias='topicTotalCount')
     sensitive_info_type_counts: dict[str, int] | None = Field(None, alias='sensitiveInfoTypeCounts')
+    sensitivity_level_counts: dict[str, int] | None = Field(None, alias='sensitivityLevelCounts')
     total_unique_sensitive_info_types: (
         int | None
     ) = Field(None, alias='totalUniqueSensitiveInfoTypes')
@@ -8126,6 +8127,11 @@ class SearchContextItemsRequestDto(BaseModel):
         le=2160,
     )
     sensitive_info_types: list[str] | None = Field(None, alias='sensitiveInfoTypes')
+    sensitivity_levels: list[SensitivityLevel] | None = Field(
+        None,
+        alias='sensitivityLevels',
+        description='Match any selected sensitivity level. Non-sensitive requires a completed inspection without sensitive or flagged findings.',
+    )
     query_structure: dict[str, Any] | None = Field(
         None,
         alias='queryStructure',
