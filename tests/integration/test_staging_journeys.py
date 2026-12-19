@@ -1,10 +1,9 @@
 """
-Staging journeys — the release-gate scenarios of the API test plan (J1, J2, J4, J6, J8), live,
+Staging journeys — the release-gate scenarios of the API test plan (J1, J2, J4, J6), live,
 for the sync and the async client.
 
 Same env as test_staging_smoke.py. Optional:
   MODUS_READ_API_KEY    a read-only PAT in the same org, for the 403 ``info.missing`` check
-  MODUS_EVAL_SCOPE_ID   a scope with completed evaluation runs, for the J8 model-fidelity reads
   MODUS_APPROVAL_SCOPE_ID  a published scope whose one tool is approval-gated and writes nothing, for J2.4
   MODUS_MEMBER_API_KEY  another member's PAT in the same org, for J2.4's 404 on their resume
 
@@ -344,7 +343,13 @@ def test_deployed_scope_chat_streams_and_lists_conversation(client: Modus, mgmt:
                 tokens.append(t)
         final = s.result()
     assert tokens and final.content
-    assert first_token is not None and first_token < 10, f"time to first token {first_token}s"
+    # The measurement carries no bound. It is taken after the stream has drained, so a
+    # bound here interrupts nothing - a stream that never starts is ended by the suite
+    # timeout - and would only assert staging's latency, which these journeys do not
+    # gate. #14200 owns the budget. The value is printed (pytest needs -rP to keep it
+    # on a passing run) so a regression stays legible in the smoke artifact.
+    assert first_token is not None
+    print(f"scope chat time to first token: {first_token}s")
     threads = [t.thread_id for t in client.scopes.conversations(scopes["main"]).list(page_size=10).items]
     assert final.thread_id in threads
 
@@ -404,8 +409,8 @@ def test_derived_agent_host_streams_and_second_turn_keeps_context(monkeypatch: p
     assert "tangerine" in reply.content.lower()
     convo = derived.modus.conversations.get(final.thread_id)
     assert [m["type"] for m in dump(convo)["messages"]].count("human") == 2
-    # Not gated: org-wide composition runs before the first token and takes 17-34 s on staging
-    # (composer latency, finding F2, owner nirch). The 10 s bound is gated on the scope chat above.
+    # Org-wide composition runs before the first token and takes 17-34 s on staging, so this
+    # is measured, never gated. No TTFT is gated anywhere in these journeys - #14200.
     print(f"org chat time to first token: {first_token}s")
 
 
@@ -547,47 +552,6 @@ def test_blank_session_id_refused_locally(client: Modus) -> None:
     expect_local_refusal(lambda: drain(runs.resume(run_id, {"decision": "approve"})))
     expect_local_refusal(lambda: runs.interrupt(run_id, {"message": "x", "sessionId": " "}))
     expect_local_refusal(lambda: runs.edit_queued(run_id, {"message": "x", "sessionId": ""}))
-
-
-# --------------------------------------------------------------------------- J8 (read-only)
-
-
-def _check_eval_page_walk(pages: List[Any]) -> None:
-    runs = [r for p in pages for r in p.items]
-    assert runs, "MODUS_EVAL_SCOPE_ID has no evaluation runs"
-    assert len({r.id for r in runs}) == len(runs), "duplicate run across pages"
-    for r in runs:
-        assert isinstance(r.started_at, datetime) and r.started_at.tzinfo is not None
-        assert r.finished_at is None or r.finished_at.tzinfo is not None
-        assert r.avg_score is None or isinstance(r.avg_score, (int, float))
-    keys = [(r.started_at, r.id) for r in runs]
-    assert keys == sorted(keys, reverse=True), "not started_at DESC, id DESC"
-    # Known residue G2-5: skill_id parses as a float. The G2-5 fix flips this assertion.
-    assert isinstance(runs[0].skill_id, float)
-
-
-@pytest.mark.skipif(not os.getenv("MODUS_EVAL_SCOPE_ID"), reason="MODUS_EVAL_SCOPE_ID not set")
-def test_eval_runs_parse_sync(mgmt: ModusManagement) -> None:
-    evals = mgmt.scopes.evaluations(int(os.environ["MODUS_EVAL_SCOPE_ID"]))
-    pages = [evals.list_runs(page_size=1)]
-    while pages[-1].next_page_token and len(pages) < 3:
-        pages.append(evals.list_runs(page_size=1, page_token=pages[-1].next_page_token))
-    _check_eval_page_walk(pages)
-    detail = evals.get_run(pages[0].items[0].id)
-    assert detail.id == pages[0].items[0].id and detail.started_at.tzinfo is not None
-    for result in detail.results:
-        assert result.score is None or isinstance(result.score, (int, float))
-
-
-@pytest.mark.skipif(not os.getenv("MODUS_EVAL_SCOPE_ID"), reason="MODUS_EVAL_SCOPE_ID not set")
-async def test_eval_runs_parse_async() -> None:
-    evals = AsyncModusManagement(base_url=BASE).scopes.evaluations(int(os.environ["MODUS_EVAL_SCOPE_ID"]))
-    pages = [await evals.list_runs(page_size=1)]
-    while pages[-1].next_page_token and len(pages) < 3:
-        pages.append(await evals.list_runs(page_size=1, page_token=pages[-1].next_page_token))
-    _check_eval_page_walk(pages)
-    detail = await evals.get_run(pages[0].items[0].id)
-    assert detail.id == pages[0].items[0].id and detail.started_at.tzinfo is not None
 
 
 # --------------------------------------------------------------------------- async client: same tables

@@ -14,7 +14,6 @@ from modus.management.types.evaluations import (
     EvaluationConfig,
     EvaluationRun,
     EvaluationRunWithResults,
-    TriggerEvaluationRunResponse,
     UpdateEvaluationConfig,
 )
 from modus.types.pagination import AsyncPage, Page
@@ -29,9 +28,6 @@ class _Operations(Protocol):
 
     @property
     def list_runs(self) -> str: ...
-
-    @property
-    def trigger_run(self) -> str: ...
 
     @property
     def update_config(self) -> str: ...
@@ -96,29 +92,6 @@ class _ScopesEvaluationsResourceBase:
             self._config.max_retries,
         )
         return EvaluationConfig.model_validate(raw)
-
-    def trigger_run(self) -> TriggerEvaluationRunResponse:
-        """
-        Trigger evaluation run.
-
-        Triggers a manual evaluation run for the scope. The run executes asynchronously.
-
-        **Requires:** ``scopes:write``
-
-        Returns:
-            Evaluation run accepted and queued. The run executes asynchronously; poll ``GET
-                /scopes/{id}/evaluations/runs/{runId}`` for status.
-        """
-        validate_id(self._scope_id, name="scope_id")
-        raw = with_retry(
-            lambda: invoke_operation(
-                self._http,
-                self._ops.trigger_run,
-                path_params={"id": self._scope_id},
-            ),
-            self._config.max_retries,
-        )
-        return TriggerEvaluationRunResponse.model_validate(raw)
 
     def list_runs(
         self,
@@ -246,29 +219,6 @@ class _AsyncScopesEvaluationsResourceBase:
             self._config.max_retries,
         )
         return EvaluationConfig.model_validate(raw)
-
-    async def trigger_run(self) -> TriggerEvaluationRunResponse:
-        """
-        Trigger evaluation run.
-
-        Triggers a manual evaluation run for the scope. The run executes asynchronously.
-
-        **Requires:** ``scopes:write``
-
-        Returns:
-            Evaluation run accepted and queued. The run executes asynchronously; poll ``GET
-                /scopes/{id}/evaluations/runs/{runId}`` for status.
-        """
-        validate_id(self._scope_id, name="scope_id")
-        raw = await async_with_retry(
-            lambda: invoke_operation_async(
-                self._http,
-                self._ops.trigger_run,
-                path_params={"id": self._scope_id},
-            ),
-            self._config.max_retries,
-        )
-        return TriggerEvaluationRunResponse.model_validate(raw)
 
     async def list_runs(
         self,

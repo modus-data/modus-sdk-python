@@ -14,11 +14,11 @@ SQL_CONNECTION_ID = "22222222-2222-4222-8222-222222222222"
 
 def test_integration_factory_emits_connection_slot():
     ts = Toolset.integration(
-        "slack", connection_id=CONNECTION_ID, actions=["SendMessage", "ListChannels"]
+        "slack", connection_id=CONNECTION_ID, actions=["send-message", "list-channels"]
     )
     assert ts.tools() == {
         "slack": {
-            "byConnection": {CONNECTION_ID: {"actions": ["SendMessage", "ListChannels"]}}
+            "byConnection": {CONNECTION_ID: {"actions": ["send-message", "list-channels"]}}
         }
     }
 
@@ -26,14 +26,14 @@ def test_integration_factory_emits_connection_slot():
 def test_integration_factory_with_rules():
     ts = Toolset.slack(
         connection_id=CONNECTION_ID,
-        actions=["SendMessage"],
+        actions=["send-message"],
         rules={"allowedChannelIds": ["C123"], "allowedChannelNames": {"C123": "General"}},
     )
     assert ts.tools() == {
         "slack": {
             "byConnection": {
                 CONNECTION_ID: {
-                    "actions": ["SendMessage"],
+                    "actions": ["send-message"],
                     "rules": {
                         "allowedChannelIds": ["C123"],
                         "allowedChannelNames": {"C123": "General"},
@@ -67,7 +67,7 @@ def test_shortcuts_require_and_preserve_connection_id(name):
 
 def test_integration_requires_connection_id_or_personal():
     with pytest.raises(ValueError, match="exactly one of connection_id and personal"):
-        Toolset.integration("slack", actions=["SendMessage"])
+        Toolset.integration("slack", actions=["send-message"])
 
 
 def test_personal_emits_the_personal_slot_beside_an_empty_by_connection():
@@ -126,7 +126,7 @@ def test_sql_runner_removed():
 @pytest.mark.parametrize(
     "factory",
     [
-        lambda: Toolset.slack(connection_id=CONNECTION_ID, actions="SendMessage"),
+        lambda: Toolset.slack(connection_id=CONNECTION_ID, actions="send-message"),
         lambda: Toolset.custom_mcps("conn-a"),
     ],
 )
@@ -154,12 +154,12 @@ def test_custom_mcps_rejects_empty():
 
 def test_combine_merges_surfaces():
     ts = Toolset.combine(
-        Toolset.slack(connection_id=CONNECTION_ID, actions=["SendMessage"]),
+        Toolset.slack(connection_id=CONNECTION_ID, actions=["send-message"]),
         Toolset.sql("postgresql", connection_id=SQL_CONNECTION_ID),
         Toolset.memory(),
     )
     assert ts.tools() == {
-        "slack": {"byConnection": {CONNECTION_ID: {"actions": ["SendMessage"]}}},
+        "slack": {"byConnection": {CONNECTION_ID: {"actions": ["send-message"]}}},
         "postgresql": {"byConnection": {SQL_CONNECTION_ID: {"actions": ["query"]}}},
         "memory": {"enabled": True},
     }
@@ -174,9 +174,9 @@ def test_combine_later_surface_wins():
 
 
 def test_merge_instance_method():
-    ts = Toolset.slack(connection_id=CONNECTION_ID, actions=["SendMessage"]).merge(Toolset.memory())
+    ts = Toolset.slack(connection_id=CONNECTION_ID, actions=["send-message"]).merge(Toolset.memory())
     assert ts.tools() == {
-        "slack": {"byConnection": {CONNECTION_ID: {"actions": ["SendMessage"]}}},
+        "slack": {"byConnection": {CONNECTION_ID: {"actions": ["send-message"]}}},
         "memory": {"enabled": True},
     }
 
@@ -197,7 +197,7 @@ def test_dump_toolset_rejects_raw_dict():
 
 def test_parse_toolset_round_trips_surface_map():
     raw = {
-        "slack": {"byConnection": {CONNECTION_ID: {"actions": ["SendMessage"]}}},
+        "slack": {"byConnection": {CONNECTION_ID: {"actions": ["send-message"]}}},
         "postgresql": {"byConnection": {SQL_CONNECTION_ID: {"actions": ["query"]}}},
     }
     parsed = parse_toolset(raw)
@@ -210,6 +210,6 @@ def test_parse_toolset_none():
 
 
 def test_personal_is_left_to_the_api_on_any_integration():
-    assert Toolset.integration("slack", personal=True, actions=["SendMessage"]).tools() == {
-        "slack": {"byConnection": {}, "personal": {"actions": ["SendMessage"]}}
+    assert Toolset.integration("slack", personal=True, actions=["send-message"]).tools() == {
+        "slack": {"byConnection": {}, "personal": {"actions": ["send-message"]}}
     }

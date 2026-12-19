@@ -81,3 +81,31 @@ def test_retried_add_case_sends_the_same_body_and_surfaces_409():
     assert len(bodies) == 2
     assert UUID_V4.match(bodies[0]["id"])
     assert bodies[1] == bodies[0]
+
+
+@respx.mock
+def test_trigger_run_sends_the_selected_case_ids():
+    route = respx.post(f"{BASE}/api/v1/scopes/42/evaluations/runs").mock(
+        return_value=httpx.Response(202, json={"id": "r1", "runId": "r1"})
+    )
+    run = _client().scopes.evaluations(42).trigger_run(case_ids=["c1"])
+    assert json.loads(route.calls[0].request.content) == {"caseIds": ["c1"]}
+    assert run.id == "r1"
+
+
+@respx.mock
+def test_trigger_run_without_a_selection_sends_no_body():
+    route = respx.post(f"{BASE}/api/v1/scopes/42/evaluations/runs").mock(
+        return_value=httpx.Response(202, json={"id": "r1", "runId": "r1"})
+    )
+    _client().scopes.evaluations(42).trigger_run()
+    assert route.calls[0].request.content == b""
+
+
+@respx.mock
+async def test_async_trigger_run_sends_the_selected_case_ids(async_client):
+    route = respx.post(f"{BASE}/api/v1/scopes/42/evaluations/runs").mock(
+        return_value=httpx.Response(202, json={"id": "r1", "runId": "r1"})
+    )
+    await async_client.scopes.evaluations(42).trigger_run(case_ids=["c1"])
+    assert json.loads(route.calls[0].request.content) == {"caseIds": ["c1"]}

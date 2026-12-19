@@ -39,6 +39,7 @@ from modus._generated.models import (
     ResumeRunDto,
     RunEnvelopeDto,
     SkillRunDto,
+    TriggerEvaluationRunDto,
     UpdateCustomContextItemDto,
     UpdateEvaluationConfigDto,
     WorkflowActionDto,
@@ -67,6 +68,7 @@ def _model_wire_fields(model: Type[BaseModel]) -> Set[str]:
 # Model-backed bodies are derived from the model; inline-dict bodies are listed
 # explicitly (these mirror exactly what the resource method can put on the wire).
 SDK_REQUEST_BODY_FIELDS: Dict[str, Set[str]] = {
+    "ToolAccessController_replace": {"exclusions"},
     "ScopeAccessRequestsController_create": {"permission", "message", "durationMinutes"},
     "ScopeAccessRequestsController_resolve": {"status", "permission", "message"},
     "IngestedDataController_upload": {"integration_type", "request", "response"},
@@ -141,6 +143,7 @@ SDK_REQUEST_BODY_FIELDS: Dict[str, Set[str]] = {
     "ScopeContextController_compose": _model_wire_fields(ComposeSkillContextRequestDto),
     "ScopeMemoriesController_search": _model_wire_fields(MemorySearchRequest),
     "ScopeMemoriesController_update": _model_wire_fields(MemoryUpdate),
+    "EvaluationsController_triggerRun": _model_wire_fields(TriggerEvaluationRunDto),
     "EvaluationsController_updateConfig": _model_wire_fields(UpdateEvaluationConfigDto),
     "ScopeRunsController_create": _model_wire_fields(SkillRunDto),
     "ContextSuggestionsController_approve": {"optionIndex"},

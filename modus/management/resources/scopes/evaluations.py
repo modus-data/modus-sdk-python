@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Union
+from typing import Optional, Sequence, Union
 from uuid import uuid4
 
 from modus._config import ModusConfig
 from modus._generated.models import (
     EvaluationCaseDto,
     EvaluationCaseInputDto,
+    TriggerEvaluationRunDto,
     UpdateEvaluationCaseDto,
 )
 from modus._generated.resources.management.scopes.evaluations import (
@@ -20,6 +21,7 @@ from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
 from modus._retry import async_with_retry, with_retry
 from modus._validation import validate_id
+from modus.management.types.evaluations import TriggerEvaluationRunResponse
 
 
 @dataclass(frozen=True)
@@ -56,6 +58,45 @@ class ScopeEvaluationsResource(_ScopesEvaluationsResourceBase):
     ) -> None:
         super().__init__(http, config, scope_id, ops)
         self._ops: ScopeEvaluationsOperations = ops
+
+    def trigger_run(
+        self,
+        *,
+        case_ids: Optional[Sequence[str]] = None,
+    ) -> TriggerEvaluationRunResponse:
+        """Start a manual evaluation run, for every case or only the selected ones.
+
+        Args:
+            case_ids: Run only these case ids. Omit to run every case.
+
+        Returns:
+            The accepted run; poll ``get_run`` with its ``id`` for status.
+
+        Raises:
+            BadRequestError: A selected case id does not exist.
+            ConflictError: Another manual run of this scope is still executing.
+            AuthenticationError: Invalid or missing API key.
+
+        Example:
+            >>> run = mgmt.scopes.evaluations(42).trigger_run(case_ids=["CASE_ID"])
+            >>> run.id
+        """
+        validate_id(self._scope_id, name="scope_id")
+        body = (
+            None
+            if case_ids is None
+            else TriggerEvaluationRunDto(case_ids=list(case_ids)).model_dump(by_alias=True, exclude_none=True)
+        )
+        data = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                self._ops.trigger_run,
+                path_params={"id": self._scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return TriggerEvaluationRunResponse.model_validate(data)
 
     def add_case(
         self,
@@ -179,6 +220,45 @@ class AsyncScopeEvaluationsResource(_AsyncScopesEvaluationsResourceBase):
     ) -> None:
         super().__init__(http, config, scope_id, ops)
         self._ops: ScopeEvaluationsOperations = ops
+
+    async def trigger_run(
+        self,
+        *,
+        case_ids: Optional[Sequence[str]] = None,
+    ) -> TriggerEvaluationRunResponse:
+        """Start a manual evaluation run, for every case or only the selected ones.
+
+        Args:
+            case_ids: Run only these case ids. Omit to run every case.
+
+        Returns:
+            The accepted run; poll ``get_run`` with its ``id`` for status.
+
+        Raises:
+            BadRequestError: A selected case id does not exist.
+            ConflictError: Another manual run of this scope is still executing.
+            AuthenticationError: Invalid or missing API key.
+
+        Example:
+            >>> run = await mgmt.scopes.evaluations(42).trigger_run(case_ids=["CASE_ID"])
+            >>> run.id
+        """
+        validate_id(self._scope_id, name="scope_id")
+        body = (
+            None
+            if case_ids is None
+            else TriggerEvaluationRunDto(case_ids=list(case_ids)).model_dump(by_alias=True, exclude_none=True)
+        )
+        data = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                self._ops.trigger_run,
+                path_params={"id": self._scope_id},
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return TriggerEvaluationRunResponse.model_validate(data)
 
     async def add_case(
         self,

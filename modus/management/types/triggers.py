@@ -1,16 +1,17 @@
 """Agent trigger types — Option B (Pydantic models + factories)."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
 from modus._generated.models import TriggerDto
 
 from ..._exceptions import ValidationError
 
-ScheduleFrequency = Literal["hourly", "daily", "weekly", "monthly", "custom"]
+ScheduleFrequency = Literal["hourly", "daily", "weekly", "monthly", "custom", "once"]
 TriggerType = Literal["schedule", "webhook", "api", "slack", "manual", "email"]
 SenderPolicy = Literal["allowlist", "any"]
 Weekday = Literal[
@@ -39,6 +40,10 @@ class TriggerSchedule(BaseModel):
         default=None,
         description="24-hour HH:MM. Required for hourly, daily, weekly, and monthly.",
     )
+    run_at: Optional[AwareDatetime] = Field(
+        default=None,
+        description="For once, a future timestamp with a UTC offset. Success removes the workflow and keeps run history.",
+    )
     weekdays: Optional[List[Weekday]] = Field(
         default=None,
         description="Required when frequency is weekly.",
@@ -61,6 +66,11 @@ class TriggerSchedule(BaseModel):
     @model_validator(mode="after")
     def _validate_cadence(self) -> TriggerSchedule:
         freq = self.frequency
+        if freq == "once":
+            if self.run_at is None:
+                raise ValueError("run_at is required when frequency is 'once'")
+        elif self.run_at is not None:
+            raise ValueError("Only frequency 'once' can specify run_at")
         if freq in ("hourly", "daily", "weekly", "monthly") and not self.time_of_day:
             raise ValueError(f"time_of_day is required when frequency is {freq!r}")
         if freq == "weekly" and not self.weekdays:
@@ -170,7 +180,34 @@ class EmailTrigger(BaseModel):
     email: TriggerEmail
 
 
+class AppEventFilter(BaseModel):
+    """One literal condition from the connected app's event catalog."""
+
+    model_config = ConfigDict(extra="forbid")
+    field: str
+    operator: Literal["equals", "contains"]
+    value: str
+
+
+class AppEventBinding(BaseModel):
+    """A saved connection, event key and its required matches."""
+
+    model_config = ConfigDict(extra="forbid")
+    connection_id: str
+    event_key: str
+    filters: List[AppEventFilter]
+
+
+class AppEventTrigger(BaseModel):
+    """Run when a matching event arrives on a workspace connection."""
+
+    model_config = ConfigDict(extra="forbid")
+    trigger_type: Literal["app_event"] = "app_event"
+    app_event: Optional[AppEventBinding]
+
+
 AgentTriggerValue = Union[
+    AppEventTrigger,
     ScheduleTrigger,
     ManualTrigger,
     WebhookTrigger,
@@ -195,7 +232,7 @@ def dump_trigger(value: Optional[TriggerInput]) -> Optional[Dict[str, Any]]:
     # The agents API validates the trigger blob with snake_case keys
     # (trigger_type, schedule.time_of_day, ...), unlike the camelCase top-level
     # body. Dump by field name so AgentTrigger.* matches TriggerDto.
-    return value.model_dump(by_alias=False, exclude_none=True)
+    return value.model_dump(mode="json", by_alias=False, exclude_none=True)
 
 
 def parse_trigger(raw: object) -> Optional[AgentTriggerValue]:
@@ -218,6 +255,11 @@ def parse_trigger(raw: object) -> Optional[AgentTriggerValue]:
             schedule=TriggerSchedule.model_construct(
                 **dto.schedule.model_dump(by_alias=False)
             ),
+        )
+    if trigger_type == "app_event":
+        binding = dto.app_event
+        return AppEventTrigger(
+            app_event=AppEventBinding.model_validate(binding.model_dump(mode="json", by_alias=False)) if binding else None
         )
     if trigger_type == "manual":
         return ManualTrigger()
@@ -252,6 +294,16 @@ class AgentTrigger:
         return ManualTrigger()
 
     @classmethod
+    def app_event(
+        cls, connection_id: str, event_key: str, *,
+        filters: Optional[List[AppEventFilter]] = None,
+    ) -> AppEventTrigger:
+        """Run on an event advertised by the connection. All filters must match."""
+        return AppEventTrigger(app_event=AppEventBinding(
+            connection_id=connection_id, event_key=event_key, filters=filters or [],
+        ))
+
+    @classmethod
     def webhook(cls) -> WebhookTrigger:
         """Run the workflow when an external webhook fires."""
         return WebhookTrigger()
@@ -284,6 +336,20 @@ class AgentTrigger:
                 sender_policy="any" if any_sender else "allowlist",
                 allowed_senders=list(allowed_senders or []),
             )
+        )
+
+    @classmethod
+    def schedule_once(cls, *, run_at: datetime, timezone: str) -> ScheduleTrigger:
+        """Run the workflow once at a specific instant.
+
+        A successful scheduled run removes the workflow and preserves run history.
+
+        Args:
+            run_at: Future timezone-aware datetime with an explicit UTC offset.
+            timezone: IANA timezone name used to display the time.
+        """
+        return ScheduleTrigger(
+            schedule=TriggerSchedule(frequency="once", run_at=run_at, timezone=timezone)
         )
 
     @classmethod

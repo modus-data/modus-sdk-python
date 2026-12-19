@@ -344,7 +344,7 @@
             }
           ],
           "default": null,
-          "description": "`trigger_type` is `schedule`, `webhook`, `api`, `slack`, `email`, or `manual`. `schedule` is present only for a schedule trigger. Null until a trigger is saved."
+          "description": "`trigger_type` is `schedule`, `webhook`, `api`, `slack`, `email`, `app_event`, or `manual`. `schedule` is present only for a schedule trigger. Null until a trigger is saved."
         },
         "workflowStructure": {
           "anyOf": [
@@ -374,13 +374,68 @@
       "title": "AgentVariationDto",
       "type": "object"
     },
+    "AppEventFilterDto": {
+      "properties": {
+        "field": {
+          "description": "Filter key from the event definition.",
+          "title": "Field",
+          "type": "string"
+        },
+        "operator": {
+          "$ref": "#/$defs/Operator"
+        },
+        "value": {
+          "description": "Stable option ID or literal text.",
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "operator",
+        "value"
+      ],
+      "title": "AppEventFilterDto",
+      "type": "object"
+    },
+    "AppEventTriggerDto": {
+      "properties": {
+        "connectionId": {
+          "description": "The workspace connection receiving this event.",
+          "format": "uuid",
+          "title": "Connectionid",
+          "type": "string"
+        },
+        "eventKey": {
+          "description": "Event key advertised by the connection.",
+          "title": "Eventkey",
+          "type": "string"
+        },
+        "filters": {
+          "description": "Every filter must match for a run to start.",
+          "items": {
+            "$ref": "#/$defs/AppEventFilterDto"
+          },
+          "title": "Filters",
+          "type": "array"
+        }
+      },
+      "required": [
+        "connectionId",
+        "eventKey",
+        "filters"
+      ],
+      "title": "AppEventTriggerDto",
+      "type": "object"
+    },
     "Frequency": {
       "enum": [
         "hourly",
         "daily",
         "weekly",
         "monthly",
-        "custom"
+        "custom",
+        "once"
       ],
       "title": "Frequency",
       "type": "string"
@@ -424,6 +479,14 @@
       },
       "title": "ModelSettingsDto",
       "type": "object"
+    },
+    "Operator": {
+      "enum": [
+        "equals",
+        "contains"
+      ],
+      "title": "Operator",
+      "type": "string"
     },
     "PendingOwnershipTransferDto": {
       "properties": {
@@ -552,7 +615,8 @@
         "api",
         "slack",
         "manual",
-        "email"
+        "email",
+        "app_event"
       ],
       "title": "TriggerType",
       "type": "string"
@@ -670,9 +734,14 @@
             }
           ],
           "default": null,
-          "description": "Node-type-specific payload (intentionally open \u2014 shape varies by `type`). Defaults to `{}`.",
+          "description": "For AI conditions (`data.condition.branch_type` = `ai_condition`), set `data.condition.modelCategory` to `decision` or `llm` (default) to evaluate branches. For `agent` nodes, `data.agent.timeoutMinutes` accepts whole numbers from 1 to 60 (missing or invalid values use 20 minutes), subject to any earlier caller deadline.",
           "examples": [
-            {}
+            {
+              "agent": {
+                "task": "Prepare the weekly report",
+                "timeoutMinutes": 45
+              }
+            }
           ],
           "title": "Data"
         }
@@ -761,7 +830,7 @@
       "properties": {
         "triggerType": {
           "$ref": "#/$defs/TriggerType",
-          "description": "Trigger kind. `schedule` and `email` carry a nested payload; the rest are opaque.",
+          "description": "Trigger kind. `schedule`, `email` and `app_event` carry a nested payload; the rest are opaque.",
           "examples": [
             "schedule"
           ]
@@ -789,6 +858,18 @@
           ],
           "default": null,
           "description": "Sender policy. Present when trigger_type=email. Null for every other trigger."
+        },
+        "appEvent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AppEventTriggerDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Event binding. Null if its connection was deleted."
         }
       },
       "required": [
@@ -801,7 +882,7 @@
       "properties": {
         "frequency": {
           "$ref": "#/$defs/Frequency",
-          "description": "Cadence of the schedule.",
+          "description": "How often the Workflow runs. For \"once\", a successful scheduled run removes the Workflow and preserves run history.",
           "examples": [
             "daily"
           ]
@@ -817,11 +898,25 @@
             }
           ],
           "default": null,
-          "description": "Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom.",
+          "description": "Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom and once.",
           "examples": [
             "09:00"
           ],
           "title": "Timeofday"
+        },
+        "runAt": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.",
+          "title": "Runat"
         },
         "timezone": {
           "description": "IANA timezone identifier.",

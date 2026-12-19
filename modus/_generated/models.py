@@ -209,6 +209,28 @@ class ApiErrorStatus(str, Enum):
     deadline_exceeded = 'DEADLINE_EXCEEDED'
 
 
+class Operator(str, Enum):
+    __str__ = str.__str__
+    equals = 'equals'
+    contains = 'contains'
+
+
+class AppEventFilterDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    field: str = Field(..., description='Filter key from the event definition.')
+    operator: Operator
+    value: str = Field(..., description='Stable option ID or literal text.')
+
+
+class AppEventTriggerDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    connection_id: UUID = Field(..., description='The workspace connection receiving this event.')
+    event_key: str = Field(..., description='Event key advertised by the connection.')
+    filters: list[AppEventFilterDto] = Field(
+        ..., description='Every filter must match for a run to start.'
+    )
+
+
 class ApproveAutomationRunStepDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     option_id: str = Field(
@@ -609,6 +631,13 @@ class ChatInterfaceType(str, Enum):
     teams = 'teams'
 
 
+class ClassificationSensitivity(str, Enum):
+    __str__ = str.__str__
+    non_sensitive = 'non_sensitive'
+    flagged = 'flagged'
+    sensitive = 'sensitive'
+
+
 class ClearConnectionErrorsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     context_type: str = Field(
@@ -694,14 +723,14 @@ class ComposeSkillContextResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     context: str = Field(
         ...,
-        description='Composed context text for the scope and intent. Usually Markdown; older or non-rendered results may use a JSON fallback. Large bodies are bounded inline previews and REST does not expose full-content access.',
+        description='Composed context text for the scope and intent, as Markdown. Large bodies are bounded inline previews and REST does not expose full-content access.',
         examples=['## Retrieved Context\n\n### customers\n\n...'],
     )
     context_items: list[dict[str, Any]] = Field(
         ...,
         alias='contextItems',
         deprecated=True,
-        description='Deprecated. Always an empty array. Use `context` for composed text (markdown or JSON fallback).',
+        description='Deprecated. Always an empty array. Use `context` for the composed Markdown.',
         examples=[[]],
     )
     original_count: int = Field(
@@ -754,6 +783,12 @@ class ConnectSessionResponseDto(BaseModel):
     expires_at: AwareDatetime = Field(..., alias='expiresAt')
 
 
+class ConnectedToolPlatformDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str = Field(..., max_length=200, min_length=1)
+    mode: Mode
+
+
 class Submission(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     session_id: str = Field(..., alias='sessionId')
@@ -794,32 +829,6 @@ class ConnectionMode(str, Enum):
     __str__ = str.__str__
     workspace = 'workspace'
     personal = 'personal'
-
-
-class ConnectionCompletionResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    success: Success
-    connection_id: UUID = Field(..., alias='connectionId')
-    is_new: bool = Field(..., alias='isNew')
-    connection_mode: ConnectionMode = Field(..., alias='connectionMode')
-    category: str | None = Field(
-        None,
-        description='The platform key; absent when the method was added as an auth of a saved connection.',
-    )
-    auth_id: UUID | None = Field(
-        None,
-        alias='authId',
-        description='The added auth, when the method was added to a saved connection.',
-    )
-    method: str = Field(..., description='The auth method the connection was completed with.')
-    validation: dict[str, Any] | None = Field(
-        None,
-        description='The shared connection validation result, when the completion validated posted inputs.',
-    )
-    validation_failed: bool | None = Field(None, alias='validationFailed')
-    warnings: list[str] | None = Field(
-        None, description='Non-blocking warnings from the validation.'
-    )
 
 
 class ConnectionGroupAccessResponseDto(BaseModel):
@@ -963,9 +972,15 @@ class ConnectionSetupResponseDto(BaseModel):
     preferences_required: bool = Field(
         ...,
         alias='preferencesRequired',
-        description='Save workspace access preferences before starting data discovery.',
+        description='Whether workspace connections require saved access preferences for Context mining. Personal connections use tools only.',
     )
     methods: list[ConnectionSetupMethodDto]
+
+
+class ConnectionSetupStepDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    operation: str = Field(..., description='Management operation to perform next.')
+    description: str = Field(..., description='What the user needs to choose or correct.')
 
 
 class ConnectionSuggestionRequestDto(BaseModel):
@@ -1516,6 +1531,9 @@ class CreateSupportTicketDto(BaseModel):
 
 class CreatedContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    in_scope: bool | None = Field(
+        None, alias='inScope', description='Whether the supplied scope selects the created item.'
+    )
     uid: str = Field(
         ...,
         description='UUID of the newly-created context item. Use it on subsequent GET / PATCH / DELETE calls.',
@@ -1546,6 +1564,9 @@ class CreatedContextItemResponseDto(BaseModel):
 
 class CreatedCustomContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    in_scope: bool | None = Field(
+        None, alias='inScope', description='Whether the supplied scope selects the created item.'
+    )
     uid: str = Field(
         ...,
         description='Stable uid of the created or updated custom context item.',
@@ -1709,6 +1730,10 @@ class DashboardElementLayoutDto(BaseModel):
     y: int = Field(..., description='Top row, starting at 0.', ge=0)
     w: int = Field(..., description='Width in grid columns.', ge=1, le=12)
     h: int = Field(..., description='Height in grid rows.', ge=1)
+    sticky: bool | None = Field(
+        None,
+        description='Set true on a filter to keep it in the top bar across tabs while scrolling. The grid coordinates apply when the filter returns to the grid. Defaults to false.',
+    )
 
 
 class Option(RootModel[str]):
@@ -1951,6 +1976,22 @@ class DataAssetsResponseDto(BaseModel):
     offset: int
 
 
+class DataClassificationStatus(str, Enum):
+    __str__ = str.__str__
+    pending = 'pending'
+    complete = 'complete'
+    sampled = 'sampled'
+    budget_exhausted = 'budget_exhausted'
+    disabled = 'disabled'
+    unavailable = 'unavailable'
+    failed = 'failed'
+    empty = 'empty'
+
+
+class DataClassificationVersion(float, Enum):
+    number_1 = 1
+
+
 class DeleteContextItemResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uid: str = Field(
@@ -2040,6 +2081,23 @@ class DocumentArtifactKind(str, Enum):
     presentation = 'presentation'
 
 
+class DownloadManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    handle: str = Field(
+        ...,
+        description='Opaque handle returned by the export operation.',
+        max_length=4096,
+        min_length=1,
+    )
+
+
 class EditCommentMessageDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: UUID = Field(..., description='Id of your message to edit, from the thread list.')
@@ -2071,6 +2129,13 @@ class EmailDashboardDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     email: EmailStr
     request_id: UUID = Field(..., alias='requestId')
+
+
+class EmailDomainRelation(str, Enum):
+    __str__ = str.__str__
+    internal = 'internal'
+    external = 'external'
+    unresolved = 'unresolved'
 
 
 class EnableDirectorySyncResponseDto(BaseModel):
@@ -2110,6 +2175,18 @@ class EvaluationCaseDto(BaseModel):
     task: str = Field(..., description='What the scope should do for this case.')
     expected_output: str = Field(
         ..., alias='expectedOutput', description='What a correct result looks like.'
+    )
+
+
+class EvaluationCaseInProgressDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    case_id: str = Field(..., alias='caseId', description='Evaluation case ID')
+    task: str = Field(..., description='Task being evaluated')
+    scope_run_id: str | None = Field(
+        ..., alias='scopeRunId', description='ID of the scope run answering the task'
+    )
+    session_id: str | None = Field(
+        ..., alias='sessionId', description='Conversation session of that scope run'
     )
 
 
@@ -2154,6 +2231,14 @@ class EvaluationResultDto(BaseModel):
         alias='wasPassingBefore',
         description='Whether this case was passing in the previous run',
     )
+    scope_run_id: str | None = Field(
+        None, alias='scopeRunId', description='ID of the scope run that produced this result'
+    )
+    session_id: str | None = Field(
+        None,
+        alias='sessionId',
+        description='Conversation session of the scope run that produced this result',
+    )
 
 
 class EvaluationRunStatus(str, Enum):
@@ -2193,7 +2278,19 @@ class EvaluationRunWithResultsDto(BaseModel):
     error_message: str | None = Field(
         None, alias='errorMessage', description='Error message if failed'
     )
-    results: list[EvaluationResultDto] = Field(..., description='Per-case results')
+    triggered_by_user_id: str | None = Field(
+        None,
+        alias='triggeredByUserId',
+        description='The user, or service account (sat_…), that started a manual run, or the scope owner a scheduled run ran as. Null when the run recorded nobody.',
+    )
+    results: list[EvaluationResultDto] = Field(
+        ..., description='Per-case results of the cases judged so far'
+    )
+    in_progress: list[EvaluationCaseInProgressDto] | None = Field(
+        None,
+        alias='inProgress',
+        description='Cases that are running now and not yet judged; present only while the run is running',
+    )
 
 
 class EvaluationSlackChannelDto(BaseModel):
@@ -2214,19 +2311,36 @@ class ExecuteDashboardFilterOptionsDto(BaseModel):
     refresh_cache: bool | None = Field(None, alias='refreshCache')
 
 
-class ExecuteDashboardTileDto(BaseModel):
+class ExecuteManagedTableDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    draft_revision: int | None = Field(None, alias='draftRevision')
-    tile_id: str = Field(..., alias='tileId')
-    filters: dict[str, Any]
-    execution_id: str | None = Field(None, alias='executionId')
-    skip_cache: bool | None = Field(None, alias='skipCache')
-    refresh_cache: bool | None = Field(None, alias='refreshCache')
-    view: DashboardView | None = None
-    connection_id: str | None = Field(None, alias='connectionId')
-    sql: str | None = None
-    timeout_ms: int | None = Field(None, alias='timeoutMs')
-    version_id: str | None = Field(None, alias='versionId')
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    sql: str = Field(
+        ...,
+        description='An atomic SQL batch on one table. Use its SQL name from the table list.',
+        examples=["INSERT INTO renewal_tracker VALUES ('acme', '2027-01-15'); SELECT * FROM renewal_tracker"],
+        max_length=32768,
+        min_length=1,
+    )
+    expected_revision: int | None = Field(
+        None,
+        alias='expectedRevision',
+        description='Current table revision. Required when the batch edits rows or schema.',
+        ge=1,
+        le=9007199254740991,
+    )
+    operation_id: str | None = Field(
+        None,
+        alias='operationId',
+        description='Client-generated retry identifier. Required when the batch edits rows or schema.',
+        max_length=128,
+        min_length=1,
+    )
 
 
 class ActorTypeEnum(str, Enum):
@@ -2296,6 +2410,20 @@ class ExportAuditEventsDto(BaseModel):
     outcome: list[AuditOutcome] | None = Field(
         None,
         description='Only events with any of these outcomes: `success` or `failure`. Repeat the parameter for several values.',
+    )
+
+
+class ExportManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    table_id: UUID = Field(
+        ..., alias='tableId', description='The table ID returned by create or list.'
     )
 
 
@@ -2499,6 +2627,25 @@ class IngestedDataResponseFormat(str, Enum):
     text = 'text'
 
 
+class InstructionRuleDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    text: str = Field(
+        ...,
+        description='Instruction text for the matching viewers.',
+        examples=['Summarize business impact.'],
+    )
+    include: list[str] = Field(
+        ...,
+        description='Match any group ID or verified email. An empty list means all scope viewers.',
+        examples=[['group:de366028-13d2-4cb7-83e2-404a0b1b6b33', 'email:alex@example.com']],
+    )
+    exclude: list[str] = Field(
+        ...,
+        description='Skip anyone matching these groups or emails, even if included. Requires a nonempty include list.',
+        examples=[['email:lee@example.com']],
+    )
+
+
 class InvokeConnectionActionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     input: dict[str, Any]
@@ -2673,6 +2820,105 @@ class LookupContextItemRowDto(BaseModel):
         alias='connectionId',
         description='Origin connection id if the row was emitted by an integration, otherwise null.',
     )
+
+
+class ManagedTableColumnDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: str = Field(..., description='Stable ID of the column.')
+    name: str = Field(..., description='Current column name.')
+    type: str = Field(..., description='SQL column type.')
+    nullable: bool = Field(..., description='Whether the column accepts NULL.')
+    default_expression: str | None = Field(
+        None, alias='defaultExpression', description='SQL default expression, if specified.'
+    )
+    primary_key: bool | None = Field(
+        None, alias='primaryKey', description='Whether the column is a primary key.'
+    )
+    unique: bool | None = Field(None, description='Whether the column has a uniqueness constraint.')
+
+
+class ManagedTableDownloadResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    url: AnyUrl | None = Field(None, description='Short-lived URL to download a file-backed CSV.')
+    csv: str | None = Field(
+        None, description='Complete CSV when the pinned revision is stored inline.'
+    )
+    revision: int = Field(..., description='The pinned table revision in the CSV.', ge=1)
+    expires_at: AwareDatetime = Field(
+        ..., alias='expiresAt', description='When the download authorization expires.'
+    )
+
+
+class ManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: UUID = Field(..., description='Stable table ID.')
+    name: str = Field(..., description='Table display name.')
+    sql_name: str = Field(
+        ...,
+        alias='sqlName',
+        description='SQL identifier to use for this table in queries and edits.',
+    )
+    revision: int = Field(..., description='The current committed revision.', ge=1)
+    columns: list[ManagedTableColumnDto] = Field(
+        ..., description='Ordered columns in the committed schema.'
+    )
+    row_count: int = Field(..., alias='rowCount', description='Number of rows in the table.', ge=0)
+    context_item_uid: str = Field(
+        ..., alias='contextItemUid', description='UID of the associated Context item.'
+    )
+    can_manage: bool = Field(
+        ..., alias='canManage', description='Whether the caller can manage this table.'
+    )
+
+
+class ManagedTableExportResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    handle: str = Field(
+        ..., description='Opaque handle redeemable at the authenticated table download endpoint.'
+    )
+    revision: int = Field(..., description='The pinned table revision in the CSV.', ge=1)
+    id: UUID = Field(..., description='Table ID to send with the handle.')
+    expires_at: AwareDatetime = Field(
+        ..., alias='expiresAt', description='When the export handle expires.'
+    )
+
+
+class ManagedTableJoinDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    table_id: UUID = Field(
+        ..., alias='tableId', description='ID of another readable managed table.'
+    )
+    alias: str | None = Field(
+        None,
+        description='SQL name for this input. Defaults to the table SQL name.',
+        max_length=128,
+        pattern='^[A-Za-z_][A-Za-z0-9_]*$',
+    )
+
+
+class ManagedTableQueryColumnDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    name: str = Field(..., description='Column name or SELECT alias.')
+    type: str = Field(..., description='SQL type of the result column.')
+
+
+class ManagedTableQueryInputRevisionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    table_id: UUID = Field(..., alias='tableId', description='ID of the queried table.')
+    sql_name: str = Field(
+        ..., alias='sqlName', description='SQL name or alias used to bind this table.'
+    )
+    revision: int = Field(..., description='Revision of this query input.', ge=1)
+
+
+class ManagedTableQueryResultSetDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    columns: list[ManagedTableQueryColumnDto] = Field(..., description='Columns in result order.')
+    rows: list[list[float | str | bool | None]] = Field(
+        ...,
+        description='Bounded SQL results. Each row is an array corresponding to columns in result order.',
+    )
+    truncated: bool = Field(..., description='Whether the result exceeded its row or byte limit.')
 
 
 class McpAuthType(str, Enum):
@@ -2955,14 +3201,12 @@ class ModusContextRequestDto(BaseModel):
 
 class ModusContextResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context: str = Field(
-        ..., description='Composed context for the intent (markdown or JSON fallback).'
-    )
+    context: str = Field(..., description='Composed context for the intent, as Markdown.')
     context_items: list[dict[str, Any]] = Field(
         ...,
         alias='contextItems',
         deprecated=True,
-        description='Deprecated. Always an empty array. Use `context` for composed text (markdown or JSON fallback).',
+        description='Deprecated. Always an empty array. Use `context` for the composed Markdown.',
         examples=[[]],
     )
     original_count: int = Field(
@@ -3083,6 +3327,79 @@ class OrganizationProfileDto(BaseModel):
     )
 
 
+class InfoTypes(str, Enum):
+    __str__ = str.__str__
+    all = 'all'
+
+
+class InfoTypes1Item(RootModel[str]):
+    root: str = Field(..., pattern='^[A-Z][A-Z0-9_/&]+$')
+
+
+class InfoTypes1(RootModel[list[InfoTypes1Item]]):
+    root: list[InfoTypes1Item] = Field(..., max_length=1000, min_length=1)
+
+
+class MinLikelihood(str, Enum):
+    __str__ = str.__str__
+    possible = 'POSSIBLE'
+    likely = 'LIKELY'
+    very_likely = 'VERY_LIKELY'
+
+
+class SampleStrategy(str, Enum):
+    __str__ = str.__str__
+    stratified = 'stratified'
+    head_tail = 'head_tail'
+    head = 'head'
+
+
+class DataClassification(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    enabled: bool | None = None
+    info_types: InfoTypes | InfoTypes1 | None = Field(None, alias='infoTypes')
+    min_likelihood: MinLikelihood | None = Field(None, alias='minLikelihood')
+    max_bytes: int | None = Field(None, alias='maxBytes', ge=256, le=400000)
+    sample_strategy: SampleStrategy | None = Field(None, alias='sampleStrategy')
+    overlap_chars: int | None = Field(None, alias='overlapChars', ge=0, le=5000)
+    window_chars: int | None = Field(None, alias='windowChars', ge=128, le=50000)
+    windows_per_value: int | None = Field(None, alias='windowsPerValue', ge=1, le=20)
+    max_sources_per_item: int | None = Field(None, alias='maxSourcesPerItem', ge=1, le=1000)
+    max_values: int | None = Field(None, alias='maxValues', ge=1, le=100)
+    max_rows: int | None = Field(None, alias='maxRows', ge=1, le=1000)
+    max_depth: int | None = Field(None, alias='maxDepth', ge=1, le=30)
+    max_findings: int | None = Field(None, alias='maxFindings', ge=1, le=3000)
+    timeout_ms: int | None = Field(None, alias='timeoutMs', ge=100, le=30000)
+    retries: int | None = Field(None, ge=0, le=3)
+    concurrency: int | None = Field(None, ge=1, le=100)
+    requests_per_minute: int | None = Field(None, alias='requestsPerMinute', ge=1, le=10000)
+    daily_bytes: int | None = Field(None, alias='dailyBytes', ge=0, le=9007199254740991)
+    monthly_bytes: int | None = Field(None, alias='monthlyBytes', ge=0, le=9007199254740991)
+    connection_daily_bytes: int | None = Field(
+        None, alias='connectionDailyBytes', ge=0, le=9007199254740991
+    )
+    retry_after_ms: int | None = Field(None, alias='retryAfterMs', ge=60000, le=9007199254740991)
+    retry_max_age_ms: int | None = Field(None, alias='retryMaxAgeMs', ge=60000, le=7776000000)
+    retry_max_attempts: int | None = Field(None, alias='retryMaxAttempts', ge=1, le=100)
+    retry_max_delay_ms: int | None = Field(None, alias='retryMaxDelayMs', ge=60000, le=86400000)
+    retry_jitter_ms: int | None = Field(None, alias='retryJitterMs', ge=0, le=300000)
+    source_read_chars: int | None = Field(None, alias='sourceReadChars', ge=1024, le=1000000)
+    source_read_pages: int | None = Field(None, alias='sourceReadPages', ge=1, le=100)
+    maintenance_interval_ms: int | None = Field(
+        None, alias='maintenanceIntervalMs', ge=60000, le=9007199254740991
+    )
+    maintenance_batch_size: int | None = Field(None, alias='maintenanceBatchSize', ge=1, le=100)
+    rescan_after_ms: int | None = Field(None, alias='rescanAfterMs', ge=60000, le=9007199254740991)
+    sample_seed: str | None = Field(None, alias='sampleSeed', max_length=100)
+
+
+class IntegrationToolExclusion(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str = Field(..., max_length=200, min_length=1)
+    operation: str = Field(..., max_length=200, min_length=1)
+    mode: Mode
+
+
 class InternalDomain(RootModel[str]):
     root: str = Field(
         ...,
@@ -3093,6 +3410,9 @@ class InternalDomain(RootModel[str]):
 
 class OrganizationSettingsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenant_guidance_enabled: bool
+    data_classification: DataClassification
+    integration_tool_exclusions: list[IntegrationToolExclusion] = Field(..., max_length=100000)
     internal_domains: list[InternalDomain]
     memory_enabled: bool
     context_suggestions_enabled: bool
@@ -3270,6 +3590,30 @@ class RawObjectResponseDto(BaseModel):
     )
     metadata: dict[str, str] | None = Field(
         None, description='Object metadata, when set on the S3 object.'
+    )
+
+
+class ReadManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int | None = Field(
+        None,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    sql: str = Field(
+        ...,
+        description='One read-only SELECT statement. Use the table SQL names in the query.',
+        examples=['SELECT * FROM renewal_tracker LIMIT 25'],
+        max_length=32768,
+        min_length=1,
+    )
+    join_tables: list[ManagedTableJoinDto] | None = Field(
+        None,
+        alias='joinTables',
+        description='Additional managed tables available to this SELECT statement.',
+        max_length=7,
     )
 
 
@@ -3539,8 +3883,39 @@ class SaveMcpServerResponseDto(BaseModel):
     )
 
 
+class SaveScopeTenantDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenant_id: UUID | None = Field(
+        None,
+        alias='tenantId',
+        description='Omit to create. Supply together with expectedRevision to edit or archive.',
+    )
+    expected_revision: int | None = Field(None, alias='expectedRevision')
+    tenant_name: str = Field(..., alias='tenantName')
+    values: dict[str, str] = Field(
+        ...,
+        description='Text by column key. Empty text clears a cell. Omitted cells are unchanged.',
+    )
+    archived: bool | None = None
+
+
 class SaveWorkspaceAccessPreferencesResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    setup_complete: bool | None = Field(
+        None,
+        alias='setupComplete',
+        description='Whether the connection passed validation and has all required settings and workspace access. Omitted when adding a separate authentication.',
+    )
+    mining_ready: bool | None = Field(
+        None,
+        alias='miningReady',
+        description='Whether the connection is configured for Context mining. Personal connections are never eligible. Check discovery results separately.',
+    )
+    remaining_steps: list[ConnectionSetupStepDto] | None = Field(
+        None,
+        alias='remainingSteps',
+        description='Required steps in order. Saving credentials alone may leave workspace setup incomplete.',
+    )
     success: bool
     workspace_access_preferences: dict[str, Any] = Field(..., alias='workspaceAccessPreferences')
     orchestrator_triggered: bool = Field(..., alias='orchestratorTriggered')
@@ -3642,6 +4017,54 @@ class ScopeInterfaceDto(BaseModel):
 class ScopeMcpInterfaceType(str, Enum):
     __str__ = str.__str__
     mcp = 'mcp'
+
+
+class ScopeTenantColumnDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    key: str = Field(
+        ..., description='Stable mention key, e.g. internal_org_id. tenant_name is reserved.'
+    )
+    label: str
+    position: int
+    archived: bool | None = Field(
+        None, description='Archive this column if no scope references it.'
+    )
+
+
+class ScopeTenantDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenant_id: UUID = Field(..., alias='tenantId')
+    tenant_name: str = Field(..., alias='tenantName')
+    revision: int
+    values: dict[str, str] = Field(..., description='Text values by active column key.')
+
+
+class ScopeTenantOptionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenant_id: UUID = Field(..., alias='tenantId')
+    tenant_name: str = Field(..., alias='tenantName')
+
+
+class ScopeTenantOptionsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    required: bool
+    bound_tenant: ScopeTenantOptionDto | None = Field(None, alias='boundTenant')
+    tenants: list[ScopeTenantOptionDto]
+    columns: list[ScopeTenantColumnDto]
+    next_page_token: str | None = Field(None, alias='nextPageToken')
+
+
+class ScopeTenantPageDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tenants: list[ScopeTenantDto]
+    columns: list[ScopeTenantColumnDto]
+    next_page_token: str | None = Field(None, alias='nextPageToken')
+
+
+class ScopeTenantWriteResultDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    id: UUID = Field(..., description='Stable identifier of the saved tenant or column.')
+    revision: int | None = Field(None, description='Current revision after a tenant row write.')
 
 
 class ScopeUserContentKind(str, Enum):
@@ -3848,7 +4271,7 @@ class SelectionOpDto(BaseModel):
     connection_id: str | None = Field(
         None,
         alias='connectionId',
-        description='Connection whose preferences are set, or which is removed.',
+        description='Connection whose preferences are set, or which is removed. `custom` names the context your organization pushes through the API: set its preferences to select it, or remove it.',
     )
     preferences: dict[str, Any] | None = Field(
         None, description='The connection’s whole data selection, as workspace access preferences.'
@@ -4302,7 +4725,7 @@ class ToolCatalogActionDto(BaseModel):
     name: str = Field(
         ...,
         description='Stable action name. A connected integration lists it in `toolset.<id>.byConnection.<connectionId>.actions` under the UUID of the connection the scope author selected; SQL platforms grant `query`. A general tool lists it in its own configuration, e.g. `toolset.web_search: ["search"]`.',
-        examples=['list_dags'],
+        examples=['list-dags'],
     )
     display_name: str = Field(
         ...,
@@ -4347,6 +4770,31 @@ class ToolCatalogEntryDto(BaseModel):
     )
 
 
+class ToolExclusionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str = Field(..., max_length=200, min_length=1)
+    mode: Mode
+    operation: str = Field(..., max_length=200, min_length=1)
+
+
+class ToolExclusionsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    exclusions: list[ToolExclusionDto] = Field(..., max_length=100000)
+
+
+class ToolScopeUsageDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    platform: str = Field(..., max_length=200, min_length=1)
+    mode: Mode
+    operation: str = Field(..., max_length=200, min_length=1)
+    scope_count: int = Field(
+        ...,
+        alias='scopeCount',
+        description='Number of live published scopes selecting this tool in this connection mode. Each scope is counted once, regardless of how many connections select it.',
+        ge=1,
+    )
+
+
 class TopicCountDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     topic: str
@@ -4382,6 +4830,7 @@ class TriggerType(str, Enum):
     slack = 'slack'
     manual = 'manual'
     email = 'email'
+    app_event = 'app_event'
 
 
 class SenderPolicy(str, Enum):
@@ -4404,6 +4853,16 @@ class TriggerEmailDto(BaseModel):
     )
 
 
+class TriggerEvaluationRunDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    case_ids: list[str] | None = Field(
+        None,
+        alias='caseIds',
+        description='Run only these evaluation case IDs. Omit to run every case.',
+        examples=[['case-1']],
+    )
+
+
 class TriggerEvaluationRunResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: str = Field(..., description='The created run ID')
@@ -4420,6 +4879,21 @@ class TriggerEvaluationRunResponseDto(BaseModel):
 
 class TriggerOrchestratorResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    setup_complete: bool | None = Field(
+        None,
+        alias='setupComplete',
+        description='Whether the connection passed validation and has all required settings and workspace access. Omitted when adding a separate authentication.',
+    )
+    mining_ready: bool | None = Field(
+        None,
+        alias='miningReady',
+        description='Whether the connection is configured for Context mining. Personal connections are never eligible. Check discovery results separately.',
+    )
+    remaining_steps: list[ConnectionSetupStepDto] | None = Field(
+        None,
+        alias='remainingSteps',
+        description='Required steps in order. Saving credentials alone may leave workspace setup incomplete.',
+    )
     workflow_id: str = Field(..., alias='workflowId')
     run_id: str = Field(..., alias='runId')
     already_started: bool | None = Field(None, alias='alreadyStarted')
@@ -4432,6 +4906,7 @@ class Frequency(str, Enum):
     weekly = 'weekly'
     monthly = 'monthly'
     custom = 'custom'
+    once = 'once'
 
 
 class Weekday(str, Enum):
@@ -4447,12 +4922,20 @@ class Weekday(str, Enum):
 
 class TriggerScheduleDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    frequency: Frequency = Field(..., description='Cadence of the schedule.', examples=['daily'])
+    frequency: Frequency = Field(
+        ...,
+        description='How often the Workflow runs. For "once", a successful scheduled run removes the Workflow and preserves run history.',
+        examples=['daily'],
+    )
     time_of_day: str | None = Field(
         None,
-        description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom.',
+        description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom and once.',
         examples=['09:00'],
         pattern='^([01]\\d|2[0-3]):[0-5]\\d$',
+    )
+    run_at: AwareDatetime | None = Field(
+        None,
+        description='Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.',
     )
     timezone: str = Field(..., description='IANA timezone identifier.', examples=['UTC'])
     weekdays: list[Weekday] | None = Field(
@@ -4510,35 +4993,6 @@ class UpdateContextItemAccessDto(BaseModel):
         ...,
         alias='sharedWith',
         description='Individual grants. Applies in custom and private modes.',
-    )
-
-
-class UpdateContextItemDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_type: str | None = Field(
-        None,
-        alias='contextType',
-        description='Required when `content` is supplied — selects which partition to update against. Free-form string (e.g. `note`, `saved_query`).',
-        examples=['note'],
-    )
-    content: dict[str, Any] | None = Field(
-        None, description='Replacement type-specific JSON content. Shape varies by `contextType`.'
-    )
-    description: str | None = Field(
-        None,
-        description='Replacement description text. `null` clears it.',
-        examples=['Updated description after review'],
-    )
-    user_feedback: UserFeedback | None = Field(
-        None,
-        alias='userFeedback',
-        description='User-supplied verification verdict. `null` resets it to `neutral`.',
-        examples=['positive'],
-    )
-    topics: list[str] | None = Field(
-        None,
-        description='Replacement topic tags. Pass `[]` or `null` to clear all tags.',
-        examples=[['analytics', 'verified']],
     )
 
 
@@ -4733,12 +5187,12 @@ class UpdateScopeContextItemDto(BaseModel):
         description='Replacement topic tags. Pass `[]` or `null` to clear all tags.',
         examples=[['analytics', 'verified']],
     )
+    custom: UpdateCustomContextItemDto | None = Field(
+        None, description='Safe mode only. Typed custom edits must be supplied alone.'
+    )
     content: dict[str, Any] | None = Field(
         None,
         description='Changed user-content fields only: note title/content, saved-query name/query/path, link title, or upload fileName. Other stored fields are preserved. For custom items use custom.',
-    )
-    custom: UpdateCustomContextItemDto | None = Field(
-        None, description='Typed edits for a custom context item.'
     )
 
 
@@ -5047,6 +5501,12 @@ class WorkflowEmailAddressStatus(str, Enum):
     disabled = 'disabled'
 
 
+class WorkflowEventFieldType(str, Enum):
+    __str__ = str.__str__
+    id = 'id'
+    string = 'string'
+
+
 class WorkflowNodePositionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     x: float = Field(..., examples=[0])
@@ -5094,12 +5554,20 @@ class WorkflowRunSkippedAttachmentReason(str, Enum):
 
 class WorkflowTriggerScheduleResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    frequency: Frequency = Field(..., description='Cadence of the schedule.', examples=['daily'])
+    frequency: Frequency = Field(
+        ...,
+        description='How often the Workflow runs. For "once", a successful scheduled run removes the Workflow and preserves run history.',
+        examples=['daily'],
+    )
     time_of_day: str | None = Field(
         None,
-        description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom.',
+        description='Time of day in 24-hour HH:MM format. Required for hourly/daily/weekly/monthly; ignored for custom and once.',
         examples=['09:00'],
         pattern='^([01]\\d|2[0-3]):[0-5]\\d$',
+    )
+    run_at: AwareDatetime | None = Field(
+        None,
+        description='Required for once. A future instant with a UTC offset, for example 2028-04-13T15:30:00Z.',
     )
     timezone: str = Field(..., description='IANA timezone identifier.', examples=['UTC'])
     weekdays: list[Weekday] | None = Field(
@@ -5368,6 +5836,7 @@ class RunSource(str, Enum):
     dashboard_assistant = 'dashboard_assistant'
     email = 'email'
     webhook = 'webhook'
+    app_event = 'app_event'
     other = 'other'
 
 
@@ -5386,11 +5855,6 @@ class UserContextDto(BaseModel):
     )
     name: str | None = Field(None, description='End-user display name.')
     timezone: str | None = Field(None, description='IANA timezone, e.g. America/New_York.')
-    user_id: str | None = Field(
-        None,
-        alias='userId',
-        description="Ignored; the run's user comes from the signed credential. Removed in a later version.",
-    )
 
 
 class WorkflowActionSource(str, Enum):
@@ -5836,6 +6300,77 @@ class BulkUploadUrlsResponseDto(BaseModel):
     )
 
 
+class ClassificationFindingDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    info_type: str = Field(
+        ..., alias='infoType', description='Google DLP detector name.', examples=['EMAIL_ADDRESS']
+    )
+    likelihood: str = Field(..., description='Detection confidence.', examples=['LIKELY'])
+    sensitivity: ClassificationSensitivity
+    locator: str = Field(
+        ...,
+        description='Field or source-part location. Contains no matched text.',
+        examples=['/body'],
+    )
+    byte_offset: int | None = Field(
+        None, alias='byteOffset', description='UTF-8 byte offset within the field.'
+    )
+    byte_length: int | None = Field(
+        None, alias='byteLength', description='Length of the match in UTF-8 bytes.'
+    )
+    email_domain: str | None = Field(
+        None,
+        alias='emailDomain',
+        description='Normalized email domain; the address is never included.',
+        examples=['example.com'],
+    )
+    email_domain_relation: EmailDomainRelation | None = Field(None, alias='emailDomainRelation')
+    stale: bool | None = Field(
+        None, description='An earlier finding retained because a later inspection was incomplete.'
+    )
+
+
+class ConnectionCompletionResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    setup_complete: bool | None = Field(
+        None,
+        alias='setupComplete',
+        description='Whether the connection passed validation and has all required settings and workspace access. Omitted when adding a separate authentication.',
+    )
+    mining_ready: bool | None = Field(
+        None,
+        alias='miningReady',
+        description='Whether the connection is configured for Context mining. Personal connections are never eligible. Check discovery results separately.',
+    )
+    remaining_steps: list[ConnectionSetupStepDto] | None = Field(
+        None,
+        alias='remainingSteps',
+        description='Required steps in order. Saving credentials alone may leave workspace setup incomplete.',
+    )
+    success: Success
+    connection_id: UUID = Field(..., alias='connectionId')
+    is_new: bool = Field(..., alias='isNew')
+    connection_mode: ConnectionMode = Field(..., alias='connectionMode')
+    category: str | None = Field(
+        None,
+        description='The platform key; absent when the method was added as an auth of a saved connection.',
+    )
+    auth_id: UUID | None = Field(
+        None,
+        alias='authId',
+        description='The added auth, when the method was added to a saved connection.',
+    )
+    method: str = Field(..., description='The auth method the connection was completed with.')
+    validation: dict[str, Any] | None = Field(
+        None,
+        description='The shared connection validation result, when the completion validated posted inputs.',
+    )
+    validation_failed: bool | None = Field(None, alias='validationFailed')
+    warnings: list[str] | None = Field(
+        None, description='Non-blocking warnings from the validation.'
+    )
+
+
 class ContextItemAccessDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: ContextItemVisibility
@@ -5864,97 +6399,6 @@ class ContextItemAccessResponseDto(BaseModel):
         ...,
         alias='canManage',
         description='Whether the caller can edit, delete and change access to the item.',
-    )
-
-
-class ContextItemDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    uid: str = Field(
-        ...,
-        description='Stable UUID for the context item. Use this on PATCH / DELETE / values endpoints.',
-        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
-    )
-    org_id: str = Field(
-        ...,
-        alias='orgId',
-        description='Org UUID this item belongs to. Matches the caller’s principal.',
-        examples=['00000000-0000-0000-0000-000000000001'],
-    )
-    context_type: str = Field(
-        ...,
-        alias='contextType',
-        description='Per-row context type identifier — one of `note`, `link`, `saved_query`, plus the dozens of integration-driven types (e.g. `looker_dashboard_metadata`, `salesforce_object_field`).',
-        examples=['note'],
-    )
-    content: dict[str, Any] = Field(
-        ...,
-        description='Type-specific JSON content. Shape varies by `contextType`; treat as opaque unless you know the kind.',
-    )
-    description: str | None = Field(
-        None,
-        description='Human-readable description (separate from the type-specific `content` blob).',
-        examples=['Q3 churn analysis notes'],
-    )
-    user_feedback: UserFeedback = Field(
-        ...,
-        alias='userFeedback',
-        description='User-supplied verification verdict. `positive` ≈ approved/verified; `negative` ≈ rejected/dismissed; `neutral` is the default.',
-        examples=['neutral'],
-    )
-    topics: list[str] = Field(
-        ...,
-        description='Free-form topic tags. Used for sidebar filtering on the SPA.',
-        examples=[['analytics', 'q3']],
-    )
-    connection_id: str | None = Field(
-        None,
-        alias='connectionId',
-        description='Originating integration connection id, or a virtual connection id such as `custom` or `files` for org-owned context.',
-        examples=['00000000-0000-4000-a000-000000000111'],
-    )
-    data_path: list[str] = Field(
-        ...,
-        alias='dataPath',
-        description='Hierarchical path that places the item inside the data map (used for filtering by data asset).',
-        examples=[['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']],
-    )
-    ancestry: list[ContextItemAncestorDto] | None = Field(
-        None,
-        description='Ordered ancestors. Omitted on older responses that do not yet include the field. Null means stored ancestry is unknown. An empty array means the item has no ancestors. Each entry uses `uid`, `display_name`, and `type`.',
-    )
-    created_at: str = Field(
-        ...,
-        alias='createdAt',
-        description='Creation timestamp.',
-        examples=['2026-05-01T10:00:00.000Z'],
-    )
-    updated_at: str = Field(
-        ...,
-        alias='updatedAt',
-        description='Most recent update timestamp.',
-        examples=['2026-05-11T10:00:00.000Z'],
-    )
-    last_update_metadata: dict[str, Any] | None = Field(
-        None,
-        alias='lastUpdateMetadata',
-        description='Audit blob recording who/what last edited the item (`action`, `user_id`/`editedByName`/`editedByEmail`, `timestamp`). Used by the SPA to render the "Last Update" column.',
-        examples=[{'action': 'auto_analysis', 'timestamp': '2026-05-11T10:00:00.000Z'}],
-    )
-    quality_score: float | None = Field(
-        None,
-        alias='qualityScore',
-        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions unless `userFeedback` is `positive`; `null` means it has no score and is used.',
-        examples=[None],
-        ge=0.0,
-        le=1.0,
-    )
-    access: ContextItemAccessDto | None = Field(
-        None, description='Present for notes, saved queries, links and uploaded files.'
-    )
-    can_manage: bool | None = Field(
-        None,
-        alias='canManage',
-        description='Present for notes, saved queries, links and uploaded files.',
     )
 
 
@@ -6160,6 +6604,35 @@ class CreateLinkDto(BaseModel):
     access: UpdateContextItemAccessDto | None = Field(
         None,
         description='Who can view and manage the item. Omit to share it with everyone in the organization, with you as owner. A service-account token cannot set it (403); without it, the item has no owner.',
+    )
+
+
+class CreateManagedTableDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    scope_id: int = Field(
+        ...,
+        alias='scopeId',
+        description='Numeric ID of the published scope whose tool settings apply.',
+        ge=1,
+        le=2147483647,
+    )
+    name: str = Field(
+        ...,
+        description='Display name. Its normalized SQL name must be unique in the organization.',
+        examples=['Renewal tracker'],
+        max_length=200,
+        min_length=1,
+    )
+    sql: str = Field(
+        ...,
+        description='Define the columns of an empty table with CREATE TABLE. Use the display name in lowercase with underscores.',
+        examples=['CREATE TABLE "renewal_tracker" (customer_id VARCHAR NOT NULL, renewal_date DATE)'],
+        max_length=32768,
+        min_length=1,
+    )
+    access: UpdateContextItemAccessDto | None = Field(
+        None,
+        description='Who can view and manage the table. By default, everyone in the organization can view the table.',
     )
 
 
@@ -6403,130 +6876,6 @@ class DashboardChartConfigDto(BaseModel):
     )
 
 
-class DashboardElementDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    display: dict[str, Any] | None = Field(
-        None,
-        description='KPI number formatting and secondary value, or markdown banner colors and alignment.',
-    )
-    description: str | None = Field(
-        None, description='Plain-language explanation displayed below a tile.'
-    )
-    id: str
-    kind: DashboardElementKind
-    title: str | None = None
-    layout: dict[str, Any] | None = Field(
-        ..., description='Grid position (x, y, w, h), or null when the element has none.'
-    )
-    connection_id: str | None = Field(
-        None, alias='connectionId', description='Chart, KPI and table tiles.'
-    )
-    sql: str | None = Field(None, description='Chart, KPI and table tiles.')
-    chart_config: dict[str, Any] | None = Field(
-        None,
-        alias='chartConfig',
-        description='Chart tiles: the chart settings, or null when none are set.',
-    )
-    format: str | None = Field(None, description='KPI tiles: display format of the value.')
-    markdown: str | None = Field(None, description='Markdown tiles.')
-    filter_type: str | None = Field(
-        None,
-        alias='filterType',
-        description='Filters: the filter type as stored, which can also be a storage type such as string_list.',
-    )
-    required: bool | None = None
-    options: list[str] | None = None
-    allow_multiple: bool | None = Field(None, alias='allowMultiple')
-    quotation: str | None = Field(None, description='Filters: how the value is quoted in SQL.')
-    regex: str | None = None
-    options_query: dict[str, Any] | None = Field(
-        None,
-        alias='optionsQuery',
-        description='Query dropdown filters: connectionId, sql, valueColumn and labelColumn.',
-    )
-    default_value: str | float | bool | list[str | float] | dict[str, Any] | None = Field(
-        None,
-        alias='defaultValue',
-        description='Default filter value; a { start, end } object for date and datetime ranges.',
-    )
-    sql_references: list[str] | None = Field(
-        None,
-        alias='sqlReferences',
-        description='Filters: the exact {{ ... }} templates tile SQL uses to reference this filter.',
-    )
-
-
-class DashboardElementPatchDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    display: dict[str, Any] | None = Field(
-        None,
-        description='KPI display: decimalPlaces (0–20), currency (three-letter code), notation (standard/compact), color (hex), secondaryValue (column, label, format and number settings). Markdown display: backgroundColor, textColor (hex), align (left/center/right). Replaces all display settings; null clears them.',
-    )
-    description: str | None = Field(
-        None,
-        description='Plain-language explanation displayed below the tile. An empty string clears it.',
-        max_length=10000,
-    )
-    title: str | None = Field(
-        None, description='Element title. Must contain a non-whitespace character.', max_length=500
-    )
-    connection_id: str | None = Field(
-        None, alias='connectionId', description='Connection the tile query runs on.', max_length=200
-    )
-    sql: str | None = Field(
-        None, description='SQL query of a chart, KPI or table tile.', max_length=100000
-    )
-    chart_config: DashboardChartConfigDto | None = Field(
-        None, alias='chartConfig', description='Chart settings of a chart tile; null clears them.'
-    )
-    format: DashboardValueFormat | None = Field(None, description='Display format of a KPI value.')
-    markdown: str | None = Field(
-        None, description='Content of a markdown tile.', max_length=1000000
-    )
-    filter_type: DashboardFilterType | None = Field(
-        None,
-        alias='filterType',
-        description='Use only the listed editor filter types. Configure a compatible defaultValue in the same patch.',
-    )
-    required: bool | None = Field(
-        None, description='Whether the filter needs a value before tiles run.'
-    )
-    options: list[Option] | None = Field(None, description='Fixed choices of a dropdown filter.')
-    allow_multiple: bool | None = Field(
-        None, alias='allowMultiple', description='Whether a dropdown filter accepts several values.'
-    )
-    quotation: DashboardQuotationStyle | None = Field(
-        None, description='How the filter value is quoted when inserted into SQL.'
-    )
-    regex: str | None = Field(
-        None, description='Pattern a text filter value must match.', max_length=500
-    )
-    options_query: DashboardFilterOptionsQueryPatchDto | None = Field(
-        None,
-        alias='optionsQuery',
-        description='Query that supplies the choices of a query dropdown filter.',
-    )
-    default_value: str | float | bool | DefaultValue | DefaultValue1 | None = Field(
-        None,
-        alias='defaultValue',
-        description='Use { start, end } for date/datetime ranges; null clears the default. The value must match the filterType and allowMultiple setting.',
-    )
-    layout: DashboardElementLayoutDto | None = Field(
-        None, description='New grid position of the element.'
-    )
-
-
-class DashboardElementResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    dashboard_id: str = Field(..., alias='dashboardId')
-    draft_revision: int = Field(
-        ...,
-        alias='draftRevision',
-        description='Current draft revision; pass it as expectedRevision on the next write.',
-    )
-    element: DashboardElementDto
-
-
 class DashboardElementsListResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     tabs: list[DashboardTabDto] | None = Field(
@@ -6566,6 +6915,24 @@ class DashboardHistoryEntryResponseDto(BaseModel):
     pin_name: str | None = Field(..., alias='pinName')
 
 
+class DashboardManagedTableReferenceDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    table_id: UUID = Field(..., alias='tableId', description='Managed table ID.')
+    scope_id: int = Field(
+        ...,
+        alias='scopeId',
+        description='Published scope in which the dashboard viewer queries the table.',
+        ge=1,
+        le=2147483647,
+    )
+    join_tables: list[ManagedTableJoinDto] | None = Field(
+        None,
+        alias='joinTables',
+        description='Additional managed tables available to the same query in this scope.',
+        max_length=7,
+    )
+
+
 class DashboardSelectedVersionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: str | None = Field(..., description='Null for the draft.')
@@ -6601,6 +6968,7 @@ class DashboardTileDto(BaseModel):
     title: str
     kind: DashboardTileKind
     connection_id: str | None = Field(None, alias='connectionId')
+    managed_table: DashboardManagedTableReferenceDto | None = Field(None, alias='managedTable')
     sql: str | None = None
     config: dict[str, Any]
 
@@ -6623,6 +6991,27 @@ class DashboardVersionDto(BaseModel):
     )
     created_by_user_id: str = Field(..., alias='createdByUserId')
     created_at: str = Field(..., alias='createdAt', examples=['2026-09-16T10:00:00.000Z'])
+
+
+class DataClassificationDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    version: DataClassificationVersion
+    status: DataClassificationStatus = Field(
+        ...,
+        description='Coverage of the available content. Sampled results cannot prove the absence of sensitive data.',
+    )
+    findings: list[ClassificationFindingDto]
+    sensitive_info_types: list[str] = Field(..., alias='sensitiveInfoTypes')
+    flagged_info_types: list[str] = Field(..., alias='flaggedInfoTypes')
+    inspected_bytes: int = Field(..., alias='inspectedBytes')
+    sampled_values: int = Field(..., alias='sampledValues')
+    findings_truncated: bool = Field(..., alias='findingsTruncated')
+    inspected_at: AwareDatetime = Field(..., alias='inspectedAt')
+    policy_hash: str = Field(
+        ...,
+        alias='policyHash',
+        description='Fingerprint of the organization domain policy used for the findings.',
+    )
 
 
 class DirectoryGroupDto(BaseModel):
@@ -6764,10 +7153,34 @@ class EvaluationRunDto(BaseModel):
     error_message: str | None = Field(
         None, alias='errorMessage', description='Error message if failed'
     )
+    triggered_by_user_id: str | None = Field(
+        None,
+        alias='triggeredByUserId',
+        description='The user, or service account (sat_…), that started a manual run, or the scope owner a scheduled run ran as. Null when the run recorded nobody.',
+    )
+
+
+class ExecuteDashboardTileDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    draft_revision: int | None = Field(None, alias='draftRevision')
+    tile_id: str = Field(..., alias='tileId')
+    filters: dict[str, Any]
+    execution_id: str | None = Field(None, alias='executionId')
+    skip_cache: bool | None = Field(None, alias='skipCache')
+    refresh_cache: bool | None = Field(None, alias='refreshCache')
+    view: DashboardView | None = None
+    connection_id: str | None = Field(None, alias='connectionId')
+    managed_table: DashboardManagedTableReferenceDto | None = Field(None, alias='managedTable')
+    sql: str | None = None
+    timeout_ms: int | None = Field(None, alias='timeoutMs')
+    version_id: str | None = Field(None, alias='versionId')
 
 
 class FileUploadResourceDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    in_scope: bool | None = Field(
+        None, alias='inScope', description='Whether the supplied scope selects the created item.'
+    )
     id: str = Field(
         ...,
         description="The upload's id, the same value as `uploadId`; the audit log names the upload by it.",
@@ -6964,44 +7377,6 @@ class ListAuditEventsResponseDto(BaseModel):
     )
 
 
-class ListContextItemsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_items: list[ContextItemDto] = Field(
-        ...,
-        alias='contextItems',
-        description='Page of context items. Empty when no items match the filter.',
-    )
-    next_page_token: str | None = Field(
-        ...,
-        alias='nextPageToken',
-        description='Opaque token for the next page; `null` when this was the last page. Pass as `pageToken` on the next request. Required-but-nullable — the field is always present on every response.',
-        examples=['eyJjcmVhdGVkQXQiOiIyMDI2LTA1LTAxIiwidWlkIjoiYWJjIn0'],
-    )
-    total_count: int | None = Field(
-        None,
-        alias='totalCount',
-        description='Approximate total count of matching items (when known). Some filter combinations skip this for cost reasons.',
-        examples=[142],
-    )
-
-
-class ListCustomContextItemsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_items: list[ContextItemDto] = Field(
-        ..., alias='contextItems', description='Page of custom context items.'
-    )
-    next_page_token: str | None = Field(
-        ...,
-        alias='nextPageToken',
-        description='Opaque token for the next page; `null` when this was the last page.',
-    )
-    total_count: int | None = Field(
-        ...,
-        alias='totalCount',
-        description='Approximate total count of matching custom context items, when known.',
-    )
-
-
 class ListDashboardVersionsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     versions: list[DashboardVersionDto] = Field(
@@ -7044,6 +7419,16 @@ class ListInboundEmailsResponseDto(BaseModel):
     emails: list[InboundEmailDto] = Field(..., description='Newest first.')
     next_page_token: str | None = Field(..., alias='nextPageToken')
     summary: InboundEmailsSummaryDto | None = Field(None, description='First page only.')
+
+
+class ListManagedTablesResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    tables: list[ManagedTableDto] = Field(..., description='A page of accessible managed tables.')
+    next_page_token: str | None = Field(
+        ...,
+        alias='nextPageToken',
+        description='Opaque next-page token, or null when this is the last page.',
+    )
 
 
 class ListMemoriesResponseDto(BaseModel):
@@ -7109,6 +7494,17 @@ class LookupContextItemResponseDto(BaseModel):
     item: LookupContextItemRowDto | None = Field(
         ...,
         description="The matched row, or null when no row in the caller's tenant matches the supplied `(contextType, dataPath)`.",
+    )
+
+
+class ManagedTableQueryResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    revision: int = Field(..., description='Revision read or committed by this operation.', ge=1)
+    results: list[ManagedTableQueryResultSetDto] = Field(
+        ..., description='Bounded SELECT results in statement order.'
+    )
+    inputs: list[ManagedTableQueryInputRevisionDto] | None = Field(
+        None, description='Pinned revisions of all inputs when the query joins tables.'
     )
 
 
@@ -7520,6 +7916,15 @@ class ScopeAccessRequestStateDto(BaseModel):
 
 class ScopeContextItemDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    data_classification: DataClassificationDto | None = Field(
+        None,
+        alias='dataClassification',
+        description='Informational sensitive-data findings and inspection coverage. Does not change access or redact content.',
+    )
+    file: FileUploadResourceDto | None = Field(
+        None,
+        description='Processing status and file metadata for an uploaded file on a scoped read.',
+    )
     uid: str = Field(
         ...,
         description='Stable UUID for the context item. Use this on PATCH / DELETE / values endpoints.',
@@ -7599,6 +8004,23 @@ class ScopeContextItemDto(BaseModel):
         ge=0.0,
         le=1.0,
     )
+    entity_type: str | None = Field(
+        None,
+        alias='entityType',
+        description='Kind of thing the item describes as its source names it, such as `table`, `dashboard` or `account`.',
+        examples=['table'],
+    )
+    integration: str | None = Field(
+        None,
+        description='Key of the platform the item came from; `user_content` for context added in Modus.',
+        examples=['user_content'],
+    )
+    managed_by: str | None = Field(
+        None,
+        alias='managedBy',
+        description='What maintains the item, such as `user` or `usage_mining` (generated from query history).',
+        examples=['user'],
+    )
     access: ContextItemAccessDto | None = Field(
         None, description='Present for notes, saved queries, links and uploaded files.'
     )
@@ -7607,8 +8029,15 @@ class ScopeContextItemDto(BaseModel):
         alias='canManage',
         description='Present for notes, saved queries, links and uploaded files.',
     )
-    file: FileUploadResourceDto | None = Field(
-        None, description='Processing status and file metadata for an uploaded file.'
+    can_delete: bool | None = Field(
+        None,
+        alias='canDelete',
+        description='Whether deleting the item is expected to succeed for the caller. It does not check the `context:write` scope the delete requires, nor the files inside a Files folder; the delete itself stays authoritative. Present on item reads.',
+    )
+    can_move: bool | None = Field(
+        None,
+        alias='canMove',
+        description='Whether moving the item to another Files folder is expected to succeed for the caller. It does not check the `context:write` scope the move requires, nor the files inside a Files folder; the move itself stays authoritative. Present on item reads.',
     )
 
 
@@ -7905,11 +8334,24 @@ class ThreadUploadResultDto(BaseModel):
     parse_error: str | None = Field(None, alias='parseError')
 
 
+class ToolAccessDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    exclusions: list[ToolExclusionDto] = Field(..., max_length=100000)
+    connected: list[ConnectedToolPlatformDto] = Field(
+        ...,
+        description='Platforms with enabled connections, by mode. No personal connection details are returned.',
+    )
+    usage: list[ToolScopeUsageDto] = Field(
+        ...,
+        description='Current published-scope selections, including tools already excluded. Exclusions override these selections at discovery and execution time.',
+    )
+
+
 class TriggerDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     trigger_type: TriggerType = Field(
         ...,
-        description='Trigger kind. `schedule` and `email` carry a nested payload; the rest are opaque.',
+        description='Trigger kind. `schedule`, `email` and `app_event` carry a nested payload; the rest are opaque.',
         examples=['schedule'],
     )
     schedule: TriggerScheduleDto | None = Field(
@@ -7920,18 +8362,41 @@ class TriggerDto(BaseModel):
         None,
         description='Sender policy. Required when trigger_type=email. Null for every other trigger.',
     )
-
-
-class UpdateDashboardElementDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    expected_revision: int = Field(
-        ...,
-        alias='expectedRevision',
-        description='Draft revision the change is based on; a stale value is rejected with 409.',
-        ge=1,
+    app_event: AppEventTriggerDto | None = Field(
+        None, description='Required for an app_event trigger.'
     )
-    patch: DashboardElementPatchDto = Field(
-        ..., description='Fields to change; include at least one.'
+
+
+class UpdateContextItemDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_type: str | None = Field(
+        None,
+        alias='contextType',
+        description='Required when replacing content. Omit in safe mode, which infers the stored type.',
+        examples=['note'],
+    )
+    content: dict[str, Any] | None = Field(
+        None,
+        description='Replacement content by type. In safe mode supply only changed note title/content, saved query name/query/path, link title or upload fileName.',
+    )
+    description: str | None = Field(
+        None,
+        description='Replacement description text. `null` clears it.',
+        examples=['Updated description after review'],
+    )
+    user_feedback: UserFeedback | None = Field(
+        None,
+        alias='userFeedback',
+        description='User-supplied verification verdict. `null` resets it to `neutral`.',
+        examples=['positive'],
+    )
+    topics: list[str] | None = Field(
+        None,
+        description='Replacement topic tags. Pass `[]` or `null` to clear all tags.',
+        examples=[['analytics', 'verified']],
+    )
+    custom: UpdateCustomContextItemDto | None = Field(
+        None, description='Safe mode only. Typed custom edits must be supplied alone.'
     )
 
 
@@ -7965,6 +8430,16 @@ class UsageEntityDto(BaseModel):
     )
 
 
+class WorkflowEventFieldDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    key: str
+    title: str
+    type: WorkflowEventFieldType
+    required: bool
+    picker: str | None = None
+    operators: list[str]
+
+
 class WorkflowNodeDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: str = Field(..., description='Stable node id, unique within the graph.', examples=['1'])
@@ -7978,8 +8453,8 @@ class WorkflowNodeDto(BaseModel):
     )
     data: dict[str, Any] | None = Field(
         None,
-        description='Node-type-specific payload (intentionally open — shape varies by `type`). Defaults to `{}`.',
-        examples=[{}],
+        description='For AI conditions (`data.condition.branch_type` = `ai_condition`), set `data.condition.modelCategory` to `decision` or `llm` (default) to evaluate branches. For `agent` nodes, `data.agent.timeoutMinutes` accepts whole numbers from 1 to 60 (missing or invalid values use 20 minutes), subject to any earlier caller deadline.',
+        examples=[{'agent': {'task': 'Prepare the weekly report', 'timeoutMinutes': 45}}],
     )
 
 
@@ -8015,7 +8490,7 @@ class WorkflowTriggerResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     trigger_type: TriggerType = Field(
         ...,
-        description='Trigger kind. `schedule` and `email` carry a nested payload; the rest are opaque.',
+        description='Trigger kind. `schedule`, `email` and `app_event` carry a nested payload; the rest are opaque.',
         examples=['schedule'],
     )
     schedule: WorkflowTriggerScheduleResponseDto | None = Field(
@@ -8025,6 +8500,9 @@ class WorkflowTriggerResponseDto(BaseModel):
     email: TriggerEmailDto | None = Field(
         None,
         description='Sender policy. Present when trigger_type=email. Null for every other trigger.',
+    )
+    app_event: AppEventTriggerDto | None = Field(
+        None, description='Event binding. Null if its connection was deleted.'
     )
 
 
@@ -8279,7 +8757,7 @@ class AgentVariationDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     trigger: WorkflowTriggerResponseDto | None = Field(
         None,
-        description='`trigger_type` is `schedule`, `webhook`, `api`, `slack`, `email`, or `manual`. `schedule` is present only for a schedule trigger. Null until a trigger is saved.',
+        description='`trigger_type` is `schedule`, `webhook`, `api`, `slack`, `email`, `app_event`, or `manual`. `schedule` is present only for a schedule trigger. Null until a trigger is saved.',
     )
     workflow_structure: WorkflowStructureResponseDto | None = Field(
         None,
@@ -8359,11 +8837,6 @@ class BatchCreateCustomContextItemsDto(BaseModel):
     )
 
 
-class BatchGetContextItemsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    context_items: list[ContextItemDto] = Field(..., alias='contextItems')
-
-
 class BulkFinalizeDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uploads: list[BulkFinalizeItemDto] = Field(
@@ -8413,6 +8886,133 @@ class ConnectionDto(BaseModel):
         None,
         alias='rootModel',
         description='How a scope selects units on this connection. Omitted when the connection has none.',
+    )
+
+
+class ContextItemDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    data_classification: DataClassificationDto | None = Field(
+        None,
+        alias='dataClassification',
+        description='Informational sensitive-data findings and inspection coverage. Does not change access or redact content.',
+    )
+    file: FileUploadResourceDto | None = Field(
+        None,
+        description='Processing status and file metadata for an uploaded file on a scoped read.',
+    )
+    uid: str = Field(
+        ...,
+        description='Stable UUID for the context item. Use this on PATCH / DELETE / values endpoints.',
+        examples=['7a3f9d2c-1111-4000-a000-000000000abc'],
+    )
+    org_id: str = Field(
+        ...,
+        alias='orgId',
+        description='Org UUID this item belongs to. Matches the caller’s principal.',
+        examples=['00000000-0000-0000-0000-000000000001'],
+    )
+    context_type: str = Field(
+        ...,
+        alias='contextType',
+        description='Per-row context type identifier — one of `note`, `link`, `saved_query`, plus the dozens of integration-driven types (e.g. `looker_dashboard_metadata`, `salesforce_object_field`).',
+        examples=['note'],
+    )
+    content: dict[str, Any] = Field(
+        ...,
+        description='Type-specific JSON content. Shape varies by `contextType`; treat as opaque unless you know the kind.',
+    )
+    description: str | None = Field(
+        None,
+        description='Human-readable description (separate from the type-specific `content` blob).',
+        examples=['Q3 churn analysis notes'],
+    )
+    user_feedback: UserFeedback = Field(
+        ...,
+        alias='userFeedback',
+        description='User-supplied verification verdict. `positive` ≈ approved/verified; `negative` ≈ rejected/dismissed; `neutral` is the default.',
+        examples=['neutral'],
+    )
+    topics: list[str] = Field(
+        ...,
+        description='Free-form topic tags. Used for sidebar filtering on the SPA.',
+        examples=[['analytics', 'q3']],
+    )
+    connection_id: str | None = Field(
+        None,
+        alias='connectionId',
+        description='Originating integration connection id, or a virtual connection id such as `custom` or `files` for org-owned context.',
+        examples=['00000000-0000-4000-a000-000000000111'],
+    )
+    data_path: list[str] = Field(
+        ...,
+        alias='dataPath',
+        description='Hierarchical path that places the item inside the data map (used for filtering by data asset).',
+        examples=[['salesforce', '00000000-0000-4000-a000-000000000111', 'Account', 'Name']],
+    )
+    ancestry: list[ContextItemAncestorDto] | None = Field(
+        None,
+        description='Ordered ancestors. Omitted on older responses that do not yet include the field. Null means stored ancestry is unknown. An empty array means the item has no ancestors. Each entry uses `uid`, `display_name`, and `type`.',
+    )
+    created_at: str = Field(
+        ...,
+        alias='createdAt',
+        description='Creation timestamp.',
+        examples=['2026-05-01T10:00:00.000Z'],
+    )
+    updated_at: str = Field(
+        ...,
+        alias='updatedAt',
+        description='Most recent update timestamp.',
+        examples=['2026-05-11T10:00:00.000Z'],
+    )
+    last_update_metadata: dict[str, Any] | None = Field(
+        None,
+        alias='lastUpdateMetadata',
+        description='Audit blob recording who/what last edited the item (`action`, `user_id`/`editedByName`/`editedByEmail`, `timestamp`). Used by the SPA to render the "Last Update" column.',
+        examples=[{'action': 'auto_analysis', 'timestamp': '2026-05-11T10:00:00.000Z'}],
+    )
+    quality_score: float | None = Field(
+        None,
+        alias='qualityScore',
+        description='How far answers may rely on the item, from 0 to 1. `0` means the item is not used to answer questions unless `userFeedback` is `positive`; `null` means it has no score and is used.',
+        examples=[None],
+        ge=0.0,
+        le=1.0,
+    )
+    entity_type: str | None = Field(
+        None,
+        alias='entityType',
+        description='Kind of thing the item describes as its source names it, such as `table`, `dashboard` or `account`.',
+        examples=['table'],
+    )
+    integration: str | None = Field(
+        None,
+        description='Key of the platform the item came from; `user_content` for context added in Modus.',
+        examples=['user_content'],
+    )
+    managed_by: str | None = Field(
+        None,
+        alias='managedBy',
+        description='What maintains the item, such as `user` or `usage_mining` (generated from query history).',
+        examples=['user'],
+    )
+    access: ContextItemAccessDto | None = Field(
+        None, description='Present for notes, saved queries, links and uploaded files.'
+    )
+    can_manage: bool | None = Field(
+        None,
+        alias='canManage',
+        description='Present for notes, saved queries, links and uploaded files.',
+    )
+    can_delete: bool | None = Field(
+        None,
+        alias='canDelete',
+        description='Whether deleting the item is expected to succeed for the caller. It does not check the `context:write` scope the delete requires, nor the files inside a Files folder; the delete itself stays authoritative. Present on item reads.',
+    )
+    can_move: bool | None = Field(
+        None,
+        alias='canMove',
+        description='Whether moving the item to another Files folder is expected to succeed for the caller. It does not check the `context:write` scope the move requires, nor the files inside a Files folder; the move itself stays authoritative. Present on item reads.',
     )
 
 
@@ -8546,10 +9146,15 @@ class CreateSkillDto(BaseModel):
         description='Ordered list of system-prompt instruction fragments. Joined at run time.',
         examples=[['You are a senior data analyst.', 'Always cite the SQL you used.']],
     )
+    instruction_rules: list[InstructionRuleDto] | None = Field(
+        None,
+        alias='instructionRules',
+        description='Full ordered instruction list with audiences. Use instead of instructions. Targeting never grants scope access.',
+    )
     toolset: dict[str, Any] | None = Field(
         None,
         description="Map of tool key to configuration; unknown keys are rejected. Integrations require `<platform>.byConnection[connectionUuid] = { actions, rules? }`; actions are catalog action names and SQL platforms grant `query`. A platform people connect personally also takes `<platform>.personal = { actions, rules? }`, which runs on each runner’s own personal connection; a save that newly adds a personal connection's UUID to `byConnection` (or grants it new actions there) is rejected with HTTP 422. Flat entries, action-string arrays and retired keys are rejected with HTTP 422.",
-        examples=[{'slack': {'byConnection': {'11111111-1111-4111-8111-111111111111': {'actions': ['SendMessage'], 'rules': {'allowedChannelIds': ['C1']}}}}}],
+        examples=[{'slack': {'byConnection': {'11111111-1111-4111-8111-111111111111': {'actions': ['send-message'], 'rules': {'allowedChannelIds': ['C1']}}}}}],
     )
     model: str | None = Field(
         None,
@@ -8594,18 +9199,6 @@ class CreateSkillDto(BaseModel):
     )
 
 
-class CreatedDashboardElementResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    dashboard_id: str = Field(..., alias='dashboardId')
-    draft_revision: int = Field(
-        ...,
-        alias='draftRevision',
-        description='Current draft revision; pass it as expectedRevision on the next write.',
-    )
-    element: DashboardElementDto
-    id: str = Field(..., description='Id of the created element; the same as `element.id`.')
-
-
 class DashboardDefinitionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     allow_published_comments: bool | None = Field(
@@ -8623,7 +9216,7 @@ class DashboardDefinitionDto(BaseModel):
     query_timeout_seconds: int | None = Field(
         None,
         alias='queryTimeoutSeconds',
-        description='Query timeout in seconds for tiles and query dropdowns. Defaults to 15 seconds. Publish the draft to apply to viewers.',
+        description='Tile and dropdown queries time out after 30 seconds by default. Publish the draft to apply changes to viewers.',
         ge=1,
         le=30,
     )
@@ -8658,6 +9251,132 @@ class DashboardDto(BaseModel):
     )
     can_use: bool = Field(..., alias='canUse')
     can_manage: bool = Field(..., alias='canManage')
+
+
+class DashboardElementDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    display: dict[str, Any] | None = Field(
+        None,
+        description='KPI number formatting and secondary value, or markdown banner colors and alignment.',
+    )
+    description: str | None = Field(
+        None, description='Plain-language explanation displayed below a tile.'
+    )
+    id: str
+    kind: DashboardElementKind
+    title: str | None = None
+    layout: dict[str, Any] | None = Field(
+        ..., description='Grid position (x, y, w, h), or null when the element has none.'
+    )
+    connection_id: str | None = Field(
+        None, alias='connectionId', description='Chart, KPI and table tiles.'
+    )
+    managed_table: DashboardManagedTableReferenceDto | None = Field(None, alias='managedTable')
+    sql: str | None = Field(None, description='Chart, KPI and table tiles.')
+    chart_config: dict[str, Any] | None = Field(
+        None,
+        alias='chartConfig',
+        description='Chart tiles: the chart settings, or null when none are set.',
+    )
+    format: str | None = Field(None, description='KPI tiles: display format of the value.')
+    markdown: str | None = Field(None, description='Markdown tiles.')
+    filter_type: str | None = Field(
+        None,
+        alias='filterType',
+        description='Filters: the filter type as stored, which can also be a storage type such as string_list.',
+    )
+    required: bool | None = None
+    options: list[str] | None = None
+    allow_multiple: bool | None = Field(None, alias='allowMultiple')
+    quotation: str | None = Field(None, description='Filters: how the value is quoted in SQL.')
+    regex: str | None = None
+    options_query: dict[str, Any] | None = Field(
+        None,
+        alias='optionsQuery',
+        description='Query dropdown filters: connectionId, sql, valueColumn and labelColumn.',
+    )
+    default_value: str | float | bool | list[str | float] | dict[str, Any] | None = Field(
+        None,
+        alias='defaultValue',
+        description='Default filter value; a { start, end } object for date and datetime ranges.',
+    )
+    sql_references: list[str] | None = Field(
+        None,
+        alias='sqlReferences',
+        description='Filters: the exact {{ ... }} templates tile SQL uses to reference this filter.',
+    )
+
+
+class DashboardElementPatchDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    display: dict[str, Any] | None = Field(
+        None,
+        description='KPI display: decimalPlaces (0–20), currency (three-letter code), notation (standard/compact), color (hex), secondaryValue (column, label, format and number settings). Markdown display: backgroundColor, textColor (hex), align (left/center/right). Replaces all display settings; null clears them.',
+    )
+    description: str | None = Field(
+        None,
+        description='Plain-language explanation displayed below the tile. An empty string clears it.',
+        max_length=10000,
+    )
+    title: str | None = Field(
+        None, description='Element title. Must contain a non-whitespace character.', max_length=500
+    )
+    connection_id: str | None = Field(
+        None, alias='connectionId', description='Connection the tile query runs on.', max_length=200
+    )
+    managed_table: DashboardManagedTableReferenceDto | None = Field(None, alias='managedTable')
+    sql: str | None = Field(
+        None, description='SQL query of a chart, KPI or table tile.', max_length=100000
+    )
+    chart_config: DashboardChartConfigDto | None = Field(
+        None, alias='chartConfig', description='Chart settings of a chart tile; null clears them.'
+    )
+    format: DashboardValueFormat | None = Field(None, description='Display format of a KPI value.')
+    markdown: str | None = Field(
+        None, description='Content of a markdown tile.', max_length=1000000
+    )
+    filter_type: DashboardFilterType | None = Field(
+        None,
+        alias='filterType',
+        description='Use only the listed editor filter types. Configure a compatible defaultValue in the same patch.',
+    )
+    required: bool | None = Field(
+        None, description='Whether the filter needs a value before tiles run.'
+    )
+    options: list[Option] | None = Field(None, description='Fixed choices of a dropdown filter.')
+    allow_multiple: bool | None = Field(
+        None, alias='allowMultiple', description='Whether a dropdown filter accepts several values.'
+    )
+    quotation: DashboardQuotationStyle | None = Field(
+        None, description='How the filter value is quoted when inserted into SQL.'
+    )
+    regex: str | None = Field(
+        None, description='Pattern a text filter value must match.', max_length=500
+    )
+    options_query: DashboardFilterOptionsQueryPatchDto | None = Field(
+        None,
+        alias='optionsQuery',
+        description='Query that supplies the choices of a query dropdown filter.',
+    )
+    default_value: str | float | bool | DefaultValue | DefaultValue1 | None = Field(
+        None,
+        alias='defaultValue',
+        description='Use { start, end } for date/datetime ranges; null clears the default. The value must match the filterType and allowMultiple setting.',
+    )
+    layout: DashboardElementLayoutDto | None = Field(
+        None, description='New grid position of the element.'
+    )
+
+
+class DashboardElementResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    dashboard_id: str = Field(..., alias='dashboardId')
+    draft_revision: int = Field(
+        ...,
+        alias='draftRevision',
+        description='Current draft revision; pass it as expectedRevision on the next write.',
+    )
+    element: DashboardElementDto
 
 
 class DiscoverRequestDto(BaseModel):
@@ -8700,6 +9419,44 @@ class ListConnectionsResponseDto(BaseModel):
         ...,
         alias='nextPageToken',
         description='Opaque token for the next page; `null` when this was the last page. Pass as `pageToken` on the next request.',
+    )
+
+
+class ListContextItemsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_items: list[ContextItemDto] = Field(
+        ...,
+        alias='contextItems',
+        description='Page of context items. Empty when no items match the filter.',
+    )
+    next_page_token: str | None = Field(
+        ...,
+        alias='nextPageToken',
+        description='Opaque token for the next page; `null` when this was the last page. Pass as `pageToken` on the next request. Required-but-nullable — the field is always present on every response.',
+        examples=['eyJjcmVhdGVkQXQiOiIyMDI2LTA1LTAxIiwidWlkIjoiYWJjIn0'],
+    )
+    total_count: int | None = Field(
+        None,
+        alias='totalCount',
+        description='Approximate total count of matching items (when known). Some filter combinations skip this for cost reasons.',
+        examples=[142],
+    )
+
+
+class ListCustomContextItemsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_items: list[ContextItemDto] = Field(
+        ..., alias='contextItems', description='Page of custom context items.'
+    )
+    next_page_token: str | None = Field(
+        ...,
+        alias='nextPageToken',
+        description='Opaque token for the next page; `null` when this was the last page.',
+    )
+    total_count: int | None = Field(
+        ...,
+        alias='totalCount',
+        description='Approximate total count of matching custom context items, when known.',
     )
 
 
@@ -8792,11 +9549,10 @@ class SkillVariationDto(BaseModel):
         description='Ordered list of instruction blocks. Each entry is a free-form string the builder rendered into the system prompt.',
         examples=[['Be concise.', 'Always justify the score.']],
     )
-    cite_sources: bool | None = Field(
+    instruction_rules: list[InstructionRuleDto] | None = Field(
         None,
-        alias='citeSources',
-        description="Whether the scope cites its sources inline: each statement that relies on retrieved context is followed by a link to the item it came from, or by the item's name where the item has no URL. It has no effect while citations are not available to the organization, or in a workflow step that runs unattended. Off unless set.",
-        examples=[False],
+        alias='instructionRules',
+        description='Full ordered list for managers when instructions have audiences. The instructions field contains only lines applicable to the caller.',
     )
     model: str = Field(
         ...,
@@ -8920,6 +9676,19 @@ class UpdateDashboardDraftDto(BaseModel):
     )
 
 
+class UpdateDashboardElementDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    expected_revision: int = Field(
+        ...,
+        alias='expectedRevision',
+        description='Draft revision the change is based on; a stale value is rejected with 409.',
+        ge=1,
+    )
+    patch: DashboardElementPatchDto = Field(
+        ..., description='Fields to change; include at least one.'
+    )
+
+
 class UpdateSkillDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     name: str | None = Field(
@@ -8945,16 +9714,15 @@ class UpdateSkillDto(BaseModel):
         description='Updated instruction fragments. Replaces the prior list when present; `null` clears it.',
         examples=[['You are a senior data analyst.']],
     )
-    cite_sources: bool | None = Field(
+    instruction_rules: list[InstructionRuleDto] | None = Field(
         None,
-        alias='citeSources',
-        description="Whether the scope cites its sources inline: each statement that relies on retrieved context is followed by a link to the item it came from, or by the item's name where the item has no URL. It has no effect while citations are not available to the organization, or in a workflow step that runs unattended. Off unless set; `null` turns it off.",
-        examples=[True],
+        alias='instructionRules',
+        description='Full ordered instruction list with audiences. Use instead of instructions. Targeting never grants scope access.',
     )
     toolset: dict[str, Any] | None = Field(
         None,
         description="Map of tool key to configuration; unknown keys are rejected. Integrations require `<platform>.byConnection[connectionUuid] = { actions, rules? }`; actions are catalog action names and SQL platforms grant `query`. A platform people connect personally also takes `<platform>.personal = { actions, rules? }`, which runs on each runner’s own personal connection; a save that newly adds a personal connection's UUID to `byConnection` (or grants it new actions there) is rejected with HTTP 422. Flat entries, action-string arrays and retired keys are rejected with HTTP 422.",
-        examples=[{'slack': {'byConnection': {'11111111-1111-4111-8111-111111111111': {'actions': ['SendMessage'], 'rules': {'allowedChannelIds': ['C1']}}}}}],
+        examples=[{'slack': {'byConnection': {'11111111-1111-4111-8111-111111111111': {'actions': ['send-message'], 'rules': {'allowedChannelIds': ['C1']}}}}}],
     )
     model: str | None = Field(
         None,
@@ -9124,6 +9892,18 @@ class WorkflowDto(BaseModel):
     )
 
 
+class WorkflowEventDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    key: str
+    title: str
+    filters: list[WorkflowEventFieldDto]
+
+
+class WorkflowEventsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    workflow_events: list[WorkflowEventDto] = Field(..., alias='workflowEvents')
+
+
 class WorkflowRunAttachmentDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     file_name: str = Field(
@@ -9268,6 +10048,11 @@ class AgentDeployResponseDto(BaseModel):
     )
 
 
+class BatchGetContextItemsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_items: list[ContextItemDto] = Field(..., alias='contextItems')
+
+
 class ContextSuggestionDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     id: str
@@ -9324,6 +10109,18 @@ class CreateDashboardDto(BaseModel):
     access: DashboardAccessDto | None = Field(
         None, description='Who can use and manage the dashboard.'
     )
+
+
+class CreatedDashboardElementResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    dashboard_id: str = Field(..., alias='dashboardId')
+    draft_revision: int = Field(
+        ...,
+        alias='draftRevision',
+        description='Current draft revision; pass it as expectedRevision on the next write.',
+    )
+    element: DashboardElementDto
+    id: str = Field(..., description='Id of the created element; the same as `element.id`.')
 
 
 class GetAutomationRunResponseDto(BaseModel):

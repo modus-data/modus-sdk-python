@@ -29,6 +29,7 @@ from modus._generated.models import (
     SlackChannelsResponseDto,
     SlackConnectionRulesResponseDto,
     TriggerOrchestratorResponseDto,
+    WorkflowEventsDto,
     WorkspaceTreeDisplayLabelsResponseDto,
     WorkspaceTreePageResponseDto,
 )
@@ -163,10 +164,9 @@ class _ConnectionsResourceBase:
         """
         List connection views.
 
-        Lists saved connections. A row with ``accessDenied: true`` (no Use) carries only its
-        identity. ``canManage: true`` means you hold Manage, which lets you edit the connection and
-        wire it into scopes; a usable row with no ``error`` and ``canManage: false`` returns
-        ``settings: {}``.
+        Lists saved connections. Managers can verify setupComplete, miningReady and remainingSteps
+        by connection ID with includeDisabled enabled. A row with accessDenied carries only its
+        identity. Callers without Manage receive no settings.
 
         **Requires:** ``context:read``
         """
@@ -278,6 +278,10 @@ class _ConnectionsResourceBase:
         """
         Update workspace access.
 
+        Save the approved selection for a workspace connection. Use all with empty include and
+        exclude arrays for all access, or manual with explicit include rules. Changed preferences
+        trigger discovery. Check miningReady and orchestratorTriggered before starting another run.
+
         **Requires:** one of ``connections:manage``, ``context:write``
 
         Args:
@@ -348,6 +352,29 @@ class _ConnectionsResourceBase:
         )
         return RenameConnectionResponseDto.model_validate(raw)
 
+    def list_workflow_events(self, *, platform: str) -> WorkflowEventsDto:
+        """
+        List platform workflow events.
+
+        Returns the event definitions and filters for a platform. Connection eligibility is checked
+        when choosing filter values and saving a trigger.
+
+        **Requires:** ``context:read``
+
+        Args:
+            platform: Platform key.
+        """
+        query: dict = {"platform": platform}
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ConnectionCapabilitiesController_workflowEvents",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return WorkflowEventsDto.model_validate(raw)
+
     def list_tree_children(
         self,
         connection_id: Union[int, str],
@@ -356,6 +383,7 @@ class _ConnectionsResourceBase:
         cursor: Optional[str] = None,
         page_size: Optional[int] = None,
         parent: Optional[str] = None,
+        allowed_only: Optional[bool] = None,
     ) -> WorkspaceTreePageResponseDto:
         """
         List workspace tree children.
@@ -366,6 +394,8 @@ class _ConnectionsResourceBase:
             object_type: The tree family whose nodes are listed.
             cursor: Continuation token from a previous page.
             parent: Typed id-path of the parent node; omit for the roots.
+            allowed_only: Limit items to saved workspace preferences. Continue with nextCursor even
+                when a page is empty.
         """
         validate_id(connection_id, name="connection_id")
         query: dict = {"objectType": object_type}
@@ -375,6 +405,8 @@ class _ConnectionsResourceBase:
             query["pageSize"] = page_size
         if parent is not None:
             query["parent"] = parent
+        if allowed_only is not None:
+            query["allowedOnly"] = allowed_only
         raw = with_retry(
             lambda: invoke_operation(
                 self._http,
@@ -605,6 +637,9 @@ class _ConnectionsResourceBase:
         """
         Start connection discovery.
 
+        Request discovery for an existing connection. A run ID confirms dispatch only. If
+        miningReady is false, follow remainingSteps before expecting Context items.
+
         **Requires:** one of ``connections:manage``, ``context:write``
         """
         validate_id(connection_id, name="connection_id")
@@ -723,8 +758,9 @@ class _ConnectionsResourceBase:
         """
         Get integration connection setup requirements.
 
-        Returns supported authentication methods and their input schemas. Use these method names and
-        fields to test credentials or start authorization, then complete setup.
+        Returns supported authentication methods, input schemas and workspace setup requirements.
+        When preferencesRequired is true, ask which data to include and save workspace access before
+        expecting Context items.
 
         **Requires:** ``context:read``
 
@@ -820,9 +856,9 @@ class _ConnectionsResourceBase:
         """
         Create or reconnect an integration connection.
 
-        Validates and saves supplied credentials or a completed authorization session. Omit
-        connectionId to create; supply it to update. Then save its workspace access preferences and
-        start its discovery.
+        Validates and saves credentials or an authorization session. Omit connectionId to create or
+        supply it to update, then follow remainingSteps and verify setupComplete before reporting
+        success. Ask the user to choose workspace access before saving it.
 
         **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
 
@@ -1238,10 +1274,9 @@ class _AsyncConnectionsResourceBase:
         """
         List connection views.
 
-        Lists saved connections. A row with ``accessDenied: true`` (no Use) carries only its
-        identity. ``canManage: true`` means you hold Manage, which lets you edit the connection and
-        wire it into scopes; a usable row with no ``error`` and ``canManage: false`` returns
-        ``settings: {}``.
+        Lists saved connections. Managers can verify setupComplete, miningReady and remainingSteps
+        by connection ID with includeDisabled enabled. A row with accessDenied carries only its
+        identity. Callers without Manage receive no settings.
 
         **Requires:** ``context:read``
         """
@@ -1353,6 +1388,10 @@ class _AsyncConnectionsResourceBase:
         """
         Update workspace access.
 
+        Save the approved selection for a workspace connection. Use all with empty include and
+        exclude arrays for all access, or manual with explicit include rules. Changed preferences
+        trigger discovery. Check miningReady and orchestratorTriggered before starting another run.
+
         **Requires:** one of ``connections:manage``, ``context:write``
 
         Args:
@@ -1423,6 +1462,29 @@ class _AsyncConnectionsResourceBase:
         )
         return RenameConnectionResponseDto.model_validate(raw)
 
+    async def list_workflow_events(self, *, platform: str) -> WorkflowEventsDto:
+        """
+        List platform workflow events.
+
+        Returns the event definitions and filters for a platform. Connection eligibility is checked
+        when choosing filter values and saving a trigger.
+
+        **Requires:** ``context:read``
+
+        Args:
+            platform: Platform key.
+        """
+        query: dict = {"platform": platform}
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ConnectionCapabilitiesController_workflowEvents",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return WorkflowEventsDto.model_validate(raw)
+
     async def list_tree_children(
         self,
         connection_id: Union[int, str],
@@ -1431,6 +1493,7 @@ class _AsyncConnectionsResourceBase:
         cursor: Optional[str] = None,
         page_size: Optional[int] = None,
         parent: Optional[str] = None,
+        allowed_only: Optional[bool] = None,
     ) -> WorkspaceTreePageResponseDto:
         """
         List workspace tree children.
@@ -1441,6 +1504,8 @@ class _AsyncConnectionsResourceBase:
             object_type: The tree family whose nodes are listed.
             cursor: Continuation token from a previous page.
             parent: Typed id-path of the parent node; omit for the roots.
+            allowed_only: Limit items to saved workspace preferences. Continue with nextCursor even
+                when a page is empty.
         """
         validate_id(connection_id, name="connection_id")
         query: dict = {"objectType": object_type}
@@ -1450,6 +1515,8 @@ class _AsyncConnectionsResourceBase:
             query["pageSize"] = page_size
         if parent is not None:
             query["parent"] = parent
+        if allowed_only is not None:
+            query["allowedOnly"] = allowed_only
         raw = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
@@ -1689,6 +1756,9 @@ class _AsyncConnectionsResourceBase:
         """
         Start connection discovery.
 
+        Request discovery for an existing connection. A run ID confirms dispatch only. If
+        miningReady is false, follow remainingSteps before expecting Context items.
+
         **Requires:** one of ``connections:manage``, ``context:write``
         """
         validate_id(connection_id, name="connection_id")
@@ -1807,8 +1877,9 @@ class _AsyncConnectionsResourceBase:
         """
         Get integration connection setup requirements.
 
-        Returns supported authentication methods and their input schemas. Use these method names and
-        fields to test credentials or start authorization, then complete setup.
+        Returns supported authentication methods, input schemas and workspace setup requirements.
+        When preferencesRequired is true, ask which data to include and save workspace access before
+        expecting Context items.
 
         **Requires:** ``context:read``
         """
@@ -1891,9 +1962,9 @@ class _AsyncConnectionsResourceBase:
         """
         Create or reconnect an integration connection.
 
-        Validates and saves supplied credentials or a completed authorization session. Omit
-        connectionId to create; supply it to update. Then save its workspace access preferences and
-        start its discovery.
+        Validates and saves credentials or an authorization session. Omit connectionId to create or
+        supply it to update, then follow remainingSteps and verify setupComplete before reporting
+        success. Ask the user to choose workspace access before saving it.
 
         **Requires:** one of ``connections:manage``, ``context:write``, ``connections:own``
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Optional, Union
 
 from modus._config import ModusConfig
 from modus._generated.models import (
@@ -12,6 +12,11 @@ from modus._generated.models import (
     MyMemberGroupIdsResponseDto,
     OrganizationProfileDto,
     OrganizationSettingsDto,
+    SaveScopeTenantDto,
+    ScopeTenantColumnDto,
+    ScopeTenantOptionsDto,
+    ScopeTenantPageDto,
+    ScopeTenantWriteResultDto,
     SettingValueResponseDto,
     SupportTicketDto,
     UpdateOrganizationResponseDto,
@@ -518,6 +523,148 @@ class _UsersResourceBase:
         )
         return MutateMemberGroupResponseDto.model_validate(raw)
 
+    def list_scope_tenants(
+        self,
+        *,
+        search: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+    ) -> ScopeTenantPageDto:
+        """
+        List active scope tenants, values and columns.
+
+        **Requires:** ``security:read``
+
+        Args:
+            search: Search by part of the tenant name.
+            page_size: Number of rows to return. Defaults to 25.
+            page_token: Continue from nextPageToken.
+
+        Example:
+            >>> mgmt.users.list_scope_tenants()
+        """
+        query: dict = {}
+        if search is not None:
+            query["search"] = search
+        if page_size is not None:
+            query["pageSize"] = page_size
+        if page_token is not None:
+            query["pageToken"] = page_token
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeTenantsController_list",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeTenantPageDto.model_validate(raw)
+
+    def list_scope_tenant_options(
+        self,
+        scope_id: Union[int, str],
+        *,
+        search: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+        view: Optional[str] = None,
+        thread_id: Optional[str] = None,
+    ) -> ScopeTenantOptionsDto:
+        """
+        List tenant choices for a scope without custom cell values.
+
+        A required scope needs a tenant when starting a chat. Supply threadId to recover boundTenant
+        for an existing chat. The draft view requires management access to the scope.
+
+        **Requires:** one of ``scopes:invoke``
+
+        Args:
+            scope_id: Numeric scope id.
+            search: Search by part of the tenant name.
+            page_size: Number of rows to return. Defaults to 25.
+            page_token: Continue from nextPageToken.
+            view: Draft requires scope management access.
+            thread_id: Conversation thread ID to recover the locked selection. Requires thread
+                access.
+
+        Example:
+            >>> mgmt.users.list_scope_tenant_options(42)
+        """
+        validate_id(scope_id, name="scope_id")
+        query: dict = {}
+        if search is not None:
+            query["search"] = search
+        if page_size is not None:
+            query["pageSize"] = page_size
+        if page_token is not None:
+            query["pageToken"] = page_token
+        if view is not None:
+            query["view"] = view
+        if thread_id is not None:
+            query["threadId"] = thread_id
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeTenantsController_options",
+                path_params={"id": scope_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeTenantOptionsDto.model_validate(raw)
+
+    def save_scope_tenant(self, input: SaveScopeTenantDto) -> ScopeTenantWriteResultDto:
+        """
+        Create, edit or archive a scope tenant.
+
+        **Requires:** ``security:write``
+
+        Args:
+            input: Request body; see :class:`SaveScopeTenantDto`.
+
+        Example:
+            >>> from modus._generated.models import SaveScopeTenantDto
+
+        Example:
+            >>> mgmt.users.save_scope_tenant(SaveScopeTenantDto.model_validate({"tenantName": "Aster", "values": {}}))
+        """
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeTenantsController_save",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeTenantWriteResultDto.model_validate(raw)
+
+    def save_scope_tenant_column(self, input: ScopeTenantColumnDto) -> ScopeTenantWriteResultDto:
+        """
+        Define, relabel, reorder or archive a tenant column.
+
+        **Requires:** ``security:write``
+
+        Args:
+            input: Request body; see :class:`ScopeTenantColumnDto`.
+
+        Example:
+            >>> from modus._generated.models import ScopeTenantColumnDto
+
+        Example:
+            >>> mgmt.users.save_scope_tenant_column(ScopeTenantColumnDto.model_validate({"key": "project", "label": "Project", "position": 0}))
+        """
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ScopeTenantsController_saveColumn",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeTenantWriteResultDto.model_validate(raw)
+
 
 class _AsyncUsersResourceBase:
     """Generated base for the management ``users`` resource."""
@@ -932,3 +1079,130 @@ class _AsyncUsersResourceBase:
             self._config.max_retries,
         )
         return MutateMemberGroupResponseDto.model_validate(raw)
+
+    async def list_scope_tenants(
+        self,
+        *,
+        search: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+    ) -> ScopeTenantPageDto:
+        """
+        List active scope tenants, values and columns.
+
+        **Requires:** ``security:read``
+
+        Args:
+            search: Search by part of the tenant name.
+            page_size: Number of rows to return. Defaults to 25.
+            page_token: Continue from nextPageToken.
+        """
+        query: dict = {}
+        if search is not None:
+            query["search"] = search
+        if page_size is not None:
+            query["pageSize"] = page_size
+        if page_token is not None:
+            query["pageToken"] = page_token
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeTenantsController_list",
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeTenantPageDto.model_validate(raw)
+
+    async def list_scope_tenant_options(
+        self,
+        scope_id: Union[int, str],
+        *,
+        search: Optional[str] = None,
+        page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
+        view: Optional[str] = None,
+        thread_id: Optional[str] = None,
+    ) -> ScopeTenantOptionsDto:
+        """
+        List tenant choices for a scope without custom cell values.
+
+        A required scope needs a tenant when starting a chat. Supply threadId to recover boundTenant
+        for an existing chat. The draft view requires management access to the scope.
+
+        **Requires:** one of ``scopes:invoke``
+
+        Args:
+            scope_id: Numeric scope id.
+            search: Search by part of the tenant name.
+            page_size: Number of rows to return. Defaults to 25.
+            page_token: Continue from nextPageToken.
+            view: Draft requires scope management access.
+            thread_id: Conversation thread ID to recover the locked selection. Requires thread
+                access.
+        """
+        validate_id(scope_id, name="scope_id")
+        query: dict = {}
+        if search is not None:
+            query["search"] = search
+        if page_size is not None:
+            query["pageSize"] = page_size
+        if page_token is not None:
+            query["pageToken"] = page_token
+        if view is not None:
+            query["view"] = view
+        if thread_id is not None:
+            query["threadId"] = thread_id
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeTenantsController_options",
+                path_params={"id": scope_id},
+                query=query,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeTenantOptionsDto.model_validate(raw)
+
+    async def save_scope_tenant(self, input: SaveScopeTenantDto) -> ScopeTenantWriteResultDto:
+        """
+        Create, edit or archive a scope tenant.
+
+        **Requires:** ``security:write``
+
+        Args:
+            input: Request body; see :class:`SaveScopeTenantDto`.
+        """
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeTenantsController_save",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeTenantWriteResultDto.model_validate(raw)
+
+    async def save_scope_tenant_column(
+        self,
+        input: ScopeTenantColumnDto,
+    ) -> ScopeTenantWriteResultDto:
+        """
+        Define, relabel, reorder or archive a tenant column.
+
+        **Requires:** ``security:write``
+
+        Args:
+            input: Request body; see :class:`ScopeTenantColumnDto`.
+        """
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ScopeTenantsController_saveColumn",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ScopeTenantWriteResultDto.model_validate(raw)

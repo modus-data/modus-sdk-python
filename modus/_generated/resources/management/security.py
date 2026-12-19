@@ -5,8 +5,11 @@ from __future__ import annotations
 from modus._config import ModusConfig
 from modus._generated.models import (
     GroupAccessResponseDto,
+    LevelCountsDto,
     SecuritySummaryDto,
     SensitivityOverridesResponseDto,
+    ToolAccessDto,
+    ToolExclusionsDto,
 )
 from modus._http import AsyncHttpClient, HttpClient
 from modus._openapi_invoke import invoke_operation, invoke_operation_async
@@ -20,6 +23,27 @@ class _SecurityResourceBase:
     def __init__(self, http: HttpClient, config: ModusConfig) -> None:
         self._http = http
         self._config = config
+
+    def get_finding_counts(self) -> LevelCountsDto:
+        """
+        Get sensitive and flagged item counts.
+
+        Returns distinct Context item counts after applying organization classification overrides.
+        An item with both sensitive and flagged findings counts once in each total.
+
+        **Requires:** ``security:read``
+
+        Example:
+            >>> mgmt.security.get_finding_counts()
+        """
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "SecurityController_getFindingCounts",
+            ),
+            self._config.max_retries,
+        )
+        return LevelCountsDto.model_validate(raw)
 
     def get_summary(self) -> SecuritySummaryDto:
         """
@@ -145,6 +169,59 @@ class _SecurityResourceBase:
         )
         return GroupAccessResponseDto.model_validate(raw)
 
+    def get_tool_access(self) -> ToolAccessDto:
+        """
+        Get integration tool access.
+
+        Returns organization-wide tool exclusions and connected platform status. All tools are
+        allowed unless explicitly excluded. Personal and workspace connections have separate
+        exclusions.
+
+        **Requires:** ``security:read``
+
+        Example:
+            >>> mgmt.security.get_tool_access()
+        """
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ToolAccessController_get",
+            ),
+            self._config.max_retries,
+        )
+        return ToolAccessDto.model_validate(raw)
+
+    def replace_tool_exclusions(self, input: ToolExclusionsDto) -> ToolExclusionsDto:
+        """
+        Replace integration tool exclusions.
+
+        Replaces all tool exclusions for the organization. Each exclusion identifies a platform
+        operation and connection mode. An empty array restores access to every tool. New tools
+        remain allowed by default. Exclusions apply when listing and executing tools, including
+        saved workflows.
+
+        **Requires:** ``security:write``
+
+        Args:
+            input: Request body; see :class:`ToolExclusionsDto`.
+
+        Example:
+            >>> from modus._generated.models import ToolExclusionsDto
+
+        Example:
+            >>> mgmt.security.replace_tool_exclusions(ToolExclusionsDto.model_validate({"exclusions": []}))
+        """
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "ToolAccessController_replace",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ToolExclusionsDto.model_validate(raw)
+
 
 class _AsyncSecurityResourceBase:
     """Generated base for the management ``security`` resource."""
@@ -152,6 +229,24 @@ class _AsyncSecurityResourceBase:
     def __init__(self, http: AsyncHttpClient, config: ModusConfig) -> None:
         self._http = http
         self._config = config
+
+    async def get_finding_counts(self) -> LevelCountsDto:
+        """
+        Get sensitive and flagged item counts.
+
+        Returns distinct Context item counts after applying organization classification overrides.
+        An item with both sensitive and flagged findings counts once in each total.
+
+        **Requires:** ``security:read``
+        """
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "SecurityController_getFindingCounts",
+            ),
+            self._config.max_retries,
+        )
+        return LevelCountsDto.model_validate(raw)
 
     async def get_summary(self) -> SecuritySummaryDto:
         """
@@ -255,3 +350,47 @@ class _AsyncSecurityResourceBase:
             self._config.max_retries,
         )
         return GroupAccessResponseDto.model_validate(raw)
+
+    async def get_tool_access(self) -> ToolAccessDto:
+        """
+        Get integration tool access.
+
+        Returns organization-wide tool exclusions and connected platform status. All tools are
+        allowed unless explicitly excluded. Personal and workspace connections have separate
+        exclusions.
+
+        **Requires:** ``security:read``
+        """
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ToolAccessController_get",
+            ),
+            self._config.max_retries,
+        )
+        return ToolAccessDto.model_validate(raw)
+
+    async def replace_tool_exclusions(self, input: ToolExclusionsDto) -> ToolExclusionsDto:
+        """
+        Replace integration tool exclusions.
+
+        Replaces all tool exclusions for the organization. Each exclusion identifies a platform
+        operation and connection mode. An empty array restores access to every tool. New tools
+        remain allowed by default. Exclusions apply when listing and executing tools, including
+        saved workflows.
+
+        **Requires:** ``security:write``
+
+        Args:
+            input: Request body; see :class:`ToolExclusionsDto`.
+        """
+        body = input.model_dump(mode="json", by_alias=True, exclude_none=True)
+        raw = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "ToolAccessController_replace",
+                json_body=body,
+            ),
+            self._config.max_retries,
+        )
+        return ToolExclusionsDto.model_validate(raw)

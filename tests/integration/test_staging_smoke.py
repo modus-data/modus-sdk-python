@@ -262,7 +262,7 @@ def test_staging_context_files_upload(tmp_path) -> None:
 
 @pytest.mark.skipif(not _has_live, reason="MODUS_API_KEY not set")
 def test_staging_chat_and_stream() -> None:
-    """chat() result and live stream against the staging agent host (hard gate)."""
+    """chat() result and live stream against the staging agent host."""
     model = os.getenv("MODUS_SMOKE_MODEL") or "claude-sonnet-5"
     agent_host = os.getenv("MODUS_AGENT_HOST") or "https://agent.staging.getmodus.com"
     client = Modus(base_url=_base_url(), agent_host=agent_host, timeout=180.0)

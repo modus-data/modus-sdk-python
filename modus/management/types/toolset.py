@@ -12,7 +12,7 @@ Build a toolset with the factory methods and combine several with
     toolset = Toolset.combine(
         Toolset.slack(
             connection_id="11111111-1111-4111-8111-111111111111",
-            actions=["SendMessage"],
+            actions=["send-message"],
         ),
         Toolset.sql(
             "postgresql", connection_id="22222222-2222-4222-8222-222222222222"
@@ -158,7 +158,7 @@ class Toolset(BaseModel):
         Examples:
             Toolset.integration(
                 "slack", connection_id="11111111-1111-4111-8111-111111111111",
-                actions=["SendMessage"],
+                actions=["send-message"],
             )
             Toolset.integration("gmail", personal=True, actions=["search-threads"])
 
@@ -188,7 +188,7 @@ class Toolset(BaseModel):
     def slack(
         cls, *, connection_id: str, actions: Iterable[str], rules: Optional[Dict[str, Any]] = None
     ) -> "Toolset":
-        """Enable Slack on the chosen connection for the given actions (e.g. ``["SendMessage"]``)."""
+        """Enable Slack on the chosen connection for the given actions (e.g. ``["send-message"]``)."""
         return cls.integration("slack", connection_id=connection_id, actions=actions, rules=rules)
 
     @classmethod

@@ -1,5 +1,7 @@
 """Tests for AgentTrigger typed models and factories."""
 
+from datetime import datetime
+
 import pytest
 from modus.management.types.triggers import (
     AgentTrigger,
@@ -10,6 +12,38 @@ from modus.management.types.triggers import (
     parse_trigger,
 )
 from pydantic import ValidationError
+
+
+def test_schedule_once_preserves_offset_on_read_and_write() -> None:
+    when = datetime.fromisoformat("2099-05-01T09:00:00-04:00")
+    trigger = AgentTrigger.schedule_once(run_at=when, timezone="America/New_York")
+    payload = {
+        "trigger_type": "schedule",
+        "schedule": {
+            "frequency": "once",
+            "timezone": "America/New_York",
+            "run_at": "2099-05-01T09:00:00-04:00",
+        },
+    }
+    assert dump_trigger(trigger) == payload
+    assert dump_trigger(parse_trigger(payload)) == payload
+
+
+def test_schedule_once_requires_an_instant_and_keeps_recurring_payloads_clean() -> None:
+    with pytest.raises(ValidationError, match="run_at"):
+        TriggerSchedule(frequency="once", timezone="UTC")
+    with pytest.raises(ValidationError, match="run_at"):
+        AgentTrigger.schedule_once(run_at=datetime(2099, 5, 1, 9), timezone="UTC")
+    with pytest.raises(ValidationError, match="once"):
+        TriggerSchedule(
+            frequency="daily",
+            time_of_day="09:00",
+            timezone="UTC",
+            run_at=datetime.fromisoformat("2099-05-01T09:00:00-04:00"),
+        )
+    daily = dump_trigger(AgentTrigger.schedule_daily(time="09:00", timezone="UTC"))
+    assert daily is not None
+    assert daily["schedule"] == {"frequency": "daily", "time_of_day": "09:00", "timezone": "UTC"}
 
 
 def test_schedule_daily_factory() -> None:
