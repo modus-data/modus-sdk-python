@@ -533,7 +533,7 @@ class BatchDeleteCustomContextItemsResponseDto(BaseModel):
     deleted_count: int = Field(
         ...,
         alias='deletedCount',
-        description='Number of custom context items soft-deleted by this request.',
+        description='Number of custom context items deleted by this request.',
         examples=[8],
     )
     truncated: bool = Field(
