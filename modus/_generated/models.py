@@ -2004,7 +2004,7 @@ class DeleteContextItemResponseDto(BaseModel):
     context_type: str = Field(
         ...,
         alias='contextType',
-        description='Resolved context type at delete time. Always one of `note`, `link`, `saved_query`, `golden_query`, `file_upload`.',
+        description='Context type of the deleted item. Deleting a `managed_table` immediately revokes access. Background cleanup removes rows and revision history and releases the SQL name. Dashboards and saved artifacts remain. Affected tiles show “Data unavailable” on refresh.',
         examples=['note'],
     )
 
