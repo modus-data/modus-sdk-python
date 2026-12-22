@@ -42,9 +42,11 @@ def validate_id(resource_id: Union[int, str], *, name: str = "id") -> None:
 ALLOWED_CHAT_MODELS = frozenset({
     "claude-sonnet-5",
     "claude-sonnet-5.5",
+    "claude-sonnet-5.6",
     "claude-sonnet-4.6",
     "claude-opus-4.8",
     "claude-opus-5.5",
+    "claude-opus-5.6",
     "claude-haiku-5.5",
     "gpt-5.2",
     "gpt-5.5",
