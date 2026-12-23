@@ -2535,6 +2535,12 @@ class ForkConversationResponseDto(BaseModel):
         alias='draftText',
         description='Selected user message to edit and send. It is excluded from the new conversation history.',
     )
+    scope_ids: list[int] | None = Field(
+        None,
+        alias='scopeIds',
+        description="IDs of the source conversation's most recent scopes that the caller can use, empty when that turn used none or the caller can use none of them. Absent when those scopes were not recorded or could not be read.",
+        examples=[[42, 57]],
+    )
 
 
 class ForwardingConfirmationDto(BaseModel):
@@ -8547,6 +8553,12 @@ class ActiveConversationRunDto(BaseModel):
     session_id: str = Field(..., alias='sessionId', description='Conversation thread id.')
     status: ActiveConversationRunStatus = Field(..., description='Current non-terminal run status.')
     message: str | None = Field(None, description='User message that started the run.')
+    scope_ids: list[int] | None = Field(
+        None,
+        alias='scopeIds',
+        description='IDs of the scopes the run uses, or an empty array when it uses none. Only for a chat with scopes or with Modus: absent for workflow, co-pilot, dashboard, suggestion, graph and browser runs, and for runs that continue after an approval or a connection.',
+        examples=[[42, 57]],
+    )
     source: str | None = Field(None, description='Client interaction source for the run.')
     created_at: AwareDatetime = Field(..., alias='createdAt', description='Creation timestamp.')
     updated_at: AwareDatetime = Field(
@@ -9082,6 +9094,12 @@ class ConversationDto(BaseModel):
         None,
         description='Identifier of the model the most recent turn ran on. Null when no turn recorded one. Absent when it could not be read, or on responses that predate the field.',
         examples=['claude-sonnet-5.5'],
+    )
+    scope_ids: list[int] | None = Field(
+        None,
+        alias='scopeIds',
+        description='IDs of the scopes recorded for the most recent turn, or for a new fork the latest scopes of its source that its creator could use; ignore IDs of scopes that were deleted or that you cannot use. Empty when there were none, and absent when they were not recorded or could not be read, or when the caller may only read the conversation.',
+        examples=[[42, 57]],
     )
     created_at: str = Field(
         ...,
