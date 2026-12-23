@@ -227,7 +227,8 @@ class AppEventTriggerDto(BaseModel):
     connection_id: UUID = Field(..., description='The workspace connection receiving this event.')
     event_key: str = Field(..., description='Event key advertised by the connection.')
     filters: list[AppEventFilterDto] = Field(
-        ..., description='Every filter must match for a run to start.'
+        ...,
+        description='A run starts when every filtered field matches. Repeat a field without a picker, with one operator, to accept any of several values.',
     )
 
 
@@ -8447,6 +8448,10 @@ class WorkflowEventFieldDto(BaseModel):
     required: bool
     picker: str | None = None
     operators: list[str]
+    options: list[str] | None = Field(
+        None,
+        description='Every value the field accepts. Absent when it accepts any text or a picker ID.',
+    )
 
 
 class WorkflowNodeDto(BaseModel):

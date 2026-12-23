@@ -298,7 +298,10 @@ class AgentTrigger:
         cls, connection_id: str, event_key: str, *,
         filters: Optional[List[AppEventFilter]] = None,
     ) -> AppEventTrigger:
-        """Run on an event advertised by the connection. All filters must match."""
+        """Run on an event advertised by the connection. Every filtered field must match.
+
+        Repeat a field without a picker, with the same operator, to accept any of several values.
+        """
         return AppEventTrigger(app_event=AppEventBinding(
             connection_id=connection_id, event_key=event_key, filters=filters or [],
         ))
