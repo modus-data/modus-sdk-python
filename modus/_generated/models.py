@@ -274,6 +274,11 @@ class ApproveSuggestionDto(BaseModel):
         description='Zero-based index of the resolution option to apply.',
         ge=0,
     )
+    accept_changed_sources: bool | None = Field(
+        None,
+        alias='acceptChangedSources',
+        description='Confirms applying an option of a suggestion whose sourceState is `changed`. Without it, such a request returns 409. A value the option replaces must still be unchanged.',
+    )
 
 
 class ArtifactCommentCountsResponseDto(BaseModel):
@@ -1223,12 +1228,19 @@ class ContextSuggestionReason(str, Enum):
     missing_info = 'missing_info'
 
 
+class ContextSuggestionSourceState(str, Enum):
+    __str__ = str.__str__
+    current = 'current'
+    changed = 'changed'
+
+
 class ContextSuggestionStatus(str, Enum):
     __str__ = str.__str__
     open = 'open'
     resolved = 'resolved'
     dismissed = 'dismissed'
     superseded = 'superseded'
+    obsolete = 'obsolete'
 
 
 class ContextTypeFacetCountDto(BaseModel):
@@ -4507,6 +4519,9 @@ class SuggestionEvidenceDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uid: str
     excerpt: str
+    changed: bool | None = Field(
+        None, description='True when the item no longer contains this excerpt.'
+    )
 
 
 class SuggestionLearningAmendmentDto(BaseModel):
@@ -10084,7 +10099,15 @@ class ContextSuggestionDto(BaseModel):
         None,
         description='Why the suggestion exists. Absent on suggestions published before reasons were recorded.',
     )
-    status: ContextSuggestionStatus
+    status: ContextSuggestionStatus = Field(
+        ...,
+        description='`obsolete`: closed automatically because its change is already in place. Suggestions about a deleted item are not listed.',
+    )
+    source_state: ContextSuggestionSourceState | None = Field(
+        None,
+        alias='sourceState',
+        description='Whether the text an open suggestion quotes or would replace is still in its items. Approving a `changed` suggestion requires `acceptChangedSources`.',
+    )
     recommended_resolution: str = Field(..., alias='recommendedResolution')
     alternative_resolutions: list[str] = Field(..., alias='alternativeResolutions')
     evidence: list[SuggestionEvidenceDto] | None = None
@@ -10107,6 +10130,7 @@ class ContextSuggestionDto(BaseModel):
     dismissed_at: str | None = Field(None, alias='dismissedAt')
     dismissed_by: str | None = Field(None, alias='dismissedBy')
     dismissed_by_display: str | None = Field(None, alias='dismissedByDisplay')
+    obsoleted_at: str | None = Field(None, alias='obsoletedAt')
     undone_at: str | None = Field(None, alias='undoneAt')
     undone_by: str | None = Field(None, alias='undoneBy')
     undone_by_display: str | None = Field(None, alias='undoneByDisplay')

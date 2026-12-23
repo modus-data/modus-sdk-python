@@ -146,7 +146,7 @@ SDK_REQUEST_BODY_FIELDS: Dict[str, Set[str]] = {
     "EvaluationsController_triggerRun": _model_wire_fields(TriggerEvaluationRunDto),
     "EvaluationsController_updateConfig": _model_wire_fields(UpdateEvaluationConfigDto),
     "ScopeRunsController_create": _model_wire_fields(SkillRunDto),
-    "ContextSuggestionsController_approve": {"optionIndex"},
+    "ContextSuggestionsController_approve": {"optionIndex", "acceptChangedSources"},
     "ScopeSupervisionController_set": {"subordinateAgentIds"},
     "ScopeSupervisionController_setActive": {"subordinateAgentIds"},
     "ScopeInterfacesController_add": {"type", "name", "config"},
