@@ -388,6 +388,23 @@
           "description": "Stable option ID or literal text.",
           "title": "Value",
           "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Display name of the chosen option. It never affects matching.",
+          "examples": [
+            "acme/dashboard"
+          ],
+          "title": "Name"
         }
       },
       "required": [

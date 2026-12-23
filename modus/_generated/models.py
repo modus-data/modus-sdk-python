@@ -220,6 +220,12 @@ class AppEventFilterDto(BaseModel):
     field: str = Field(..., description='Filter key from the event definition.')
     operator: Operator
     value: str = Field(..., description='Stable option ID or literal text.')
+    name: str | None = Field(
+        None,
+        description='Display name of the chosen option. It never affects matching.',
+        examples=['acme/dashboard'],
+        max_length=512,
+    )
 
 
 class AppEventTriggerDto(BaseModel):

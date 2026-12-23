@@ -187,6 +187,11 @@ class AppEventFilter(BaseModel):
     field: str
     operator: Literal["equals", "contains"]
     value: str
+    name: Optional[str] = Field(
+        default=None,
+        max_length=512,
+        description="Display name of the chosen option. It never affects matching.",
+    )
 
 
 class AppEventBinding(BaseModel):

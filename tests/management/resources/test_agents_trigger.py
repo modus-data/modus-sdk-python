@@ -75,7 +75,10 @@ def test_app_event_round_trip() -> None:
     trigger = AgentTrigger.app_event(
         connection,
         "issue.created",
-        filters=[AppEventFilter(field="repository", operator="equals", value="512")],
+        filters=[
+            AppEventFilter(field="repository", operator="equals", value="512", name="acme/dashboard"),
+            AppEventFilter(field="title", operator="contains", value="outage"),
+        ],
     )
     raw = dump_trigger(trigger)
     assert raw == {
@@ -83,7 +86,10 @@ def test_app_event_round_trip() -> None:
         "app_event": {
             "connection_id": connection,
             "event_key": "issue.created",
-            "filters": [{"field": "repository", "operator": "equals", "value": "512"}],
+            "filters": [
+                {"field": "repository", "operator": "equals", "value": "512", "name": "acme/dashboard"},
+                {"field": "title", "operator": "contains", "value": "outage"},
+            ],
         },
     }
     assert parse_trigger(raw) == trigger
