@@ -5789,6 +5789,10 @@ class ErrorResponseDto1(BaseModel):
     error: ErrorEnvelopeDto1
 
 
+class ScopeId(RootModel[int]):
+    root: int = Field(..., ge=1)
+
+
 class ImageAttachmentDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     data: str | None = None
@@ -10627,6 +10631,11 @@ class FollowUpRunDto(BaseModel):
         None,
         alias='subordinateSkillIds',
         description='Saved scope ids to subordinate under this Modus run.',
+    )
+    scope_ids: list[ScopeId] | None = Field(
+        None,
+        alias='scopeIds',
+        description='Scopes to run the follow-up with, replacing those of the run it follows. One id runs that scope, several run together, and an empty list uses no specific scope. Omit to keep the current behavior. Takes precedence over `subordinateSkillIds`. Applies only to scope and Modus chats.',
     )
 
 
