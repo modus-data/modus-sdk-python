@@ -23,6 +23,7 @@ from modus._generated.models import (
     BatchCreateCustomContextItemRelationsDto,
     BatchCreateCustomContextItemsDto,
     BatchDeleteCustomContextItemsDto,
+    BatchUpdateCustomItemsDto,
     BrowserDraftRunDto,
     CancelRunDto,
     ComposeSkillContextRequestDto,
@@ -30,12 +31,16 @@ from modus._generated.models import (
     CreateCustomContextItemDto,
     DashboardAssistantRunDto,
     DashboardCopilotRunDto,
+    DeleteCustomRelationsDto,
+    DeleteCustomUidsDto,
     EditQueuedRunDto,
     ExportAuditEventsDto,
     InterruptRunDto,
     McpExposureCatalogRequestDto,
     ModusContextRequestDto,
     ModusRunDto,
+    MoveCustomItemDto,
+    PruneCustomCollectionDto,
     ResumeRunDto,
     RunEnvelopeDto,
     SkillRunDto,
@@ -111,6 +116,11 @@ SDK_REQUEST_BODY_FIELDS: Dict[str, Set[str]] = {
     "CustomContextItemsController_batchCreate": _model_wire_fields(
         BatchCreateCustomContextItemsDto
     ),
+    "CustomManagementController_batchUpdate": _model_wire_fields(BatchUpdateCustomItemsDto),
+    "CustomContextItemsController_prune": _model_wire_fields(PruneCustomCollectionDto),
+    "CustomManagementController_deleteRelations": _model_wire_fields(DeleteCustomRelationsDto),
+    "CustomManagementController_deleteByUids": _model_wire_fields(DeleteCustomUidsDto),
+    "CustomManagementController_move": _model_wire_fields(MoveCustomItemDto),
     "CustomContextItemsController_batchDelete": _model_wire_fields(
         BatchDeleteCustomContextItemsDto
     ),

@@ -540,27 +540,6 @@ class AutomationRunSource(str, Enum):
     history = 'history'
 
 
-class BatchDeleteCustomContextItemsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    deleted_count: int = Field(
-        ...,
-        alias='deletedCount',
-        description='Number of custom context items deleted by this request.',
-        examples=[8],
-    )
-    truncated: bool = Field(
-        ...,
-        description='True when more matching items were ahead of this batch; call again with `nextCursor` to continue the sweep.',
-        examples=[False],
-    )
-    next_cursor: str | None = Field(
-        ...,
-        alias='nextCursor',
-        description='Continuation cursor; pass as `cursor` to delete the next batch. `null` means no more matching items were ahead of the cursor at scan time. This is a forward pass, not a snapshot: items added, or recreated with a lower id, during the sweep are not guaranteed to be included — run a fresh pass (no cursor) to catch them.',
-        examples=[None],
-    )
-
-
 class BatchGetContextItemsRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uids: list[str] = Field(
@@ -1663,6 +1642,33 @@ class CustomContextItemRelationResponseDto(BaseModel):
     relation_type: str = Field(..., alias='relationType')
 
 
+class CustomItemUidDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str = Field(..., description='Custom context item UID.')
+
+
+class CustomRelationKeyDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    from_uid: str = Field(
+        ...,
+        alias='fromUid',
+        description='Uid of the source context item.',
+        examples=['00000000-0000-4000-a000-000000000abc'],
+    )
+    to_uid: str = Field(
+        ...,
+        alias='toUid',
+        description='Uid of the target context item.',
+        examples=['00000000-0000-4000-a000-000000000def'],
+    )
+    relation_type: str = Field(
+        ...,
+        alias='relationType',
+        description='Snake_case relation type describing how the source relates to the target. Reserved system types cannot be used: contains, reads, joins_with, has_context, has_feedback, filters_by, context_relation, mentions, defines, duplicates, overlaps, contradicts, refers_to. Dotted names are also reserved.',
+        examples=['depends_on'],
+    )
+
+
 class DashboardAlertFrequency(str, Enum):
     __str__ = str.__str__
     hourly = 'hourly'
@@ -2025,6 +2031,38 @@ class DeleteContextItemResponseDto(BaseModel):
         alias='contextType',
         description='Context type of the deleted item. Deleting a `managed_table` immediately revokes access. Background cleanup removes rows and revision history and releases the SQL name. Dashboards and saved artifacts remain. Affected tiles show “Data unavailable” on refresh.',
         examples=['note'],
+    )
+
+
+class DeleteCustomRelationsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    relations: list[CustomRelationKeyDto] = Field(
+        ..., description='Directed relations to remove.', max_length=500, min_length=1
+    )
+
+
+class DeleteCustomUidsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uids: list[str] = Field(
+        ..., description='Custom item UIDs to delete.', max_length=1000, min_length=1
+    )
+    validate_only: bool | None = Field(
+        None,
+        alias='validateOnly',
+        description='Return matching UIDs without deleting anything. Defaults to false.',
+    )
+    cascade: bool | None = Field(
+        None, description='Include visible descendants and entity samples. Defaults to false.'
+    )
+
+
+class DeletedCustomRelationsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    relations: list[CustomContextItemRelationResponseDto] = Field(
+        ..., description='Relations removed by this request.'
+    )
+    deleted_count: int = Field(
+        ..., alias='deletedCount', description='Number of relations removed.'
     )
 
 
@@ -3282,6 +3320,31 @@ class MoveContextItemResponseDto(BaseModel):
     )
 
 
+class MoveCustomItemDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    source_id: str = Field(..., alias='sourceId', description='Destination source ID.')
+    collection_id: str | None = Field(
+        None,
+        alias='collectionId',
+        description='Destination collection ID, required below source level.',
+    )
+    external_id: str | None = Field(
+        None,
+        alias='externalId',
+        description='Destination external ID, required for entities and fields.',
+    )
+    field_name: str | None = Field(
+        None, alias='fieldName', description='Destination field name, required for fields.'
+    )
+
+
+class MovedCustomItemsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid_map: dict[str, str] = Field(
+        ..., alias='uidMap', description='Destination UID for each original UID.'
+    )
+
+
 class MutateMembersDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     clerk_user_ids: list[str] = Field(..., alias='clerkUserIds', min_length=1)
@@ -3527,6 +3590,29 @@ class ProbeConnectionResponseDto(BaseModel):
 class ProbeMcpServerDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
     mcp_url: str
+
+
+class ExternalIdsToKeepItem(RootModel[str]):
+    root: str = Field(..., max_length=500)
+
+
+class PruneCustomCollectionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    external_ids_to_keep: list[ExternalIdsToKeepItem] = Field(
+        ...,
+        alias='externalIdsToKeep',
+        description='Keep these external IDs and their fields and samples. The complete JSON request must fit in 58 MiB.',
+        max_length=10000,
+        min_length=1,
+    )
+    validate_only: bool | None = Field(
+        None,
+        alias='validateOnly',
+        description='Preview matching items without deleting them. Defaults to false.',
+    )
+    cursor: str | None = Field(
+        None, description='Pass nextCursor from the previous page to continue pruning.'
+    )
 
 
 class PublishArtifactDto(BaseModel):
@@ -6239,6 +6325,11 @@ class BatchCreateCustomContextItemsResponseDto(BaseModel):
 
 class BatchDeleteCustomContextItemsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    validate_only: bool | None = Field(
+        None,
+        alias='validateOnly',
+        description='Return matching UIDs without deleting anything. Defaults to false.',
+    )
     collection_id: str | None = Field(
         None,
         alias='collectionId',
@@ -6257,12 +6348,46 @@ class BatchDeleteCustomContextItemsDto(BaseModel):
         examples=['entity'],
     )
     cascade: bool | None = Field(
-        False,
-        description='When `true`, also delete everything beneath the targeted node (its descendants). When `false` (default), delete only the targeted node itself, leaving descendants in place.',
+        False, description='Delete descendants of the targeted node. Defaults to false.'
     )
     cursor: str | None = Field(
         None,
         description='Continuation cursor from a previous response `nextCursor`. Pass it to delete the next batch when a prior call was truncated.',
+    )
+
+
+class BatchDeleteCustomContextItemsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_items: list[CustomItemUidDto] | None = Field(
+        None, alias='contextItems', description='Items matched on this page.'
+    )
+    validate_only: bool | None = Field(
+        None, alias='validateOnly', description='True if this request only previewed the selection.'
+    )
+    deleted_count: int = Field(
+        ...,
+        alias='deletedCount',
+        description='Number of custom context items deleted by this request.',
+        examples=[8],
+    )
+    truncated: bool = Field(
+        ...,
+        description='True when more matching items were ahead of this batch; call again with `nextCursor` to continue the sweep.',
+        examples=[False],
+    )
+    next_cursor: str | None = Field(
+        ...,
+        alias='nextCursor',
+        description='Continuation cursor; pass as `cursor` to delete the next batch. `null` means no more matching items were ahead of the cursor at scan time. This is a forward pass, not a snapshot: items added, or recreated with a lower id, during the sweep are not guaranteed to be included — run a fresh pass (no cursor) to catch them.',
+        examples=[None],
+    )
+
+
+class BatchUpdatedCustomItemsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    affected_count: int = Field(..., alias='affectedCount', description='Number of rows affected.')
+    context_items: list[CustomItemUidDto] = Field(
+        ..., alias='contextItems', description='Updated custom item UIDs in request order.'
     )
 
 
@@ -6859,6 +6984,29 @@ class CreateScopeUserContentDto(BaseModel):
         alias='fileUpload',
         description='File URL, destination folder and optional access. Processing continues asynchronously.',
     )
+
+
+class CustomDeletionResultDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    validate_only: bool = Field(
+        ..., alias='validateOnly', description='True when the request only previewed the selection.'
+    )
+    context_items: list[CustomItemUidDto] = Field(
+        ...,
+        alias='contextItems',
+        description='Custom items selected for deletion, excluding generated excerpts.',
+    )
+    affected_count: int = Field(
+        ...,
+        alias='affectedCount',
+        description='Number of custom items selected in a preview or deleted on execution.',
+    )
+
+
+class CustomPatchDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str
+    patch: UpdateCustomContextItemDto
 
 
 class DashboardAccessDto(BaseModel):
@@ -8886,6 +9034,11 @@ class BatchCreateCustomContextItemsDto(BaseModel):
         ...,
         description='Custom context items to upsert. Batch imports are idempotent by item hierarchy.',
     )
+
+
+class BatchUpdateCustomItemsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    items: list[CustomPatchDto] = Field(..., max_length=100, min_length=1)
 
 
 class BulkFinalizeDto(BaseModel):

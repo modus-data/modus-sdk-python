@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 import respx
-from modus._exceptions import ValidationError
+from modus._exceptions import UnprocessableError, ValidationError
 from modus.management import ModusManagement
 from modus.management.types.context import (
     ContextItem,
@@ -13,6 +13,13 @@ from modus.management.types.context import (
     ContextItemDeletion,
     ContextItemMove,
     CreatedContextItem,
+)
+from modus.management.types.context_operations import (
+    BatchUpdateCustomItems,
+    DeleteCustomRelations,
+    DeleteCustomUids,
+    MoveCustomItem,
+    PruneCustomCollection,
 )
 from tests.fixtures.context_content import (
     LINK_CONTENT,
@@ -351,6 +358,46 @@ async def test_custom_context_item_relations_create_async(async_client):
     assert count == 1
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_async", [False, True])
+@respx.mock
+async def test_custom_relation_delete(client, async_client, use_async):
+    key = {"fromUid": "a", "toUid": "b", "relationType": "depends_on"}
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/relations/delete").respond(
+        200, json={"deletedCount": 1, "relations": [{"id": "a:depends_on:b", **key}]}
+    )
+    body = DeleteCustomRelations.model_validate({"relations": [key]})
+    if use_async:
+        result = await async_client.context.custom_items.delete_relations(body)
+    else:
+        result = client.context.custom_items.delete_relations(body)
+    assert result.deleted_count == 1
+    assert result.relations[0].id == "a:depends_on:b"
+    assert json.loads(route.calls[0].request.read()) == {"relations": [key]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_async", [False, True])
+@respx.mock
+async def test_custom_collection_cleanup_preview(client, async_client, use_async):
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/sources/billing/collections/contracts/prune").respond(
+        200, json={
+            "validateOnly": True, "contextItems": [{"uid": "stale"}],
+            "deletedCount": 0, "truncated": False, "nextCursor": None,
+        }
+    )
+    body = PruneCustomCollection(external_ids_to_keep=["c-1", "c-2"], validate_only=True, cursor="prev")
+    if use_async:
+        result = await async_client.context.custom_items.prune("billing", "contracts", body)
+    else:
+        result = client.context.custom_items.prune("billing", "contracts", body)
+    assert [item.uid for item in result.context_items] == ["stale"]
+    assert result.validate_only is True
+    assert json.loads(route.calls[0].request.read()) == {
+        "externalIdsToKeep": ["c-1", "c-2"], "validateOnly": True, "cursor": "prev"
+    }
+
+
 @respx.mock
 def test_custom_context_items_list(client):
     route = respx.get(f"{BASE}/api/v1/context/custom-items").mock(
@@ -358,10 +405,12 @@ def test_custom_context_items_list(client):
             200, json={"contextItems": [], "nextPageToken": None}
         )
     )
-    page = client.context.custom_items.list(topics=["billing"])
+    kinds = ["custom_entity_metadata", "custom_field_metadata"]
+    page = client.context.custom_items.list(topics=["billing"], context_types=kinds)
 
     assert len(page) == 0
     assert route.calls[0].request.url.params["topics"] == "billing"
+    assert route.calls[0].request.url.params.get_list("contextTypes") == kinds
 
 
 @respx.mock
@@ -385,11 +434,114 @@ def test_custom_context_items_update_and_delete(client):
     assert deleted.context_type == "custom_entity_metadata"
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_async", [False, True])
+@respx.mock
+async def test_custom_batch_update(client, async_client, use_async):
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/batch-update").respond(
+        200, json={"affectedCount": 2, "contextItems": [{"uid": "b"}, {"uid": "a"}]}
+    )
+    body = BatchUpdateCustomItems.model_validate({"items": [
+        {"uid": "b", "patch": {"data_type": "string"}},
+        {"uid": "a", "patch": {"topics": []}},
+    ]})
+    if use_async:
+        result = await async_client.context.custom_items.batch_update(body)
+    else:
+        result = client.context.custom_items.batch_update(body)
+
+    assert result.affected_count == 2
+    assert [item.uid for item in result.context_items] == ["b", "a"]
+    assert json.loads(route.calls[0].request.read()) == {"items": [
+        {"uid": "b", "patch": {"dataType": "string"}},
+        {"uid": "a", "patch": {"topics": []}},
+    ]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_async", [False, True])
+@pytest.mark.parametrize("validate_only", [True, False])
+@respx.mock
+async def test_custom_delete_by_uids(client, async_client, use_async, validate_only):
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/delete").respond(
+        200, json={"validateOnly": validate_only, "contextItems": [{"uid": "parent"}, {"uid": "child"}], "affectedCount": 2}
+    )
+    body = DeleteCustomUids(uids=["parent"], validate_only=validate_only, cascade=True)
+    if use_async:
+        result = await async_client.context.custom_items.delete_by_uids(body)
+    else:
+        result = client.context.custom_items.delete_by_uids(body)
+
+    assert result.validate_only is validate_only
+    assert [item.uid for item in result.context_items] == ["parent", "child"]
+    assert result.affected_count == 2
+    assert json.loads(route.calls[0].request.read()) == {
+        "uids": ["parent"], "validateOnly": validate_only, "cascade": True
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_async", [False, True])
+@respx.mock
+async def test_custom_move(client, async_client, use_async):
+    uid_map = {"old": "new", "child": "new-child"}
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/old/move").respond(
+        200, json={"uidMap": uid_map}
+    )
+    destination = MoveCustomItem(source_id="billing", collection_id="archive", external_id="c1")
+    if use_async:
+        result = await async_client.context.custom_items.move("old", destination)
+    else:
+        result = client.context.custom_items.move("old", destination)
+
+    assert result.uid_map == uid_map
+    assert json.loads(route.calls[0].request.read()) == {
+        "sourceId": "billing", "collectionId": "archive", "externalId": "c1"
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("use_async", [False, True])
+@respx.mock
+async def test_batch_update_preserves_explicit_null_description(client, async_client, use_async):
+    route = respx.post(f"{BASE}/api/v1/context/custom-items/batch-update").respond(
+        422, json={"message": "Use an empty string to clear the description"}
+    )
+    body = BatchUpdateCustomItems.model_validate({"items": [
+        {"uid": "a", "patch": {"description": None, "name": None}},
+        {"uid": "b", "patch": {"topics": []}},
+        {"uid": "c", "patch": {"description": ""}},
+    ]})
+    with pytest.raises(UnprocessableError, match="Use an empty string"):
+        if use_async:
+            await async_client.context.custom_items.batch_update(body)
+        else:
+            client.context.custom_items.batch_update(body)
+
+    assert json.loads(route.calls[0].request.read()) == {"items": [
+        {"uid": "a", "patch": {"description": None}},
+        {"uid": "b", "patch": {"topics": []}},
+        {"uid": "c", "patch": {"description": ""}},
+    ]}
+
+
+@respx.mock
+def test_batch_delete_accepts_response_without_preview_fields(client):
+    respx.post(f"{BASE}/api/v1/context/custom-items/sources/billing-db/delete").respond(
+        200, json={"deletedCount": 1, "truncated": True, "nextCursor": "uid-9"}
+    )
+    result = client.context.custom_items.batch_delete(source_id="billing-db")
+    assert result.deleted_count == 1
+    assert result.next_cursor == "uid-9"
+    assert result.context_items is None
+    assert result.validate_only is None
+
+
 @respx.mock
 def test_custom_context_items_batch_delete(client):
     route = respx.post(f"{BASE}/api/v1/context/custom-items/sources/billing-db/delete").mock(
         return_value=httpx.Response(
-            200, json={"deletedCount": 3, "truncated": True, "nextCursor": "uid-9"}
+            200, json={"deletedCount": 1, "contextItems": [{"uid": "uid-9"}], "validateOnly": False, "truncated": True, "nextCursor": "uid-9"}
         )
     )
 
@@ -397,7 +549,8 @@ def test_custom_context_items_batch_delete(client):
         source_id="billing-db", collection_id="contracts", external_id="c-1", kind="entity_samples"
     )
 
-    assert result.deleted_count == 3
+    assert result.deleted_count == 1
+    assert [item.uid for item in result.context_items] == ["uid-9"]
     assert result.truncated is True
     assert result.next_cursor == "uid-9"
     assert json.loads(route.calls[0].request.read()) == {
