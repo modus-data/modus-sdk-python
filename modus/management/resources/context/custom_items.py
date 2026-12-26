@@ -20,7 +20,18 @@ from modus._pagination import (
     build_async_aip_page,
 )
 from modus._retry import async_with_retry, with_retry
-from modus._validation import validate_page_size
+from modus._validation import validate_id, validate_page_size
+from modus.management.types.context_operations import (
+    BatchUpdateCustomItems,
+    BatchUpdatedCustomItems,
+    CustomDeletionResult,
+    DeleteCustomRelations,
+    DeleteCustomUids,
+    DeletedCustomRelations,
+    MoveCustomItem,
+    MovedCustomItems,
+    PruneCustomCollection,
+)
 from modus.types.context import (
     ContextItem,
     ContextItemDeletion,
@@ -66,7 +77,13 @@ def _with_created_uid(data: Dict[str, Any]) -> CreatedCustomContextItem:
 
 def _wire_payload(payload: Union[BaseModel, Mapping[str, Any]]) -> Dict[str, Any]:
     if isinstance(payload, BaseModel):
-        return payload.model_dump(mode="json", by_alias=True, exclude_none=True)
+        body = payload.model_dump(mode="json", by_alias=True, exclude_none=True)
+        if isinstance(payload, BatchUpdateCustomItems):
+            # Omission leaves the description alone. Explicit null must reach API validation.
+            for item, wire in zip(payload.items, body["items"], strict=True):
+                if item.patch.description is None and "description" in item.patch.model_fields_set:
+                    wire["patch"]["description"] = None
+        return body
     return _omit_none(
         {_FIELD_ALIASES.get(key, key): value for key, value in payload.items()}
     )
@@ -83,6 +100,7 @@ def _batch_delete_body(
     kind: Optional[str],
     cascade: Optional[bool],
     cursor: Optional[str],
+    validate_only: Optional[bool],
 ) -> Dict[str, Any]:
     return _omit_none(
         {
@@ -91,6 +109,7 @@ def _batch_delete_body(
             "kind": kind,
             "cascade": cascade,
             "cursor": cursor,
+            "validateOnly": validate_only,
         }
     )
 
@@ -100,6 +119,7 @@ def _custom_list_params(
     page_token: Optional[str],
     search_query: Optional[str],
     topics: Optional[List[str]],
+    context_types: Optional[List[str]],
     source_id: Optional[str] = None,
     collection_id: Optional[str] = None,
     external_id: Optional[str] = None,
@@ -111,6 +131,7 @@ def _custom_list_params(
             {
                 "searchQuery": search_query,
                 "topics": topics,
+                "contextTypes": context_types,
                 "sourceId": source_id,
                 "collectionId": collection_id,
                 "externalId": external_id,
@@ -133,6 +154,7 @@ class CustomContextItemsResource:
         page_token: Optional[str] = None,
         search_query: Optional[str] = None,
         topics: Optional[List[str]] = None,
+        context_types: Optional[List[str]] = None,
         source_id: Optional[str] = None,
         collection_id: Optional[str] = None,
         external_id: Optional[str] = None,
@@ -145,6 +167,7 @@ class CustomContextItemsResource:
             search_query: Word search: returns rows that contain every word of
                 the query, case-insensitive.
             topics: Optional topic filters.
+            context_types: Custom types such as ``custom_field_metadata``.
             source_id: Restrict to one customer-defined source and everything beneath it.
             collection_id: Restrict to one collection inside the source. Requires ``source_id``.
             external_id: Restrict to one entity inside the collection. Requires
@@ -159,7 +182,7 @@ class CustomContextItemsResource:
         """
         validate_page_size(page_size)
         return self._list_page(
-            page_size, page_token, search_query, topics, source_id, collection_id, external_id
+            page_size, page_token, search_query, topics, context_types, source_id, collection_id, external_id
         )
 
     def _list_page(
@@ -168,12 +191,13 @@ class CustomContextItemsResource:
         page_token: Optional[str],
         search_query: Optional[str],
         topics: Optional[List[str]],
+        context_types: Optional[List[str]],
         source_id: Optional[str] = None,
         collection_id: Optional[str] = None,
         external_id: Optional[str] = None,
     ) -> Page[ContextItem]:
         params = _custom_list_params(
-            page_size, page_token, search_query, topics, source_id, collection_id, external_id
+            page_size, page_token, search_query, topics, context_types, source_id, collection_id, external_id
         )
         data = with_retry(
             lambda: invoke_operation(
@@ -186,7 +210,7 @@ class CustomContextItemsResource:
             "contextItems",
             ContextItem,
             lambda cur: self._list_page(
-                page_size, cur, search_query, topics, source_id, collection_id, external_id
+                page_size, cur, search_query, topics, context_types, source_id, collection_id, external_id
             ),
         )
 
@@ -355,6 +379,143 @@ class CustomContextItemsResource:
         )
         return cast(UpdatedCustomContextItem, dict(data))
 
+    def batch_update(self, input: BatchUpdateCustomItems) -> BatchUpdatedCustomItems:
+        """Apply up to 100 partial updates in one transaction.
+
+        Args:
+            input: One patch per distinct custom item UID.
+
+        Returns:
+            The affected count and updated UIDs in request order.
+
+        Raises:
+            UnprocessableError: A patch cannot be applied. All changes roll back.
+
+        Example:
+            >>> from modus.management.types.context_operations import BatchUpdateCustomItems
+            >>> changes = BatchUpdateCustomItems.model_validate({
+            ...     "items": [{"uid": "ITEM_UID", "patch": {"topics": ["billing"]}}]
+            ... })
+            >>> result = mgmt.context.custom_items.batch_update(changes)
+        """
+        data = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "CustomManagementController_batchUpdate",
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return BatchUpdatedCustomItems.model_validate(data)
+
+    def delete_relations(self, input: DeleteCustomRelations) -> DeletedCustomRelations:
+        """Remove directed relations between visible context items.
+
+        Args:
+            input: Up to 500 source UID, target UID and relation type triples.
+
+        Returns:
+            The removed relations and their count. Missing relations are ignored.
+
+        Example:
+            >>> from modus.management.types.context_operations import DeleteCustomRelations
+            >>> keys = [{"fromUid": "a", "toUid": "b", "relationType": "uses"}]
+            >>> result = mgmt.context.custom_items.delete_relations(DeleteCustomRelations.model_validate({"relations": keys}))
+        """
+        data = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "CustomManagementController_deleteRelations",
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return DeletedCustomRelations.model_validate(data)
+
+    def prune(
+        self, source_id: str, collection_id: str, input: PruneCustomCollection
+    ) -> BatchDeleteCustomContextItemsResponseDto:
+        """Prune stale entities, samples and fields from a custom collection.
+
+        Args:
+            source_id: Source containing the collection.
+            collection_id: Collection to prune.
+            input: Nonempty list of external IDs to keep. Set validate_only to
+                preview or pass cursor to continue with the next page.
+
+        Returns:
+            Matching items, deletion count and continuation cursor.
+
+        Example:
+            >>> from modus.management.types.context_operations import PruneCustomCollection
+            >>> selection = PruneCustomCollection(external_ids_to_keep=["c-1"], validate_only=True)
+            >>> preview = mgmt.context.custom_items.prune("billing", "contracts", selection)
+        """
+        validate_id(source_id, name="source_id")
+        validate_id(collection_id, name="collection_id")
+        data = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "CustomContextItemsController_prune",
+                path_params={"sourceId": source_id, "collectionId": collection_id},
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return BatchDeleteCustomContextItemsResponseDto.model_validate(data)
+
+    def delete_by_uids(self, input: DeleteCustomUids) -> CustomDeletionResult:
+        """Preview or delete up to 1,000 custom items.
+
+        Args:
+            input: Required UIDs. Set ``validate_only=True`` to preview, or omit it to delete.
+                Set ``cascade=True`` to include visible descendants and samples.
+
+        Returns:
+            The selected UIDs, affected count and whether this was a preview.
+
+        Example:
+            >>> from modus.management.types.context_operations import DeleteCustomUids
+            >>> selection = DeleteCustomUids(uids=["ITEM_UID"], validate_only=True)
+            >>> preview = mgmt.context.custom_items.delete_by_uids(selection)
+        """
+        data = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "CustomManagementController_deleteByUids",
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return CustomDeletionResult.model_validate(data)
+
+    def move(self, uid: str, input: MoveCustomItem) -> MovedCustomItems:
+        """Move a custom item and its descendants to an empty path at the same depth.
+
+        Args:
+            uid: UID of the item to move.
+            input: Full destination path, including the source ID.
+
+        Returns:
+            A map from each old UID to its new UID for subsequent requests.
+
+        Example:
+            >>> from modus.management.types.context_operations import MoveCustomItem
+            >>> path = MoveCustomItem(source_id="billing", collection_id="archive")
+            >>> moved = mgmt.context.custom_items.move("ITEM_UID", path)
+        """
+        validate_id(uid, name="uid")
+        data = with_retry(
+            lambda: invoke_operation(
+                self._http,
+                "CustomManagementController_move",
+                path_params={"uid": uid},
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return MovedCustomItems.model_validate(data)
+
     def delete(self, uid: str) -> ContextItemDeletion:
         """Delete a custom context item.
 
@@ -387,16 +548,16 @@ class CustomContextItemsResource:
         kind: Optional[str] = None,
         cascade: Optional[bool] = None,
         cursor: Optional[str] = None,
+        validate_only: Optional[bool] = None,
     ) -> BatchDeleteCustomContextItemsResponseDto:
         """Delete custom context items selected by source key.
 
         Only items you can manage are deleted, and integration-derived context
-        items are never affected. By default only the targeted node is removed;
-        set ``cascade`` to also remove everything beneath it. Processes up to
-        1000 items per call — when ``truncated`` is true, call again with
-        ``cursor=next_cursor``. This is a forward pass, not a snapshot: items
-        added (or recreated with a lower id) during the sweep may be missed, so
-        run a fresh pass to remove anything created while it ran.
+        items are never affected. By default only the targeted node is removed.
+        Use ``cascade`` to include descendants.
+        Each call processes up to 1000 items. When ``truncated`` is true, call
+        again with ``cursor=next_cursor``. Run a fresh pass to catch items
+        added or recreated behind the cursor during the sweep.
 
         Args:
             source_id: Source to delete from. Required.
@@ -405,10 +566,11 @@ class CustomContextItemsResource:
             kind: Which kind to delete at the selected path for a non-cascade delete; disambiguates
                 an entity from its samples at the same path. Defaults to the metadata item.
             cascade: Also delete everything beneath the targeted node.
+            validate_only: Preview matching UIDs without deleting anything.
             cursor: Continuation cursor from a previous response ``next_cursor``.
 
         Returns:
-            Counts of deleted and skipped items, and whether more remain.
+            Deletion count, cursor and UIDs deleted or previewed on this page.
 
         Example:
             >>> result = mgmt.context.custom_items.batch_delete(
@@ -421,7 +583,7 @@ class CustomContextItemsResource:
                 self._http,
                 "CustomContextItemsController_batchDelete",
                 path_params={"sourceId": source_id},
-                json_body=_batch_delete_body(collection_id, external_id, kind, cascade, cursor),
+                json_body=_batch_delete_body(collection_id, external_id, kind, cascade, cursor, validate_only),
             ),
             self._config.max_retries,
         )
@@ -442,6 +604,7 @@ class AsyncCustomContextItemsResource:
         page_token: Optional[str] = None,
         search_query: Optional[str] = None,
         topics: Optional[List[str]] = None,
+        context_types: Optional[List[str]] = None,
         source_id: Optional[str] = None,
         collection_id: Optional[str] = None,
         external_id: Optional[str] = None,
@@ -454,6 +617,7 @@ class AsyncCustomContextItemsResource:
             search_query: Word search: returns rows that contain every word of
                 the query, case-insensitive.
             topics: Optional topic filters.
+            context_types: Custom types such as ``custom_field_metadata``.
             source_id: Restrict to one customer-defined source and everything beneath it.
             collection_id: Restrict to one collection inside the source. Requires ``source_id``.
             external_id: Restrict to one entity inside the collection. Requires
@@ -464,7 +628,7 @@ class AsyncCustomContextItemsResource:
         """
         validate_page_size(page_size)
         return await self._list_page(
-            page_size, page_token, search_query, topics, source_id, collection_id, external_id
+            page_size, page_token, search_query, topics, context_types, source_id, collection_id, external_id
         )
 
     async def _list_page(
@@ -473,12 +637,13 @@ class AsyncCustomContextItemsResource:
         page_token: Optional[str],
         search_query: Optional[str],
         topics: Optional[List[str]],
+        context_types: Optional[List[str]],
         source_id: Optional[str] = None,
         collection_id: Optional[str] = None,
         external_id: Optional[str] = None,
     ) -> AsyncPage[ContextItem]:
         params = _custom_list_params(
-            page_size, page_token, search_query, topics, source_id, collection_id, external_id
+            page_size, page_token, search_query, topics, context_types, source_id, collection_id, external_id
         )
         data = await async_with_retry(
             lambda: invoke_operation_async(
@@ -491,7 +656,7 @@ class AsyncCustomContextItemsResource:
             "contextItems",
             ContextItem,
             lambda cur: self._list_page(
-                page_size, cur, search_query, topics, source_id, collection_id, external_id
+                page_size, cur, search_query, topics, context_types, source_id, collection_id, external_id
             ),
         )
 
@@ -598,6 +763,116 @@ class AsyncCustomContextItemsResource:
         )
         return cast(UpdatedCustomContextItem, dict(data))
 
+    async def batch_update(self, input: BatchUpdateCustomItems) -> BatchUpdatedCustomItems:
+        """Apply up to 100 partial updates in one transaction.
+
+        Args:
+            input: One patch per distinct custom item UID.
+
+        Returns:
+            The affected count and updated UIDs in request order.
+
+        Raises:
+            UnprocessableError: A patch cannot be applied. All changes roll back.
+        """
+        data = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "CustomManagementController_batchUpdate",
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return BatchUpdatedCustomItems.model_validate(data)
+
+    async def delete_relations(self, input: DeleteCustomRelations) -> DeletedCustomRelations:
+        """Remove directed relations between visible context items.
+
+        Args:
+            input: Up to 500 source UID, target UID and relation type triples.
+
+        Returns:
+            The removed relations and their count. Missing relations are ignored.
+        """
+        data = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "CustomManagementController_deleteRelations",
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return DeletedCustomRelations.model_validate(data)
+
+    async def prune(
+        self, source_id: str, collection_id: str, input: PruneCustomCollection
+    ) -> BatchDeleteCustomContextItemsResponseDto:
+        """Prune stale entities, samples and fields from a custom collection.
+
+        Args:
+            source_id: Source containing the collection.
+            collection_id: Collection to prune.
+            input: Nonempty list of external IDs to keep. Set validate_only to
+                preview or pass cursor to continue with the next page.
+
+        Returns:
+            Matching items, deletion count and continuation cursor.
+        """
+        validate_id(source_id, name="source_id")
+        validate_id(collection_id, name="collection_id")
+        data = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "CustomContextItemsController_prune",
+                path_params={"sourceId": source_id, "collectionId": collection_id},
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return BatchDeleteCustomContextItemsResponseDto.model_validate(data)
+
+    async def delete_by_uids(self, input: DeleteCustomUids) -> CustomDeletionResult:
+        """Preview or delete up to 1,000 custom items.
+
+        Args:
+            input: Required UIDs. Set ``validate_only=True`` to preview, or omit it to delete.
+                Set ``cascade=True`` to include visible descendants and samples.
+
+        Returns:
+            The selected UIDs, affected count and whether this was a preview.
+        """
+        data = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "CustomManagementController_deleteByUids",
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return CustomDeletionResult.model_validate(data)
+
+    async def move(self, uid: str, input: MoveCustomItem) -> MovedCustomItems:
+        """Move a custom item and its descendants to an empty path at the same depth.
+
+        Args:
+            uid: UID of the item to move.
+            input: Full destination path, including the source ID.
+
+        Returns:
+            A map from each old UID to its new UID for subsequent requests.
+        """
+        validate_id(uid, name="uid")
+        data = await async_with_retry(
+            lambda: invoke_operation_async(
+                self._http,
+                "CustomManagementController_move",
+                path_params={"uid": uid},
+                json_body=_wire_payload(input),
+            ),
+            self._config.max_retries,
+        )
+        return MovedCustomItems.model_validate(data)
+
     async def delete(self, uid: str) -> ContextItemDeletion:
         """Delete a custom context item.
 
@@ -626,16 +901,16 @@ class AsyncCustomContextItemsResource:
         kind: Optional[str] = None,
         cascade: Optional[bool] = None,
         cursor: Optional[str] = None,
+        validate_only: Optional[bool] = None,
     ) -> BatchDeleteCustomContextItemsResponseDto:
         """Delete custom context items selected by source key.
 
         Only items you can manage are deleted, and integration-derived context
-        items are never affected. By default only the targeted node is removed;
-        set ``cascade`` to also remove everything beneath it. Processes up to
-        1000 items per call — when ``truncated`` is true, call again with
-        ``cursor=next_cursor``. This is a forward pass, not a snapshot: items
-        added (or recreated with a lower id) during the sweep may be missed, so
-        run a fresh pass to remove anything created while it ran.
+        items are never affected. By default only the targeted node is removed.
+        Use ``cascade`` to include descendants.
+        Each call processes up to 1000 items. When ``truncated`` is true, call
+        again with ``cursor=next_cursor``. Run a fresh pass to catch items
+        added or recreated behind the cursor during the sweep.
 
         Args:
             source_id: Source to delete from. Required.
@@ -644,17 +919,18 @@ class AsyncCustomContextItemsResource:
             kind: Which kind to delete at the selected path for a non-cascade delete; disambiguates
                 an entity from its samples at the same path. Defaults to the metadata item.
             cascade: Also delete everything beneath the targeted node.
+            validate_only: Preview matching UIDs without deleting anything.
             cursor: Continuation cursor from a previous response ``next_cursor``.
 
         Returns:
-            Counts of deleted and skipped items, and whether more remain.
+            Deletion count, cursor and UIDs deleted or previewed on this page.
         """
         data = await async_with_retry(
             lambda: invoke_operation_async(
                 self._http,
                 "CustomContextItemsController_batchDelete",
                 path_params={"sourceId": source_id},
-                json_body=_batch_delete_body(collection_id, external_id, kind, cascade, cursor),
+                json_body=_batch_delete_body(collection_id, external_id, kind, cascade, cursor, validate_only),
             ),
             self._config.max_retries,
         )

@@ -220,6 +220,12 @@ class AppEventFilterDto(BaseModel):
     field: str = Field(..., description='Filter key from the event definition.')
     operator: Operator
     value: str = Field(..., description='Stable option ID or literal text.')
+    name: str | None = Field(
+        None,
+        description='Display name of the chosen option. It never affects matching.',
+        examples=['acme/dashboard'],
+        max_length=512,
+    )
 
 
 class AppEventTriggerDto(BaseModel):
@@ -227,7 +233,8 @@ class AppEventTriggerDto(BaseModel):
     connection_id: UUID = Field(..., description='The workspace connection receiving this event.')
     event_key: str = Field(..., description='Event key advertised by the connection.')
     filters: list[AppEventFilterDto] = Field(
-        ..., description='Every filter must match for a run to start.'
+        ...,
+        description='A run starts when every filtered field matches. Repeat a field without a picker, with one operator, to accept any of several values.',
     )
 
 
@@ -266,6 +273,11 @@ class ApproveSuggestionDto(BaseModel):
         alias='optionIndex',
         description='Zero-based index of the resolution option to apply.',
         ge=0,
+    )
+    accept_changed_sources: bool | None = Field(
+        None,
+        alias='acceptChangedSources',
+        description='Confirms applying an option of a suggestion whose sourceState is `changed`. Without it, such a request returns 409. A value the option replaces must still be unchanged.',
     )
 
 
@@ -340,6 +352,7 @@ class ArtifactKind(str, Enum):
     dashboard = 'dashboard'
     report = 'report'
     presentation = 'presentation'
+    data_app = 'data_app'
 
 
 class ArtifactPublishedResponseDto(BaseModel):
@@ -527,27 +540,6 @@ class AutomationRunSource(str, Enum):
     history = 'history'
 
 
-class BatchDeleteCustomContextItemsResponseDto(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
-    deleted_count: int = Field(
-        ...,
-        alias='deletedCount',
-        description='Number of custom context items soft-deleted by this request.',
-        examples=[8],
-    )
-    truncated: bool = Field(
-        ...,
-        description='True when more matching items were ahead of this batch; call again with `nextCursor` to continue the sweep.',
-        examples=[False],
-    )
-    next_cursor: str | None = Field(
-        ...,
-        alias='nextCursor',
-        description='Continuation cursor; pass as `cursor` to delete the next batch. `null` means no more matching items were ahead of the cursor at scan time. This is a forward pass, not a snapshot: items added, or recreated with a lower id, during the sweep are not guaranteed to be included — run a fresh pass (no cursor) to catch them.',
-        examples=[None],
-    )
-
-
 class BatchGetContextItemsRequestDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uids: list[str] = Field(
@@ -680,6 +672,7 @@ class CommentArtifactKind(str, Enum):
     dashboard = 'dashboard'
     report = 'report'
     presentation = 'presentation'
+    data_app = 'data_app'
 
 
 class CompleteMcpServerOAuthDto(BaseModel):
@@ -1214,12 +1207,19 @@ class ContextSuggestionReason(str, Enum):
     missing_info = 'missing_info'
 
 
+class ContextSuggestionSourceState(str, Enum):
+    __str__ = str.__str__
+    current = 'current'
+    changed = 'changed'
+
+
 class ContextSuggestionStatus(str, Enum):
     __str__ = str.__str__
     open = 'open'
     resolved = 'resolved'
     dismissed = 'dismissed'
     superseded = 'superseded'
+    obsolete = 'obsolete'
 
 
 class ContextTypeFacetCountDto(BaseModel):
@@ -1642,6 +1642,33 @@ class CustomContextItemRelationResponseDto(BaseModel):
     relation_type: str = Field(..., alias='relationType')
 
 
+class CustomItemUidDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str = Field(..., description='Custom context item UID.')
+
+
+class CustomRelationKeyDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    from_uid: str = Field(
+        ...,
+        alias='fromUid',
+        description='Uid of the source context item.',
+        examples=['00000000-0000-4000-a000-000000000abc'],
+    )
+    to_uid: str = Field(
+        ...,
+        alias='toUid',
+        description='Uid of the target context item.',
+        examples=['00000000-0000-4000-a000-000000000def'],
+    )
+    relation_type: str = Field(
+        ...,
+        alias='relationType',
+        description='Snake_case relation type describing how the source relates to the target. Reserved system types cannot be used: contains, reads, joins_with, has_context, has_feedback, filters_by, context_relation, mentions, defines, duplicates, overlaps, contradicts, refers_to. Dotted names are also reserved.',
+        examples=['depends_on'],
+    )
+
+
 class DashboardAlertFrequency(str, Enum):
     __str__ = str.__str__
     hourly = 'hourly'
@@ -2002,8 +2029,40 @@ class DeleteContextItemResponseDto(BaseModel):
     context_type: str = Field(
         ...,
         alias='contextType',
-        description='Resolved context type at delete time. Always one of `note`, `link`, `saved_query`, `golden_query`, `file_upload`.',
+        description='Context type of the deleted item. Deleting a `managed_table` immediately revokes access. Background cleanup removes rows and revision history and releases the SQL name. Dashboards and saved artifacts remain. Affected tiles show “Data unavailable” on refresh.',
         examples=['note'],
+    )
+
+
+class DeleteCustomRelationsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    relations: list[CustomRelationKeyDto] = Field(
+        ..., description='Directed relations to remove.', max_length=500, min_length=1
+    )
+
+
+class DeleteCustomUidsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uids: list[str] = Field(
+        ..., description='Custom item UIDs to delete.', max_length=1000, min_length=1
+    )
+    validate_only: bool | None = Field(
+        None,
+        alias='validateOnly',
+        description='Return matching UIDs without deleting anything. Defaults to false.',
+    )
+    cascade: bool | None = Field(
+        None, description='Include visible descendants and entity samples. Defaults to false.'
+    )
+
+
+class DeletedCustomRelationsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    relations: list[CustomContextItemRelationResponseDto] = Field(
+        ..., description='Relations removed by this request.'
+    )
+    deleted_count: int = Field(
+        ..., alias='deletedCount', description='Number of relations removed.'
     )
 
 
@@ -2079,6 +2138,7 @@ class DocumentArtifactKind(str, Enum):
     __str__ = str.__str__
     report = 'report'
     presentation = 'presentation'
+    data_app = 'data_app'
 
 
 class DownloadManagedTableDto(BaseModel):
@@ -2512,6 +2572,12 @@ class ForkConversationResponseDto(BaseModel):
         None,
         alias='draftText',
         description='Selected user message to edit and send. It is excluded from the new conversation history.',
+    )
+    scope_ids: list[int] | None = Field(
+        None,
+        alias='scopeIds',
+        description="IDs of the source conversation's most recent scopes that the caller can use, empty when that turn used none or the caller can use none of them. Absent when those scopes were not recorded or could not be read.",
+        examples=[[42, 57]],
     )
 
 
@@ -3254,6 +3320,31 @@ class MoveContextItemResponseDto(BaseModel):
     )
 
 
+class MoveCustomItemDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    source_id: str = Field(..., alias='sourceId', description='Destination source ID.')
+    collection_id: str | None = Field(
+        None,
+        alias='collectionId',
+        description='Destination collection ID, required below source level.',
+    )
+    external_id: str | None = Field(
+        None,
+        alias='externalId',
+        description='Destination external ID, required for entities and fields.',
+    )
+    field_name: str | None = Field(
+        None, alias='fieldName', description='Destination field name, required for fields.'
+    )
+
+
+class MovedCustomItemsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid_map: dict[str, str] = Field(
+        ..., alias='uidMap', description='Destination UID for each original UID.'
+    )
+
+
 class MutateMembersDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     clerk_user_ids: list[str] = Field(..., alias='clerkUserIds', min_length=1)
@@ -3499,6 +3590,29 @@ class ProbeConnectionResponseDto(BaseModel):
 class ProbeMcpServerDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
     mcp_url: str
+
+
+class ExternalIdsToKeepItem(RootModel[str]):
+    root: str = Field(..., max_length=500)
+
+
+class PruneCustomCollectionDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    external_ids_to_keep: list[ExternalIdsToKeepItem] = Field(
+        ...,
+        alias='externalIdsToKeep',
+        description='Keep these external IDs and their fields and samples. The complete JSON request must fit in 58 MiB.',
+        max_length=10000,
+        min_length=1,
+    )
+    validate_only: bool | None = Field(
+        None,
+        alias='validateOnly',
+        description='Preview matching items without deleting them. Defaults to false.',
+    )
+    cursor: str | None = Field(
+        None, description='Pass nextCursor from the previous page to continue pruning.'
+    )
 
 
 class PublishArtifactDto(BaseModel):
@@ -4182,6 +4296,13 @@ class SourceKind(str, Enum):
     learnings = 'learnings'
 
 
+class SensitivityLevel(str, Enum):
+    __str__ = str.__str__
+    sensitive = 'sensitive'
+    flagged = 'flagged'
+    non_sensitive = 'non_sensitive'
+
+
 class SearchConversationsResponseDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     title_matches: list[ConversationSearchMatchDto] = Field(
@@ -4287,13 +4408,6 @@ class SensitivityDataAssetDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     connection_id: str
     path: list[str]
-
-
-class SensitivityLevel(str, Enum):
-    __str__ = str.__str__
-    sensitive = 'sensitive'
-    flagged = 'flagged'
-    non_sensitive = 'non_sensitive'
 
 
 class SensitivityOverrideDto(BaseModel):
@@ -4497,6 +4611,9 @@ class SuggestionEvidenceDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uid: str
     excerpt: str
+    changed: bool | None = Field(
+        None, description='True when the item no longer contains this excerpt.'
+    )
 
 
 class SuggestionLearningAmendmentDto(BaseModel):
@@ -5758,6 +5875,10 @@ class ErrorResponseDto1(BaseModel):
     error: ErrorEnvelopeDto1
 
 
+class ScopeId(RootModel[int]):
+    root: int = Field(..., ge=1)
+
+
 class ImageAttachmentDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     data: str | None = None
@@ -6204,6 +6325,11 @@ class BatchCreateCustomContextItemsResponseDto(BaseModel):
 
 class BatchDeleteCustomContextItemsDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    validate_only: bool | None = Field(
+        None,
+        alias='validateOnly',
+        description='Return matching UIDs without deleting anything. Defaults to false.',
+    )
     collection_id: str | None = Field(
         None,
         alias='collectionId',
@@ -6222,12 +6348,46 @@ class BatchDeleteCustomContextItemsDto(BaseModel):
         examples=['entity'],
     )
     cascade: bool | None = Field(
-        False,
-        description='When `true`, also delete everything beneath the targeted node (its descendants). When `false` (default), delete only the targeted node itself, leaving descendants in place.',
+        False, description='Delete descendants of the targeted node. Defaults to false.'
     )
     cursor: str | None = Field(
         None,
         description='Continuation cursor from a previous response `nextCursor`. Pass it to delete the next batch when a prior call was truncated.',
+    )
+
+
+class BatchDeleteCustomContextItemsResponseDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    context_items: list[CustomItemUidDto] | None = Field(
+        None, alias='contextItems', description='Items matched on this page.'
+    )
+    validate_only: bool | None = Field(
+        None, alias='validateOnly', description='True if this request only previewed the selection.'
+    )
+    deleted_count: int = Field(
+        ...,
+        alias='deletedCount',
+        description='Number of custom context items deleted by this request.',
+        examples=[8],
+    )
+    truncated: bool = Field(
+        ...,
+        description='True when more matching items were ahead of this batch; call again with `nextCursor` to continue the sweep.',
+        examples=[False],
+    )
+    next_cursor: str | None = Field(
+        ...,
+        alias='nextCursor',
+        description='Continuation cursor; pass as `cursor` to delete the next batch. `null` means no more matching items were ahead of the cursor at scan time. This is a forward pass, not a snapshot: items added, or recreated with a lower id, during the sweep are not guaranteed to be included — run a fresh pass (no cursor) to catch them.',
+        examples=[None],
+    )
+
+
+class BatchUpdatedCustomItemsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    affected_count: int = Field(..., alias='affectedCount', description='Number of rows affected.')
+    context_items: list[CustomItemUidDto] = Field(
+        ..., alias='contextItems', description='Updated custom item UIDs in request order.'
     )
 
 
@@ -6826,6 +6986,29 @@ class CreateScopeUserContentDto(BaseModel):
     )
 
 
+class CustomDeletionResultDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    validate_only: bool = Field(
+        ..., alias='validateOnly', description='True when the request only previewed the selection.'
+    )
+    context_items: list[CustomItemUidDto] = Field(
+        ...,
+        alias='contextItems',
+        description='Custom items selected for deletion, excluding generated excerpts.',
+    )
+    affected_count: int = Field(
+        ...,
+        alias='affectedCount',
+        description='Number of custom items selected in a preview or deleted on execution.',
+    )
+
+
+class CustomPatchDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    uid: str
+    patch: UpdateCustomContextItemDto
+
+
 class DashboardAccessDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     visibility: DashboardVisibility = Field(
@@ -7238,6 +7421,7 @@ class FilterCountsResponseDto(BaseModel):
     total_unique_topics: int | None = Field(None, alias='totalUniqueTopics')
     topic_total_count: int | None = Field(None, alias='topicTotalCount')
     sensitive_info_type_counts: dict[str, int] | None = Field(None, alias='sensitiveInfoTypeCounts')
+    sensitivity_level_counts: dict[str, int] | None = Field(None, alias='sensitivityLevelCounts')
     total_unique_sensitive_info_types: (
         int | None
     ) = Field(None, alias='totalUniqueSensitiveInfoTypes')
@@ -8123,6 +8307,11 @@ class SearchContextItemsRequestDto(BaseModel):
         le=2160,
     )
     sensitive_info_types: list[str] | None = Field(None, alias='sensitiveInfoTypes')
+    sensitivity_levels: list[SensitivityLevel] | None = Field(
+        None,
+        alias='sensitivityLevels',
+        description='Match any selected sensitivity level. Non-sensitive requires a completed inspection without sensitive or flagged findings.',
+    )
     query_structure: dict[str, Any] | None = Field(
         None,
         alias='queryStructure',
@@ -8438,6 +8627,10 @@ class WorkflowEventFieldDto(BaseModel):
     required: bool
     picker: str | None = None
     operators: list[str]
+    options: list[str] | None = Field(
+        None,
+        description='Every value the field accepts. Absent when it accepts any text or a picker ID.',
+    )
 
 
 class WorkflowNodeDto(BaseModel):
@@ -8453,7 +8646,7 @@ class WorkflowNodeDto(BaseModel):
     )
     data: dict[str, Any] | None = Field(
         None,
-        description='For AI conditions (`data.condition.branch_type` = `ai_condition`), set `data.condition.modelCategory` to `decision` or `llm` (default) to evaluate branches. For `agent` nodes, `data.agent.timeoutMinutes` accepts whole numbers from 1 to 60 (missing or invalid values use 20 minutes), subject to any earlier caller deadline.',
+        description='Shape varies by node `type`. For `condition` nodes: `data.condition = { branch_type: "ai_condition", modelCategory?: "decision" | "llm", branches: [{ id: string, text: string }], otherwise?: true }`. Set `branch_type` to `ai_condition`: the builder shows no branches without it. Every branch needs both keys: `text` is the condition the branch tests, in plain language, and is the only branch key that is read; `id` is a unique string such as "1". Saving a new or changed condition node with a branch that lacks either is rejected. Set `data.condition.modelCategory` to `decision` (default for new AI conditions) or `llm`. Existing conditions without a category use `llm`. For `agent` nodes, `data.agent.timeoutMinutes` accepts whole numbers from 1 to 60 (missing or invalid values use 20 minutes), subject to any earlier caller deadline.',
         examples=[{'agent': {'task': 'Prepare the weekly report', 'timeoutMinutes': 45}}],
     )
 
@@ -8512,6 +8705,12 @@ class ActiveConversationRunDto(BaseModel):
     session_id: str = Field(..., alias='sessionId', description='Conversation thread id.')
     status: ActiveConversationRunStatus = Field(..., description='Current non-terminal run status.')
     message: str | None = Field(None, description='User message that started the run.')
+    scope_ids: list[int] | None = Field(
+        None,
+        alias='scopeIds',
+        description='IDs of the scopes the run uses, or an empty array when it uses none. Only for a chat with scopes or with Modus: absent for workflow, co-pilot, dashboard, suggestion, graph and browser runs, and for runs that continue after an approval or a connection.',
+        examples=[[42, 57]],
+    )
     source: str | None = Field(None, description='Client interaction source for the run.')
     created_at: AwareDatetime = Field(..., alias='createdAt', description='Creation timestamp.')
     updated_at: AwareDatetime = Field(
@@ -8837,6 +9036,11 @@ class BatchCreateCustomContextItemsDto(BaseModel):
     )
 
 
+class BatchUpdateCustomItemsDto(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+    items: list[CustomPatchDto] = Field(..., max_length=100, min_length=1)
+
+
 class BulkFinalizeDto(BaseModel):
     model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
     uploads: list[BulkFinalizeItemDto] = Field(
@@ -9047,6 +9251,12 @@ class ConversationDto(BaseModel):
         None,
         description='Identifier of the model the most recent turn ran on. Null when no turn recorded one. Absent when it could not be read, or on responses that predate the field.',
         examples=['claude-sonnet-5.5'],
+    )
+    scope_ids: list[int] | None = Field(
+        None,
+        alias='scopeIds',
+        description='IDs of the scopes recorded for the most recent turn, or for a new fork the latest scopes of its source that its creator could use; ignore IDs of scopes that were deleted or that you cannot use. Empty when there were none, and absent when they were not recorded or could not be read, or when the caller may only read the conversation.',
+        examples=[[42, 57]],
     )
     created_at: str = Field(
         ...,
@@ -10064,7 +10274,15 @@ class ContextSuggestionDto(BaseModel):
         None,
         description='Why the suggestion exists. Absent on suggestions published before reasons were recorded.',
     )
-    status: ContextSuggestionStatus
+    status: ContextSuggestionStatus = Field(
+        ...,
+        description='`obsolete`: closed automatically because its change is already in place. Suggestions about a deleted item are not listed.',
+    )
+    source_state: ContextSuggestionSourceState | None = Field(
+        None,
+        alias='sourceState',
+        description='Whether the text an open suggestion quotes or would replace is still in its items. Approving a `changed` suggestion requires `acceptChangedSources`.',
+    )
     recommended_resolution: str = Field(..., alias='recommendedResolution')
     alternative_resolutions: list[str] = Field(..., alias='alternativeResolutions')
     evidence: list[SuggestionEvidenceDto] | None = None
@@ -10087,6 +10305,7 @@ class ContextSuggestionDto(BaseModel):
     dismissed_at: str | None = Field(None, alias='dismissedAt')
     dismissed_by: str | None = Field(None, alias='dismissedBy')
     dismissed_by_display: str | None = Field(None, alias='dismissedByDisplay')
+    obsoleted_at: str | None = Field(None, alias='obsoletedAt')
     undone_at: str | None = Field(None, alias='undoneAt')
     undone_by: str | None = Field(None, alias='undoneBy')
     undone_by_display: str | None = Field(None, alias='undoneByDisplay')
@@ -10565,6 +10784,11 @@ class FollowUpRunDto(BaseModel):
         None,
         alias='subordinateSkillIds',
         description='Saved scope ids to subordinate under this Modus run.',
+    )
+    scope_ids: list[ScopeId] | None = Field(
+        None,
+        alias='scopeIds',
+        description='Scopes to run the follow-up with, replacing those of the run it follows. One id runs that scope, several run together, and an empty list uses no specific scope. Omit to keep the current behavior. Takes precedence over `subordinateSkillIds`. Applies only to scope and Modus chats.',
     )
 
 

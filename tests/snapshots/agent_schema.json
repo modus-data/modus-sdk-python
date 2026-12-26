@@ -388,6 +388,23 @@
           "description": "Stable option ID or literal text.",
           "title": "Value",
           "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Display name of the chosen option. It never affects matching.",
+          "examples": [
+            "acme/dashboard"
+          ],
+          "title": "Name"
         }
       },
       "required": [
@@ -412,7 +429,7 @@
           "type": "string"
         },
         "filters": {
-          "description": "Every filter must match for a run to start.",
+          "description": "A run starts when every filtered field matches. Repeat a field without a picker, with one operator, to accept any of several values.",
           "items": {
             "$ref": "#/$defs/AppEventFilterDto"
           },
@@ -734,7 +751,7 @@
             }
           ],
           "default": null,
-          "description": "For AI conditions (`data.condition.branch_type` = `ai_condition`), set `data.condition.modelCategory` to `decision` or `llm` (default) to evaluate branches. For `agent` nodes, `data.agent.timeoutMinutes` accepts whole numbers from 1 to 60 (missing or invalid values use 20 minutes), subject to any earlier caller deadline.",
+          "description": "Shape varies by node `type`. For `condition` nodes: `data.condition = { branch_type: \"ai_condition\", modelCategory?: \"decision\" | \"llm\", branches: [{ id: string, text: string }], otherwise?: true }`. Set `branch_type` to `ai_condition`: the builder shows no branches without it. Every branch needs both keys: `text` is the condition the branch tests, in plain language, and is the only branch key that is read; `id` is a unique string such as \"1\". Saving a new or changed condition node with a branch that lacks either is rejected. Set `data.condition.modelCategory` to `decision` (default for new AI conditions) or `llm`. Existing conditions without a category use `llm`. For `agent` nodes, `data.agent.timeoutMinutes` accepts whole numbers from 1 to 60 (missing or invalid values use 20 minutes), subject to any earlier caller deadline.",
           "examples": [
             {
               "agent": {

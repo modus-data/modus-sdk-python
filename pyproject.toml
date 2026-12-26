@@ -40,13 +40,6 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-markers = [
-    "integration: live modus-api smoke (requires MODUS_API_KEY and reachable API)",
-    # The per-deploy fast leg runs `-m 'integration and not model'`: every journey that drives a
-    # real chat, stream or compose carries this mark, so that leg costs API calls and no LLM
-    # spend. tests/test_journey_markers.py fails if a journey drives a model without it.
-    "model: drives a real model run (chat, stream, compose) on the staging org",
-]
 
 [tool.hatch.build.targets.wheel]
 packages = ["modus"]

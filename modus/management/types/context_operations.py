@@ -78,7 +78,26 @@ UpdateThread = _models.UpdateThreadDto
 UsageTopResponse = _models.UsageTopResponseDto
 VersionPin = _models.VersionPinDto
 
+CustomDeletionResult = _models.CustomDeletionResultDto
+BatchUpdateCustomItems = _models.BatchUpdateCustomItemsDto
+BatchUpdatedCustomItems = _models.BatchUpdatedCustomItemsDto
+DeleteCustomRelations = _models.DeleteCustomRelationsDto
+DeletedCustomRelations = _models.DeletedCustomRelationsDto
+PruneCustomCollection = _models.PruneCustomCollectionDto
+DeleteCustomUids = _models.DeleteCustomUidsDto
+MoveCustomItem = _models.MoveCustomItemDto
+MovedCustomItems = _models.MovedCustomItemsDto
+
 __all__ = [
+    'CustomDeletionResult',
+    'BatchUpdateCustomItems',
+    'BatchUpdatedCustomItems',
+    'DeleteCustomRelations',
+    'DeletedCustomRelations',
+    'PruneCustomCollection',
+    'DeleteCustomUids',
+    'MoveCustomItem',
+    'MovedCustomItems',
     'ArtifactCommentCountsResponse',
     'ArtifactCommentThreadIdResponse',
     'ArtifactCommentThreadResponse',
